@@ -15,6 +15,8 @@ const AKCIJE: { k: string; t: string; d: string; need: Need; pitanje?: string }[
   { k: "dovoz", t: "Dovoz grožđa", d: "Berba: kilogrami, tabla, Babo", need: "none" },
   { k: "prodaja-boca", t: "Prodaja boca", d: "Boce kupcu, s cijenom", need: "boce" },
   { k: "arhiva", t: "U arhivu", d: "Boce sa zalihe ili stara godišta", need: "none" },
+  { k: "boce-unos", t: "Unos postojećih boca", d: "Već bocirana vina, i na odležavanju", need: "none" },
+  { k: "nabava", t: "Nabava ambalaže", d: "Boce, čepovi, kapice, etikete, kartoni", need: "none" },
   { k: "masovno", t: "Sredstvo u više posuda", d: "npr. SO₂ u sve bačve odjednom", need: "none" },
   { k: "zastita", t: "Prskanje vinograda", d: "Zaštita ili gnojidba, s karencom", need: "none" },
   { k: "uzorak", t: "Uzorak grožđa", d: "Dozrijevanje: Babo, kiseline, pH", need: "none" },
@@ -33,6 +35,8 @@ export function UnosSheet() {
     if (x.k === "dovoz") return open({ kind: "berba" });
     if (x.k === "arhiva") return open({ kind: "arhiva-nova" });
     if (x.k === "masovno") return open({ kind: "masovno-sredstvo" });
+    if (x.k === "boce-unos") return open({ kind: "boce-unos" });
+    if (x.k === "nabava") return open({ kind: "nabava" });
     if (x.k === "zastita") return open({ kind: "zastita" });
     if (x.k === "uzorak") return open({ kind: "analiza-grozdja" });
     if (x.k === "zadatak") return open({ kind: "zadatak" });

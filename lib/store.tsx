@@ -38,7 +38,11 @@ export type Panel =
   | { kind: "mjerenje"; posuda: string }
   | { kind: "etiketa"; id?: string; vino?: string }
   | { kind: "analiza-grozdja"; parcela?: string }
-  | { kind: "masovno-sredstvo" };
+  | { kind: "masovno-sredstvo" }
+  | { kind: "boce-unos" }
+  | { kind: "serija"; id: string }
+  | { kind: "materijal"; id?: string }
+  | { kind: "nabava"; materijal?: string };
 
 const C = createContext<Ctx | null>(null);
 export const useStore = () => {
@@ -60,7 +64,7 @@ async function all<T>(q: any): Promise<T[]> {
 
 export async function loadData(vid: string): Promise<Data> {
   const t = (name: string, order = "id", asc = true) => () => sb.from(name).select("*").eq("vinarija_id", vid).order(order, { ascending: asc });
-  const [v, clanovi, prostorije, vina, posude, operacije, stavke, analize, dodaci, sredstva, kupci, boce, prodaje, parcele, berba, promjene, arhiva, arhivaKretanja, dobavljaci, isplate, zastita, zadaci, mjerenja, etikete] =
+  const [v, clanovi, prostorije, vina, posude, operacije, stavke, analize, dodaci, sredstva, kupci, boce, prodaje, parcele, berba, promjene, arhiva, arhivaKretanja, dobavljaci, isplate, zastita, zadaci, mjerenja, etikete, serije, materijal, materijalKretanja] =
     await Promise.all([
       sb.from("podrum_vinarije").select("id,naziv,kod,je_demo,kopija_od,demo_token,uredaj_token").eq("id", vid).single(),
       all(t("podrum_clanovi", "created_at")),
@@ -86,6 +90,9 @@ export async function loadData(vid: string): Promise<Data> {
       all(t("podrum_zadaci", "created_at", false)),
       sb.from("podrum_mjerenja").select("id,posuda_id,kada,vrsta,vrijednost,izvor,ime").eq("vinarija_id", vid).gte("kada", new Date(Date.now() - 120 * 864e5).toISOString()).order("kada", { ascending: false }).limit(8000),
       all(t("podrum_etikete", "created_at", false)),
+      all(t("podrum_serije", "created_at", false)),
+      all(t("podrum_materijal", "naziv")),
+      all(t("podrum_materijal_kretanja", "datum", false)),
     ]);
   if (v.error) throw v.error;
   return {
@@ -93,7 +100,8 @@ export async function loadData(vid: string): Promise<Data> {
     promjene: (promjene as any).data || [],
     arhiva, arhivaKretanja, dobavljaci, isplate, zastita, zadaci,
     mjerenja: ((mjerenja as any).data || []).map((m: any) => ({ ...m, vrijednost: Number(m.vrijednost) })),
-    etikete,
+    etikete, serije, materijal,
+    materijalKretanja: (materijalKretanja as any[]).map((k) => ({ ...k, kolicina: Number(k.kolicina) })),
   } as Data;
 }
 
@@ -134,6 +142,7 @@ export function Store({ vid, userId, initial, children }: { vid: string; userId:
         p_boce: o.boce || [],
         p_prodaja: o.prodaja || null,
         p_arhiva: o.arhiva || [],
+        p_materijal: o.materijal || [],
       });
       if (error) {
         setToast({ text: cleanErr(error.message), error: true });
@@ -198,13 +207,28 @@ export function cleanErr(m: string) {
 // helpers on data
 export function bocaZaliha(data: Data) {
   const m = new Map<string, number>();
-  data.boce.forEach((b) => m.set(b.vino_id, (m.get(b.vino_id) || 0) + b.kolicina));
+  data.boce.forEach((b) => { if (b.faza !== "odlezavanje") m.set(b.vino_id, (m.get(b.vino_id) || 0) + b.kolicina); });
   return m;
 }
 /** Zaliha boca po vinu i formatu: ključ "vinoId|format". */
 export function bocaZalihaFmt(data: Data) {
   const m = new Map<string, number>();
-  data.boce.forEach((b) => { const k = `${b.vino_id}|${Number(b.format || 0.75)}`; m.set(k, (m.get(k) || 0) + b.kolicina); });
+  data.boce.forEach((b) => { if (b.faza === "odlezavanje") return; const k = `${b.vino_id}|${Number(b.format || 0.75)}`; m.set(k, (m.get(k) || 0) + b.kolicina); });
+  return m;
+}
+/** Serije boca: koliko ih je na odležavanju i u prodaji. */
+export function serijeStanje(data: Data) {
+  const m = new Map<string, { odl: number; prod: number }>();
+  data.boce.forEach((b) => { if (!b.serija_id) return; const x = m.get(b.serija_id) || { odl: 0, prod: 0 }; if (b.faza === "odlezavanje") x.odl += b.kolicina; else x.prod += b.kolicina; m.set(b.serija_id, x); });
+  return m;
+}
+export function bocaOdlezavanje(data: Data) {
+  return data.boce.reduce((s, b) => s + (b.faza === "odlezavanje" ? b.kolicina : 0), 0);
+}
+/** Stanje ambalaže po materijalu. */
+export function materijalStanje(data: Data) {
+  const m = new Map<string, number>();
+  data.materijalKretanja.forEach((k) => { if (!k.obrisano) m.set(k.materijal_id, (m.get(k.materijal_id) || 0) + Number(k.kolicina)); });
   return m;
 }
 export function arhivaStanje(data: Data) {

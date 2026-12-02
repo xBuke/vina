@@ -1,4 +1,5 @@
 "use client";
+import { useAmbalaza } from "./Skladiste";
 import { useMemo, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
@@ -320,34 +321,54 @@ function Pretoci({ p, done }: { p: Posuda; done: () => void }) {
 }
 
 function Boce({ p, done }: { p: Posuda; done: () => void }) {
-  const { vino, op } = useStore();
+  const { data, vino, op } = useStore();
   const v = vino(p.vino_id)!;
   const [fmt, setFmt] = useState(0.75);
   const [n, setN] = useState("");
   const [g, setG] = useState("");
   const [dat, setDat] = useState(today());
+  const [faza, setFaza] = useState<"prodaja" | "odlezavanje">("prodaja");
+  const [iz, setIz] = useState("");
+  const [mj, setMj] = useState("");
   const s = useSubmit();
   const bo = Math.round(parseNum(n) || 0), gub = parseNum(g) || 0, f = Number(fmt);
+  const amb = useAmbalaza(f, bo);
   const lit = Math.round(bo * f * 1000) / 1000;
   const ostaje = (p.litara || 0) - lit - gub;
+  const plus = (m: number) => { const d = new Date(dat || today()); d.setMonth(d.getMonth() + m); setIz(d.toISOString().slice(0, 10)); };
   const save = () => s.run(async () => {
     if (bo <= 0) return "Upiši koliko boca je napunjeno.";
     if (ostaje < 0) return `Za ${num(bo)} boca treba ${L(lit + gub)}, a u ${posudaIme(p)} je ${L(p.litara)}.`;
+    const { data: ser, error } = await sb.from("podrum_serije").insert({ vinarija_id: data.vinarija.id, vino_id: v.id, format: f, datum_punjenja: dat, izlazak: faza === "odlezavanje" ? iz || null : null, mjesto: mj.trim() || null }).select("id").single();
+    if (error) return "Ne mogu spremiti seriju boca. Pokušaj ponovo.";
+    amb.zapamti();
     const id = await op({
-      vrsta: "punjenje", opis: `${posudaIme(p)}: punjenje ${num(bo)} boca ${fmtL(f)} ${vinoIme(v)} (${L(lit)}${gub ? `, gubitak ${L(gub)}` : ""})`,
-      datum: dat, vino: v.id, stavke: [{ posuda: p.id, vino: ostaje > 0 ? v.id : null, litara: Math.max(0, ostaje) }], boce: [{ vino: v.id, kolicina: bo, format: f }],
+      vrsta: "punjenje", opis: `${posudaIme(p)}: punjenje ${num(bo)} boca ${fmtL(f)} ${vinoIme(v)} (${L(lit)}${gub ? `, gubitak ${L(gub)}` : ""})${faza === "odlezavanje" ? ", odležava" : ""}`,
+      datum: dat, vino: v.id, stavke: [{ posuda: p.id, vino: ostaje > 0 ? v.id : null, litara: Math.max(0, ostaje) }], boce: [{ vino: v.id, kolicina: bo, format: f, faza, serija: ser.id }],
+      materijal: amb.stavke,
     });
     if (id) done();
   });
   return (
     <div>
       <h3 className="text-xl font-bold mb-1">Napuni boce iz {posudaIme(p)}</h3>
-      <p className="text-mute mb-4">{vinoIme(v)}, u posudi {L(p.litara)}. Boce idu na zalihu i vide se u Prodaji.</p>
+      <p className="text-mute mb-4">{vinoIme(v)}, u posudi {L(p.litara)}.</p>
       <FormatPicker value={fmt} onChange={setFmt} />
       <Field label="Koliko boca?" htmlFor="n"><NumInput id="n" value={n} onChange={setN} unit="boca" /></Field>
       <Field label="Gubitak pri punjenju (nije obavezno)" htmlFor="g"><NumInput id="g" value={g} onChange={setG} unit="L" placeholder="0" /></Field>
       <DateField v={dat} set={setDat} />
-      {bo > 0 && <Summary><b>{num(bo)} boca od {fmtL(f)}</b> = {L(lit)}. U {posudaIme(p)} ostaje <b>{L(Math.max(0, ostaje))}</b>.</Summary>}
+      <Field label="Što s bocama?"><Seg value={faza} onChange={(x) => setFaza(x as any)} options={[["prodaja", "Odmah u prodaju"], ["odlezavanje", "Odležavaju"]]} /></Field>
+      {faza === "odlezavanje" && (
+        <div className="rounded-2xl bg-panel p-3 mb-4">
+          <Field label="Planirani izlazak u prodaju (nije obavezno)" htmlFor="biz">
+            <div className="flex flex-wrap gap-1.5 mb-2">{[[6, "+6 mj."], [12, "+1 god."], [24, "+2 god."], [36, "+3 god."]].map(([m, l]) => <button key={m} type="button" onClick={() => plus(m as number)} className="rounded-lg bg-white border border-line px-3 h-9 font-semibold text-[14px]">{l}</button>)}</div>
+            <Input id="biz" type="date" value={iz} onChange={(e) => setIz(e.target.value)} />
+          </Field>
+          <Field label="Mjesto u podrumu (nije obavezno)" htmlFor="bmj"><Input id="bmj" value={mj} onChange={(e) => setMj(e.target.value)} placeholder="npr. paleta 2, red B" /></Field>
+        </div>
+      )}
+      {amb.ui}
+      {bo > 0 && <Summary><b>{num(bo)} boca od {fmtL(f)}</b> = {L(lit)}. U {posudaIme(p)} ostaje <b>{L(Math.max(0, ostaje))}</b>. {faza === "odlezavanje" ? "Boce odležavaju i ne vide se u Prodaji dok ih ne pustiš." : "Boce idu na zalihu za prodaju."}{amb.fali ? ` Za ${amb.fali} ${amb.fali === 1 ? "stavku" : "stavke"} ambalaže nema dovoljno na zalihi (svejedno se može spremiti).` : ""}</Summary>}
       {s.err && <Notice tone="error">{s.err}</Notice>}
       <Btn className="w-full" disabled={s.busy} onClick={save}>{s.busy ? "Spremam…" : `Spremi punjenje`}</Btn>
     </div>

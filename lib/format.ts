@@ -59,12 +59,12 @@ export const danNaslov = (d: string | null | undefined) => {
   return fd(d);
 };
 export const OP_TIP: Record<string, string> = {
-  pretakanje: "Pretakanje", kupaza: "Kupaža", punjenje: "Punjenje boca", punjenje_bacava: "Punjenje bačava", praznjenje_bacava: "Pražnjenje bačava",
+  pretakanje: "Pretakanje", kupaza: "Kupaža", punjenje: "Punjenje boca", unos_boca: "Unos boca", iz_odlezavanja: "Iz odležavanja", punjenje_bacava: "Punjenje bačava", praznjenje_bacava: "Pražnjenje bačava",
   sredstvo: "Sredstvo", analiza: "Analiza", prodaja_rinfuze: "Prodaja rinfuze", prodaja_boca: "Prodaja boca", ispravak: "Ispravak stanja",
   biljeska: "Bilješka", arhiva_ulaz: "U arhivu", arhiva_izlaz: "Iz arhive", arhiva_kusanje: "Kušanje", arhiva_ispravak: "Ispravak arhive", pocetno_stanje: "Početno stanje", uvoz: "Uvoz", ponistenje: "Poništenje",
 };
 export const OP_BOJA: Record<string, string> = {
-  pretakanje: "bg-sky-100 text-sky-900", kupaza: "bg-violet-100 text-violet-900", punjenje: "bg-emerald-100 text-emerald-900",
+  pretakanje: "bg-sky-100 text-sky-900", kupaza: "bg-violet-100 text-violet-900", punjenje: "bg-emerald-100 text-emerald-900", unos_boca: "bg-emerald-100 text-emerald-900", iz_odlezavanja: "bg-emerald-100 text-emerald-900",
   punjenje_bacava: "bg-amber-100 text-amber-900", praznjenje_bacava: "bg-amber-100 text-amber-900", sredstvo: "bg-orange-100 text-orange-900",
   analiza: "bg-teal-100 text-teal-900", prodaja_rinfuze: "bg-rose-100 text-rose-900", prodaja_boca: "bg-rose-100 text-rose-900",
   arhiva_ulaz: "bg-indigo-100 text-indigo-900", arhiva_izlaz: "bg-indigo-100 text-indigo-900", arhiva_kusanje: "bg-fuchsia-100 text-fuchsia-900", arhiva_ispravak: "bg-stone-200 text-stone-800",

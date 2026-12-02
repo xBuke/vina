@@ -49,7 +49,7 @@ export default function Izvjestaji() {
   const ponOps = new Set(data.operacije.filter((o) => o.ponistena_s).map((o) => o.id));
   const proizv = vinaG.map((v) => {
     let l = 0; sad.forEach((s) => { if (s.vino === v.id) l += s.litara; });
-    const boce = data.boce.filter((b) => b.vino_id === v.id && b.kolicina > 0 && !ponOps.has(b.operacija_id)).reduce((s, b) => s + b.kolicina * Number(b.format || 0.75), 0);
+    const boce = data.boce.filter((b) => b.vino_id === v.id && b.kolicina > 0 && !ponOps.has(b.operacija_id) && data.operacije.find((o) => o.id === b.operacija_id)?.vrsta !== "iz_odlezavanja").reduce((s, b) => s + b.kolicina * Number(b.format || 0.75), 0);
     const rinfuza = data.prodaje.filter((p) => p.vino_id === v.id && p.jedinica === "L" && !ponOps.has(p.operacija_id)).reduce((s, p) => s + Number(p.kolicina), 0);
     return { v, l, boce, rinfuza, uk: l + boce + rinfuza };
   }).filter((x) => x.uk > 0);

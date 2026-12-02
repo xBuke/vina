@@ -20,7 +20,7 @@ function opisPromjene(t: string, r: string, staro: any, novo: any) {
 
 const GRUPE: [string, string, string[]][] = [
   ["pretakanje", "Pretakanja i kupaže", ["pretakanje", "kupaza", "punjenje_bacava", "praznjenje_bacava"]],
-  ["punjenje", "Punjenje boca", ["punjenje"]],
+  ["punjenje", "Boce", ["punjenje", "unos_boca", "iz_odlezavanja"]],
   ["analiza", "Analize", ["analiza"]],
   ["sredstvo", "Sredstva", ["sredstvo"]],
   ["prodaja", "Prodaja", ["prodaja_rinfuze", "prodaja_boca"]],

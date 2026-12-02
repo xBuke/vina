@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { sb } from "@/lib/supabase";
-import { bocaZalihaFmt, useStore } from "@/lib/store";
+import { bocaOdlezavanje, bocaZalihaFmt, useStore } from "@/lib/store";
 import { eur, fd, fmtIme, fmtL, num, parseNum, today, vinoIme } from "@/lib/format";
 import { Btn, Dot, Field, Input, Notice, NumInput, Select, Sheet, Summary } from "./ui";
 import { FormatPicker, KupacPicker, resolveKupac } from "./pickers";
@@ -41,6 +41,7 @@ export default function ProdajaView() {
 
       <h2 className="text-xl font-bold mb-1">Boce na zalihi</h2>
       {stock.length > 0 && <p className="text-mute text-[15px] mb-2">Ukupno {num(stock.reduce((x, r) => x + r.ukupno, 0), 0)} boca. Dio boca možeš prebaciti u arhivu.</p>}
+      {bocaOdlezavanje(data) > 0 && <p className="text-[15px] mb-2 rounded-xl bg-panel px-3 py-2">Još <b>{num(bocaOdlezavanje(data), 0)} boca</b> odležava i nije u prodaji. Vidi ih u <a href="#skladiste" className="underline font-semibold">Skladištu</a>.</p>}
       {stock.length ? (
         <div className="grid md:grid-cols-2 gap-2 mb-6">
           {stock.map(({ v, f }) => (
@@ -56,7 +57,7 @@ export default function ProdajaView() {
             </div>
           ))}
         </div>
-      ) : <Notice>Još nema boca na zalihi. Boce se dodaju kad u Podrumu otvoriš tank i odabereš „Napuni boce”.</Notice>}
+      ) : <Notice>Još nema boca na zalihi. Boce se dodaju kad u Podrumu otvoriš tank i odabereš „Napuni boce”, a boce koje već imaš upišeš u Skladištu („Unesi postojeće boce”).</Notice>}
 
       <div className="flex flex-wrap items-center gap-3 mb-2">
         <h2 className="text-xl font-bold flex-1">Izlazi</h2>

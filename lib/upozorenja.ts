@@ -66,6 +66,17 @@ export function svaUpozorenja(data: Data): Upozorenje[] {
   }
 
   const danas = new Date().toISOString().slice(0, 10);
+  // ambalaža pri kraju
+  const mst = new Map<string, number>();
+  (data.materijalKretanja || []).forEach((k) => { if (!k.obrisano) mst.set(k.materijal_id, (mst.get(k.materijal_id) || 0) + Number(k.kolicina)); });
+  const nisko = (data.materijal || []).filter((m) => m.aktivan && m.min_zaliha != null && (mst.get(m.id) || 0) < Number(m.min_zaliha) && data.materijalKretanja.some((k) => k.materijal_id === m.id && !k.obrisano && ["nabava", "ispravak", "pocetno"].includes(k.razlog)));
+  if (nisko.length) out.push({ k: "amb", tezina: 1, ikona: "boca", tekst: `Ambalaža pri kraju: ${nisko.map((m) => `${m.naziv} (${num(mst.get(m.id) || 0, 0)})`).join(", ")}.`, view: "skladiste" } as any);
+  // boce spremne za prodaju
+  const sst = new Map<string, number>();
+  (data.boce || []).forEach((b) => { if (b.serija_id && b.faza === "odlezavanje") sst.set(b.serija_id, (sst.get(b.serija_id) || 0) + b.kolicina); });
+  (data.serije || []).filter((s) => s.izlazak && s.izlazak <= danas && (sst.get(s.id) || 0) > 0).forEach((s) => {
+    out.push({ k: "ser" + s.id, tezina: 1, ikona: "boca", tekst: `Spremno za prodaju: ${num(sst.get(s.id) || 0, 0)} boca ${v(s.vino_id)} (planirani izlazak ${fd(s.izlazak)}).`, akcija: { kind: "serija", id: s.id } } as any);
+  });
   data.zadaci.filter((z) => (z.status === "otvoren" || z.status === "u_tijeku") && z.rok && z.rok < danas).forEach((z) => {
     out.push({ k: "z" + z.id, tezina: 2, ikona: "zadaci", tekst: `Kasni zadatak: ${z.naslov} (rok ${fd(z.rok)})`, akcija: { kind: "zadatak", id: z.id } });
   });

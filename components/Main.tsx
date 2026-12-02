@@ -24,6 +24,7 @@ import { UnosSheet } from "./Unos";
 import { ProdajBoce } from "./Prodaja";
 import ArhivaView, { ArhivaNova, ArhivaSheet } from "./Arhiva";
 import Icon from "./Icon";
+import SkladisteView, { MaterijalSheet, NabavaSheet, SerijaSheet, UnosBocaSheet } from "./Skladiste";
 
 type Item = { k: string; l: string; d: string };
 const GRUPE: { g: string; items: Item[] }[] = [
@@ -36,6 +37,7 @@ const GRUPE: { g: string; items: Item[] }[] = [
   ] },
   { g: "Prodaja", items: [
     { k: "prodaja", l: "Prodaja", d: "Zaliha boca, izlazi, kupci" },
+    { k: "skladiste", l: "Skladište", d: "Boce na odležavanju i ambalaža" },
     { k: "arhiva", l: "Arhiva", d: "Arhivska vina i kušanja" },
     { k: "etikete", l: "E-etikete", d: "QR sa sastojcima za boce" },
   ] },
@@ -68,10 +70,15 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
     window.scrollTo(0, 0);
   }, [view]);
   useEffect(() => {
-    const f = () => { const h = location.hash.replace("#", ""); if (SVE.some((x) => x.k === h)) { close(); setView(h); } };
+    const f = () => {
+      const h = location.hash.replace("#", "");
+      if (SVE.some((x) => x.k === h)) { close(); setView(h); return; }
+      const qr = h.match(/^p=([0-9a-f-]{36})$/);
+      if (qr) { setView("podrum"); setTimeout(() => open({ kind: "posuda", id: qr[1] }), 0); }
+    };
     window.addEventListener("hashchange", f); window.addEventListener("popstate", f);
     return () => { window.removeEventListener("hashchange", f); window.removeEventListener("popstate", f); };
-  }, [close]);
+  }, [close, open]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), toast.error ? 9000 : 8000);
@@ -169,6 +176,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
           {view === "berba" && <BerbaView />}
           {view === "prodaja" && <ProdajaView />}
           {view === "arhiva" && <ArhivaView />}
+          {view === "skladiste" && <SkladisteView />}
           {view === "etikete" && <Etikete />}
           {view === "zadaci" && <Zadaci />}
           {view === "izvjestaji" && <Izvjestaji />}
@@ -239,6 +247,10 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
       {panel?.kind === "mjerenje" && <MjerenjeSheet posuda={panel.posuda} />}
       {panel?.kind === "etiketa" && <EtiketaSheet id={panel.id} vino={panel.vino} />}
       {panel?.kind === "masovno-sredstvo" && <MasovnoSredstvo />}
+      {panel?.kind === "boce-unos" && <UnosBocaSheet onClose={close} />}
+      {panel?.kind === "serija" && <SerijaSheet key={panel.id} id={panel.id} onClose={close} />}
+      {panel?.kind === "materijal" && <MaterijalSheet key={panel.id || "novi"} id={panel.id} onClose={close} />}
+      {panel?.kind === "nabava" && <NabavaSheet materijal={panel.materijal} onClose={close} />}
     </div>
   );
 }
