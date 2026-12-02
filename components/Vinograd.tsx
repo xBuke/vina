@@ -29,7 +29,7 @@ export default function Vinograd() {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2 mb-4">
-        <div className="flex flex-wrap gap-x-5 gap-y-1 flex-1 text-[15px]">
+        <div className="flex flex-wrap gap-x-5 gap-y-1 flex-1 basis-full sm:basis-auto text-[15px] whitespace-nowrap">
           <span><b className="font-cond text-[22px]">{parcele.length}</b> <span className="text-mute">tabli</span></span>
           <span><b className="font-cond text-[22px]">{num(ha, 2)}</b> <span className="text-mute">ha</span></span>
           <span><b className="font-cond text-[22px]">{naKarti}</b> <span className="text-mute">na karti</span></span>
@@ -39,8 +39,8 @@ export default function Vinograd() {
         <Btn className="!min-h-11" onClick={() => open({ kind: "zastita" })}><Icon n="sprej" size={18} />Prskanje</Btn>
       </div>
       <div role="tablist" aria-label="Vinograd" className="flex gap-1 rounded-xl bg-stone-200/70 p-1 mb-4 overflow-x-auto">
-        {([["karta", "Karta"], ["table", "Table"], ["zdravlje", "Satelit (NDVI)"], ["zastita", "Zaštita i gnojidba"], ["dozrijevanje", "Dozrijevanje"]] as [Tab, string][]).map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`px-4 h-10 rounded-lg text-[15px] font-semibold whitespace-nowrap ${tab === k ? "bg-white shadow-sm" : "text-mute"}`}>{l}</button>
+        {([["karta", "Karta"], ["table", "Table"], ["zdravlje", "Satelit"], ["zastita", "Zaštita i gnojidba"], ["dozrijevanje", "Dozrijevanje"]] as [Tab, string][]).map(([k, l]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`shrink-0 px-4 h-10 rounded-lg text-[15px] font-semibold whitespace-nowrap ${tab === k ? "bg-white shadow-sm" : "text-mute"}`}>{l}</button>
         ))}
       </div>
       {tab === "karta" && <KartaTab parcele={parcele} />}

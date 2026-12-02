@@ -85,6 +85,20 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
     return () => clearTimeout(t);
   }, [toast, setToast]);
 
+  // nova verzija aplikacije: ponudi osvježavanje
+  const [nova, setNova] = useState(false);
+  useEffect(() => {
+    let prva: string | null = null;
+    const provjeri = async () => {
+      try { const j = await (await fetch("/api/verzija", { cache: "no-store" })).json(); if (prva == null) prva = j.v; else if (j.v !== prva) setNova(true); } catch { /* */ }
+    };
+    provjeri();
+    const t = setInterval(provjeri, 10 * 60e3);
+    const f = () => document.visibilityState === "visible" && provjeri();
+    document.addEventListener("visibilitychange", f);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", f); };
+  }, []);
+
   const go = (v: string) => { close(); setToast(null); setView(v); };
   const v = data.vinarija;
   const ispocetka = async () => {
@@ -150,6 +164,12 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
           </div>
         </header>
 
+        {nova && (
+          <div className="bg-emerald-50 border-b border-emerald-200 px-4 md:px-8 py-2.5 flex flex-wrap items-center gap-2 text-[14.5px] text-emerald-950">
+            <span className="flex-1">Stigla je nova verzija aplikacije.</span>
+            <button className="rounded-lg bg-emerald-800 text-white px-3 h-9 font-semibold" onClick={() => location.reload()}>Osvježi</button>
+          </div>
+        )}
         {v.je_demo && v.kopija_od && (
           <div className="bg-amber-50 text-amber-950 border-b border-amber-200">
             <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-2 text-[15px] md:flex md:items-center md:gap-4">

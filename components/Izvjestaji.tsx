@@ -70,6 +70,16 @@ export default function Izvjestaji() {
       data.analize.filter((a) => !(a.operacija_id && ponOps.has(a.operacija_id))).map((a) => [a.datum, a.vino_id ? vinoIme(vino(a.vino_id)) : "", data.posude.find((p) => p.id === a.posuda_id)?.oznaka || "", data.parcele.find((p) => p.id === a.parcela_id)?.oznaka || "", a.izvor, a.laboratorij || "", analizaVrijednosti(a).join("; ")])),
     zastita: () => xlsx(`zastita-bilja.xlsx`, ["Datum", "Vrsta", "Table", "ARKOD", "Površina ha", "Sredstvo", "Aktivna tvar", "Doza", "Jedinica", "Utrošeno", "Razlog", "Karenca dana", "Upisao"],
       data.zastita.filter((z) => !z.obrisano).map((z) => [z.datum, z.vrsta, z.parcele.map((i) => data.parcele.find((p) => p.id === i)?.oznaka).join(", "), z.parcele.map((i) => data.parcele.find((p) => p.id === i)?.arkod_id).filter(Boolean).join(", "), z.povrsina_ha != null ? Number(z.povrsina_ha) : null, z.sredstvo, z.aktivna_tvar, z.doza != null ? Number(z.doza) : null, z.jedinica, z.kolicina != null ? Number(z.kolicina) : null, z.razlog, z.karenca_dana, z.ime])),
+    skladiste: () => {
+      const st = new Map<string, { odl: number; prod: number }>();
+      data.boce.forEach((b) => { if (!b.serija_id) return; const x = st.get(b.serija_id) || { odl: 0, prod: 0 }; if (b.faza === "odlezavanje") x.odl += b.kolicina; else x.prod += b.kolicina; st.set(b.serija_id, x); });
+      const mst = new Map<string, number>();
+      data.materijalKretanja.forEach((k) => { if (!k.obrisano) mst.set(k.materijal_id, (mst.get(k.materijal_id) || 0) + Number(k.kolicina)); });
+      return xlsx(`skladiste-${new Date().toISOString().slice(0, 10)}.xlsx`, ["Vrsta", "Naziv", "Format (L)", "Odležava (boca)", "U prodaji (boca)", "Datum punjenja", "Planirani izlazak", "Mjesto", "Ambalaža na zalihi (kom)"], [
+        ...data.serije.filter((s) => { const x = st.get(s.id); return x && (x.odl > 0 || x.prod > 0); }).map((s) => ["Boce", vinoIme(vino(s.vino_id)), Number(s.format), st.get(s.id)!.odl, st.get(s.id)!.prod, s.datum_punjenja, s.izlazak, s.mjesto, null]),
+        ...data.materijal.filter((m) => m.aktivan).map((m) => ["Ambalaža", m.naziv, m.format != null ? Number(m.format) : null, null, null, null, null, null, mst.get(m.id) || 0]),
+      ]);
+    },
   };
 
   const ispisZalihe = () => {
@@ -132,7 +142,7 @@ export default function Izvjestaji() {
 
       <Kartica naslov="Izvoz u Excel">
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
-          {([["podrum", "Stanje podruma", "sve posude i što je u njima"], ["evidencija", "Podrumska evidencija", "sve radnje kroz vrijeme"], ["berba", "Berba", "svi dovozi s cijenama"], ["prodaja", "Prodaja", "svi izlazi"], ["analize", "Analize", "vina i grožđa"], ["zastita", "Zaštita bilja", "evidencija prskanja"]] as [keyof typeof izvoz, string, string][]).map(([k, l, d]) => (
+          {([["podrum", "Stanje podruma", "sve posude i što je u njima"], ["evidencija", "Podrumska evidencija", "sve radnje kroz vrijeme"], ["berba", "Berba", "svi dovozi s cijenama"], ["prodaja", "Prodaja", "svi izlazi"], ["analize", "Analize", "vina i grožđa"], ["zastita", "Zaštita bilja", "evidencija prskanja"], ["skladiste", "Skladište", "boce na odležavanju i ambalaža"]] as [keyof typeof izvoz, string, string][]).map(([k, l, d]) => (
             <button key={k} onClick={() => izvoz[k]()} className="text-left rounded-xl border border-line px-3 py-2.5 hover:bg-stone-50 flex items-center gap-3">
               <span className="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-800 grid place-items-center"><Icon n="izvoz" size={18} /></span>
               <span><b className="block">{l}</b><span className="text-[13px] text-mute">{d}</span></span>

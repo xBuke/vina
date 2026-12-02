@@ -45,7 +45,7 @@ export default function SkladisteView() {
     <div>
       <div role="tablist" aria-label="Skladište" className="flex gap-1 rounded-xl bg-stone-200/70 p-1 mb-4 w-fit">
         {([["odl", "Boce i odležavanje"], ["amb", "Ambalaža"]] as const).map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`px-4 h-10 rounded-lg text-[15px] font-semibold whitespace-nowrap ${tab === k ? "bg-white shadow-sm" : "text-mute"}`}>{l}</button>
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`shrink-0 px-4 h-10 rounded-lg text-[15px] font-semibold whitespace-nowrap ${tab === k ? "bg-white shadow-sm" : "text-mute"}`}>{l}</button>
         ))}
       </div>
       {tab === "odl" ? <Odlezavanje /> : <Ambalaza />}
@@ -66,7 +66,7 @@ function Odlezavanje() {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3 mb-4">
-        <div className="flex flex-wrap gap-x-5 gap-y-1 flex-1 text-[15px]">
+        <div className="flex flex-wrap gap-x-5 gap-y-1 flex-1 basis-full sm:basis-auto text-[15px] whitespace-nowrap">
           <span><b className="font-cond text-[22px]">{num(ukOdl, 0)}</b> <span className="text-mute">boca odležava</span></span>
           <span><b className="font-cond text-[22px]">{num(ukL, 0)}</b> <span className="text-mute">L</span></span>
           {spremne.length > 0 && <span><b className="font-cond text-[22px] text-emerald-800">{spremne.length}</b> <span className="text-mute">spremno za prodaju</span></span>}
@@ -128,8 +128,22 @@ function Odlezavanje() {
   );
 }
 
+const OSNOVNO = [
+  { naziv: "Boca 0,75 L", vrsta: "boca", format: 0.75, boca_po_komadu: 1, min_zaliha: 1000 },
+  { naziv: "Čep", vrsta: "cep", format: null, boca_po_komadu: 1, min_zaliha: 1000 },
+  { naziv: "Kapica", vrsta: "kapica", format: null, boca_po_komadu: 1, min_zaliha: 1000 },
+  { naziv: "Etiketa prednja", vrsta: "etiketa", format: null, boca_po_komadu: 1, min_zaliha: 1000 },
+  { naziv: "Kontraetiketa", vrsta: "etiketa", format: null, boca_po_komadu: 1, min_zaliha: 1000 },
+  { naziv: "Karton 6 × 0,75 L", vrsta: "karton", format: 0.75, boca_po_komadu: 6, min_zaliha: 100 },
+];
+
 function Ambalaza() {
-  const { data, open } = useStore();
+  const { data, open, reload, setToast } = useStore();
+  const dodajOsnovno = async () => {
+    const { error } = await sb.from("podrum_materijal").insert(OSNOVNO.map((m) => ({ ...m, vinarija_id: data.vinarija.id })));
+    if (error) return setToast({ text: "Ne mogu dodati ambalažu.", error: true });
+    await reload(); setToast({ text: "Dodano. Sad upiši koliko čega imaš (Inventura) ili nabavu." });
+  };
   const st = materijalStanje(data);
   const up = upisanoStanje(data);
   const akt = data.materijal.filter((m) => m.aktivan);
@@ -144,7 +158,12 @@ function Ambalaza() {
       </div>
       {nisko.length > 0 && <Notice tone="warn"><b>Pri kraju:</b> {nisko.map((m) => m.naziv).join(", ")}. Vrijeme za narudžbu.</Notice>}
       {bez.length > 0 && <Notice>Za {bez.length === akt.length ? "ambalažu" : mn(bez.length, ["stavku", "stavke", "stavki"])} još nije upisano stanje. Otvori stavku i upiši koliko imaš (Inventura) ili upiši nabavu.</Notice>}
-      {!akt.length && <Notice>Još nema ambalaže. Dodaj vrste koje koristiš (npr. Boca 0,75 L, Čep prirodni, Kapica, Etiketa, Karton 6).</Notice>}
+      {!akt.length && (
+        <div className="rounded-2xl border border-dashed border-line bg-white p-6 text-center">
+          <p className="text-mute mb-3">Još nema ambalaže. Dodaj uobičajeni popis jednim klikom pa ga prilagodi, ili dodaj vrstu po vrstu.</p>
+          <Btn onClick={dodajOsnovno}>Dodaj uobičajenu ambalažu</Btn>
+        </div>
+      )}
       <div className="space-y-4">
         {VRSTE.map(([vr, ime]) => {
           const lista = akt.filter((m) => m.vrsta === vr);
