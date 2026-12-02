@@ -39,7 +39,8 @@ function Kpi({ ikona, vrijednost, opis, pod, onClick, ton = "wine" }: { ikona: s
 export default function Pregled({ go }: { go: (v: string) => void }) {
   const { data, open, userId } = useStore();
   const d = new Date();
-  const ime = mojeIme(data, userId).split(" ")[0];
+  const ime0 = mojeIme(data, userId).split(" ")[0];
+  const ime = /\d|@|\./.test(ime0) ? "" : ime0.charAt(0).toUpperCase() + ime0.slice(1);
   const sat = d.getHours();
   const pozdrav = sat < 11 ? "Dobro jutro" : sat < 18 ? "Dobar dan" : "Dobra večer";
 

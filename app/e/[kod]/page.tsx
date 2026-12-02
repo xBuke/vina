@@ -5,6 +5,13 @@ import { nutritivno } from "@/lib/etiketa";
 
 const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL || "https://vobddhxkfzytnpfqcwns.supabase.co", process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "sb_publishable_OrIIQAJaPzwragTVc_HOhw_zENTFSjD", { auth: { persistSession: false } });
 
+const PRIJEVOD: [string, string][] = [
+  ["pjenušavo vino", "sparkling wine"], ["kvalitetno vino", "quality wine"], ["vrhunsko vino", "premium quality wine"], ["desertno vino", "dessert wine"], ["likersko vino", "liqueur wine"], ["s ZOI", "PDO"], ["^vino$", "wine"],
+  ["grožđe", "grapes"], ["regulatori? kiselosti", "acidity regulator"], ["konzervansi?", "preservative"], ["antioksidansi?", "antioxidant"], ["stabilizatori?", "stabiliser"],
+  ["sulfiti", "sulphites"], ["vinska kiselina", "tartaric acid"], ["limunska kiselina", "citric acid"], ["jabučna kiselina", "malic acid"], ["mliječna kiselina", "lactic acid"],
+  ["metabisulfit", "metabisulphite"], ["kalijev", "potassium"], ["sumporni dioksid", "sulphur dioxide"], ["saharoza", "sucrose"], ["koncentrirani mošt", "concentrated grape must"],
+  ["mošt", "must"], ["šećer", "sugar"], ["arapska guma", "gum arabic"], ["jaje", "egg"], ["mlijeko", "milk"], ["hrvatska", "Croatia"], ["sadrži", "contains"],
+];
 type E = { naziv: string; kategorija: string | null; alkohol: number | null; ostatak_secera: number | null; volumen: number | null; sastojci: string | null; alergeni: string | null; proizvodjac: string | null; podrijetlo: string | null; vinarija: string };
 
 const T = {
@@ -24,6 +31,12 @@ export default function EEtiketa({ params }: { params: Promise<{ kod: string }> 
   if (e === undefined) return <main className="min-h-dvh grid place-items-center text-mute">…</main>;
   if (!e) return <main className="min-h-dvh grid place-items-center p-6 text-center text-mute">{t.nema}</main>;
   const n = nutritivno(e.alkohol, e.ostatak_secera);
+  const prevedi = (x: string | null) => {
+    if (!x || lang === "hr") return x;
+    let r = x;
+    PRIJEVOD.forEach(([a, b]) => { r = r.replace(new RegExp(a, "gi"), b); });
+    return r;
+  };
   const fmt = (x: number, d = 1) => x.toLocaleString(lang === "hr" ? "hr-HR" : "en-GB", { maximumFractionDigits: d });
   return (
     <main className="min-h-dvh bg-[#faf7f3] py-8 px-4">
@@ -31,12 +44,12 @@ export default function EEtiketa({ params }: { params: Promise<{ kod: string }> 
         <div className="flex justify-end gap-1 mb-2 text-[13px]">
           {(["hr", "en"] as const).map((l) => <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l} className={`px-2.5 h-8 rounded-lg font-semibold ${lang === l ? "bg-ink text-white" : "text-mute"}`}>{l.toUpperCase()}</button>)}
         </div>
-        <p className="text-[13px] uppercase tracking-wider text-mute font-semibold">{e.kategorija}</p>
+        <p className="text-[13px] uppercase tracking-wider text-mute font-semibold">{prevedi(e.kategorija)}</p>
         <h1 className="text-[28px] font-bold leading-tight mb-1">{e.naziv}</h1>
         <p className="text-mute mb-5">{[e.alkohol != null ? `${t.alk} ${fmt(Number(e.alkohol))} % vol` : null, e.volumen ? `${fmt(Number(e.volumen), 3)} L` : null].filter(Boolean).join(" · ")}</p>
         <h2 className="font-bold text-[17px] mb-1">{t.sastojci}</h2>
-        <p className="mb-2">{e.sastojci}</p>
-        {e.alergeni && <p className="mb-5">{t.alergeni}: <b className="uppercase">{e.alergeni}</b></p>}
+        <p className="mb-2">{prevedi(e.sastojci)}</p>
+        {e.alergeni && <p className="mb-5">{t.alergeni}: <b className="uppercase">{prevedi(e.alergeni)}</b></p>}
         <h2 className="font-bold text-[17px] mb-2">{t.nutri}</h2>
         <table className="w-full text-[15px] mb-5">
           <tbody className="[&_td]:py-1.5 [&_tr]:border-b [&_tr]:border-line">
@@ -49,7 +62,7 @@ export default function EEtiketa({ params }: { params: Promise<{ kod: string }> 
             <tr><td>{t.sol}</td><td className="text-right">0 g</td></tr>
           </tbody>
         </table>
-        <p className="text-[13.5px] text-mute">{t.proizv}: {e.proizvodjac || e.vinarija}{e.podrijetlo ? ` · ${t.podr}: ${e.podrijetlo}` : ""}</p>
+        <p className="text-[13.5px] text-mute">{t.proizv}: {e.proizvodjac || e.vinarija}{e.podrijetlo ? ` · ${t.podr}: ${prevedi(e.podrijetlo)}` : ""}</p>
       </article>
     </main>
   );

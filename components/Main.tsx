@@ -63,7 +63,15 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
     if (qr && data.posude.some((p) => p.id === qr[1])) { setView("podrum"); setTimeout(() => open({ kind: "posuda", id: qr[1] }), 0); }
     if (!data.posude.some((p) => p.aktivna)) setView("slozi");
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { try { history.replaceState(null, "", "#" + view); } catch {} window.scrollTo(0, 0); }, [view]);
+  useEffect(() => {
+    try { if (location.hash !== "#" + view) history.pushState(null, "", "#" + view); } catch {}
+    window.scrollTo(0, 0);
+  }, [view]);
+  useEffect(() => {
+    const f = () => { const h = location.hash.replace("#", ""); if (SVE.some((x) => x.k === h)) { close(); setView(h); } };
+    window.addEventListener("hashchange", f); window.addEventListener("popstate", f);
+    return () => { window.removeEventListener("hashchange", f); window.removeEventListener("popstate", f); };
+  }, [close]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), toast.error ? 9000 : 8000);

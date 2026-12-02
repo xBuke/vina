@@ -63,6 +63,7 @@ export function EtiketaSheet({ id, vino }: { id?: string; vino?: string }) {
 
   const spremi = async () => {
     if (!f.naziv.trim()) return setErr("Upiši naziv vina kako piše na etiketi.");
+    if (!((parseNum(f.alkohol) ?? 0) > 0)) return setErr("Upiši alkohol (% vol). Bez njega se ne može izračunati energetska vrijednost.");
     const row = {
       vino_id: f.vino || null, naziv: f.naziv.trim(), alkohol: parseNum(f.alkohol), ostatak_secera: parseNum(f.secer), kategorija: f.kategorija, volumen: parseNum(f.volumen),
       sastojci: f.sastojci.trim() || null, alergeni: f.alergeni.trim() || null, proizvodjac: f.proizvodjac.trim() || null, podrijetlo: f.podrijetlo.trim() || null, objavljeno: f.objavljeno,
