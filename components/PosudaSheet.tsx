@@ -59,6 +59,8 @@ export function PosudaSheet({ id, action: initial }: { id: string; action?: stri
   if (has) acts.push(["rinfuza", "Prodaj rinfuzu", "litre kupcu"]);
   acts.push(["stanje", has ? "Ispravi stanje" : "Upiši stanje", has ? "ako se ne slaže" : "koje je vino i koliko"]);
   acts.push(["biljeska", "Bilješka", "slobodan tekst"]);
+  if (!isB) acts.push(["mjerenje", "Temperatura", "upiši ili postavi granice"]);
+  acts.push(["zadatak", "Zadatak", "za podrumara, s rokom"]);
 
   const title = action ? <button onClick={() => setAction(undefined)} className="text-left">‹ {posudaIme(p)}</button> : posudaIme(p);
   const slobodno = p.litraza ? Math.max(0, p.litraza - (p.litara || 0)) : null;
@@ -90,13 +92,14 @@ export function PosudaSheet({ id, action: initial }: { id: string; action?: stri
           <p className="font-bold text-lg mb-2">Što želiš napraviti?</p>
           <div className="grid grid-cols-2 gap-2 mb-4">
             {acts.map(([k, l, d]) => (
-              <button key={k} onClick={() => setAction(k)} className={`text-left rounded-2xl border px-3.5 py-2.5 min-h-14 ${k === acts[0][0] ? "bg-wine text-white border-wine" : "bg-white border-line hover:bg-stone-50"}`}>
+              <button key={k} onClick={() => (k === "mjerenje" ? open({ kind: "mjerenje", posuda: p.id }) : k === "zadatak" ? open({ kind: "zadatak", posuda: p.id }) : setAction(k))} className={`text-left rounded-2xl border px-3.5 py-2.5 min-h-14 ${k === acts[0][0] ? "bg-wine text-white border-wine" : "bg-white border-line hover:bg-stone-50"}`}>
                 <div className="font-bold text-[16px] leading-tight">{l}</div>
                 <div className={`text-[13px] leading-snug ${k === acts[0][0] ? "text-white/80" : "text-mute"}`}>{d}</div>
               </button>
             ))}
           </div>
 
+          <TempOdjeljak posudaId={p.id} />
           <div className="rounded-2xl border border-line mb-3">
             <Harmonika open={povOtv} onToggle={() => setPovOtv(!povOtv)}
               naslov={ops.length ? "Povijest posude" : v && has ? "Povijest vina" : "Povijest posude"}
@@ -117,7 +120,10 @@ export function PosudaSheet({ id, action: initial }: { id: string; action?: stri
             </div>
           )}
 
-          <Btn kind="ghost" className="w-full mb-2" onClick={() => setAction("uredi")}>Uredi posudu (oznaka, litraža, mjesto…)</Btn>
+          <div className="grid grid-cols-[1fr_auto] gap-2 mb-2">
+            <Btn kind="ghost" onClick={() => setAction("uredi")}>Uredi posudu (oznaka, litraža, mjesto…)</Btn>
+            <Btn kind="ghost" onClick={() => setAction("qr")} aria-label="QR naljepnica"><Icon n="qr" size={20} />QR</Btn>
+          </div>
         </>
       )}
       {action === "pretoci" && <Pretoci p={p} done={() => setAction(undefined)} />}
@@ -129,18 +135,16 @@ export function PosudaSheet({ id, action: initial }: { id: string; action?: stri
       {action === "stanje" && <Stanje p={p} done={() => setAction(undefined)} />}
       {action === "biljeska" && <Biljeska p={p} done={() => setAction(undefined)} />}
       {action === "uredi" && <UrediPosudu p={p} done={() => setAction(undefined)} />}
+      {action === "qr" && <QrPosude p={p} />}
     </Sheet>
   );
 }
 
-/** Zadnja analiza vina u jednom retku, npr. "Babo 18° · pH 3,3". */
-export function analizaVrijednosti(a: Analiza) {
-  return ANALIZA_POLJA.filter(([k]) => (a as any)[k] != null).map(([k, l, u]) => `${l} ${num((a as any)[k])}${u}`);
-}
-export function zadnjaAnaliza(analize: Analiza[], operacije: Operacija[], vinoId: string) {
-  const pon = new Set(operacije.filter((o) => o.ponistena_s).map((o) => o.id));
-  return analize.filter((a) => a.vino_id === vinoId && !(a.operacija_id && pon.has(a.operacija_id))).sort((a, b) => b.datum.localeCompare(a.datum))[0];
-}
+export { analizaVrijednosti, zadnjaAnaliza } from "@/lib/analize";
+import { analizaVrijednosti, zadnjaAnaliza, ANALIZA_DODATNO } from "@/lib/analize";
+import { TempOdjeljak } from "./Mjerenja";
+import { QrSlika } from "./Etikete";
+import Icon from "./Icon";
 
 /** Kratki pregled stanja: zadnja analiza, zadnja radnja, zadnje sredstvo. */
 function Pregled({ vinoId, posudaOps, onAnaliza }: { vinoId: string; posudaOps: Operacija[]; onAnaliza: () => void }) {
@@ -463,8 +467,11 @@ function AnalizaForm({ p, done }: { p: Posuda; done: () => void }) {
     const a: Record<string, any> = { izvor, laboratorij: izvor === "laboratorij" ? lab : null, posuda: p.id, vino: v.id, napomena: nap || null };
     let any = false;
     [...AN, ...AN2].forEach(([k]) => { const n = parseNum(val[k] || ""); a[k] = n; if (n != null) any = true; });
+    const dod: Record<string, number> = {};
+    ANALIZA_DODATNO.forEach(([k]) => { const n = parseNum(val["d_" + k] || ""); if (n != null) { dod[k] = n; any = true; } });
+    if (Object.keys(dod).length) a.dodatno = dod;
     if (!any) return "Upiši barem jednu vrijednost.";
-    const parts = [...AN, ...AN2].filter(([k]) => a[k] != null).map(([k, l, u]) => `${l} ${num(a[k])}${u ? " " + u : ""}`).join(", ");
+    const parts = [...[...AN, ...AN2].filter(([k]) => a[k] != null).map(([k, l, u]) => `${l} ${num(a[k])}${u ? " " + u : ""}`), ...ANALIZA_DODATNO.filter(([k]) => dod[k] != null).map(([k, l, u]) => `${l} ${num(dod[k])}${u}`)].join(", ");
     const id = await op({ vrsta: "analiza", opis: `${posudaIme(p)}: analiza ${vinoIme(v)} (${izvor === "laboratorij" ? lab || "laboratorij" : "vlastita"}): ${parts}`, datum: dat, vino: v.id, analiza: a });
     if (id) done();
   });
@@ -480,8 +487,14 @@ function AnalizaForm({ p, done }: { p: Posuda; done: () => void }) {
       <Field label="Tko je mjerio?"><Seg value={izvor} onChange={setIzvor} options={[["vlastito", "Mi sami"], ["laboratorij", "Laboratorij"]]} /></Field>
       {izvor === "laboratorij" && <Field label="Laboratorij i broj izvještaja" htmlFor="lab"><Input id="lab" value={lab} onChange={(e) => setLab(e.target.value)} placeholder="npr. HAPIH, br. 1234/26" /></Field>}
       {box(AN)}
-      <button type="button" onClick={() => setMore(!more)} className="underline text-wine font-semibold mb-4">{more ? "Manje polja" : "Više polja (alkohol, hlapive, SO₂)"}</button>
+      <button type="button" onClick={() => setMore(!more)} className="underline text-wine font-semibold mb-4">{more ? "Manje polja" : `Više parametara (alkohol, SO₂ i još ${ANALIZA_DODATNO.length})`}</button>
       {more && box(AN2)}
+      {more && [...new Set(ANALIZA_DODATNO.map((x) => x[3]))].map((g) => (
+        <details key={g} className="rounded-xl border border-line mb-2 group">
+          <summary className="cursor-pointer px-3 min-h-11 flex items-center font-semibold">{g} <span className="ml-2 text-mute font-normal text-[13px]">{ANALIZA_DODATNO.filter((x) => x[3] === g).map((x) => x[1]).join(", ")}</span></summary>
+          <div className="px-3 pt-2">{box(ANALIZA_DODATNO.filter((x) => x[3] === g).map(([k, l, u]) => ["d_" + k, l, u.trim()] as [string, string, string]))}</div>
+        </details>
+      ))}
       <Field label="Napomena" htmlFor="nap"><Input id="nap" value={nap} onChange={(e) => setNap(e.target.value)} placeholder="nije obavezno" /></Field>
       <DateField v={dat} set={setDat} />
       {s.err && <Notice tone="error">{s.err}</Notice>}
@@ -732,6 +745,81 @@ export function NovaPosudaSheet() {
       )}
       {s.err && <Notice tone="error">{s.err}</Notice>}
       <Btn className="w-full" disabled={s.busy} onClick={save}>{s.busy ? "Spremam…" : "Dodaj"}</Btn>
+    </Sheet>
+  );
+}
+
+
+/** QR naljepnica za posudu: skeniraj mobitelom i otvori karticu. */
+function QrPosude({ p }: { p: Posuda }) {
+  const url = typeof window !== "undefined" ? `${location.origin}/#p=${p.id}` : "";
+  const ispis = () => {
+    const img = document.querySelector<HTMLImageElement>("#qr-posuda img");
+    const w = window.open("", "_blank"); if (!w || !img) return;
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>QR ${p.oznaka}</title><style>body{font-family:Arial,sans-serif;margin:24px}.n{border:1px dashed #999;width:62mm;padding:4mm;text-align:center}.n img{width:48mm;height:48mm}.o{font-size:28px;font-weight:700}@media print{button{display:none}}</style></head><body><button onclick="print()">Ispiši</button><div class="n"><img src="${img.src}"><div class="o">${p.oznaka}</div><div>${p.litraza ? p.litraza + " L" : ""}</div></div></body></html>`);
+    w.document.close();
+  };
+  return (
+    <div className="text-center">
+      <h3 className="text-xl font-bold mb-1">QR naljepnica za {p.oznaka}</h3>
+      <p className="text-mute mb-4">Zalijepi je na tank ili bačvu. Podrumar je skenira kamerom mobitela i odmah mu se otvori kartica posude.</p>
+      <div id="qr-posuda" className="inline-block rounded-2xl border border-line p-4 mb-3"><QrSlika tekst={url} size={200} /><div className="font-cond font-bold text-[28px]">{p.oznaka}</div></div>
+      <div className="flex gap-2 justify-center"><Btn onClick={ispis}><Icon n="ispis" size={18} />Ispiši naljepnicu</Btn></div>
+      <p className="text-[13px] text-mute mt-3">Naljepnice za sve posude odjednom su u Postavkama.</p>
+    </div>
+  );
+}
+
+/** Isto sredstvo u više posuda odjednom (npr. SO₂ u sve bačve jednog vina). */
+export function MasovnoSredstvo() {
+  const { data, vino, op, close, reload } = useStore();
+  const sr = data.sredstva.filter((x) => x.aktivno);
+  const pune = data.posude.filter((p) => p.aktivna && (p.litara || 0) > 0 && p.vino_id).sort((a, b) => a.redoslijed - b.redoslijed || a.oznaka.localeCompare(b.oznaka, "hr", { numeric: true }));
+  const [sel, setSel] = useState<string[]>([]);
+  const [s1, setS1] = useState(sr[0]?.naziv || "__novo");
+  const [novo, setNovo] = useState("");
+  const [doza, setDoza] = useState("");
+  const [dat, setDat] = useState(today());
+  const s = useSubmit();
+  const dz = parseNum(doza);
+  const odabrane = pune.filter((p) => sel.includes(p.id));
+  const litre = odabrane.reduce((x, p) => x + (p.litara || 0), 0);
+  const vinaU = [...new Set(pune.map((p) => p.vino_id!))];
+  const save = () => s.run(async () => {
+    const ime = s1 === "__novo" ? novo.trim() : s1;
+    if (!ime) return "Odaberi ili upiši sredstvo.";
+    if (!odabrane.length) return "Odaberi posude.";
+    if (s1 === "__novo") { await sb.from("podrum_sredstva").insert({ vinarija_id: data.vinarija.id, naziv: ime }); await reload(); }
+    for (const p of odabrane) {
+      const grama = dz != null ? Math.round(((dz * (p.litara || 0)) / 100) * 10) / 10 : null;
+      const id = await op({ vrsta: "sredstvo", opis: `${posudaIme(p)}: + ${ime}${dz != null ? ` ${num(dz)} g/hL` : ""}${grama != null ? ` (${num(grama)} g)` : ""}`, datum: dat, vino: p.vino_id, dodaci: [{ sredstvo: ime, doza: dz, grama }] });
+      if (!id) return null;
+    }
+    close();
+  });
+  return (
+    <Sheet open onClose={close} title="Sredstvo u više posuda">
+      <p className="text-mute mb-3">Npr. SO₂ u sve bačve jednog vina. Za svaku posudu se izračuna i upiše posebno, da se vidi u njenoj povijesti.</p>
+      <div className="flex flex-wrap gap-1.5 mb-2">
+        {vinaU.map((id) => <button key={id} type="button" onClick={() => setSel([...new Set([...sel, ...pune.filter((p) => p.vino_id === id).map((p) => p.id)])])} className="rounded-lg bg-panel px-2.5 h-8 text-[13px] font-semibold flex items-center gap-1.5"><Dot c={vino(id)?.boja || "#999"} size={10} />+ {vinoIme(vino(id))}</button>)}
+        {sel.length > 0 && <button type="button" onClick={() => setSel([])} className="rounded-lg px-2.5 h-8 text-[13px] font-semibold text-wine">Poništi odabir</button>}
+      </div>
+      <div className="flex flex-wrap gap-1.5 mb-1 max-h-48 overflow-y-auto">
+        {pune.map((p) => <button key={p.id} type="button" role="checkbox" aria-checked={sel.includes(p.id)} onClick={() => setSel(sel.includes(p.id) ? sel.filter((x) => x !== p.id) : [...sel, p.id])} className={`rounded-xl border px-2.5 h-10 text-[14px] font-semibold ${sel.includes(p.id) ? "border-wine bg-wine/10 text-wine" : "border-stone-300 bg-white"}`}>{p.oznaka}</button>)}
+      </div>
+      <p className="text-[13px] text-mute mb-4">{odabrane.length ? `${mn(odabrane.length, ["posuda", "posude", "posuda"])} · ${L(litre)}` : "Ništa odabrano"}</p>
+      <Field label="Sredstvo" htmlFor="ms">
+        <Select id="ms" value={s1} onChange={(e) => setS1(e.target.value)}>
+          {sr.map((x) => <option key={x.id}>{x.naziv}</option>)}
+          <option value="__novo">+ Novo sredstvo</option>
+        </Select>
+      </Field>
+      {s1 === "__novo" && <Field label="Naziv sredstva" htmlFor="msn"><Input id="msn" value={novo} onChange={(e) => setNovo(e.target.value)} /></Field>}
+      <Field label="Doza" htmlFor="md"><NumInput id="md" value={doza} onChange={setDoza} unit="g/hL" /></Field>
+      <DateField v={dat} set={setDat} />
+      {dz != null && litre > 0 && <Summary>Ukupno <b>{num(Math.round((dz * litre) / 100 * 10) / 10)} g</b> u {mn(odabrane.length, ["posudu", "posude", "posuda"])}.</Summary>}
+      {s.err && <Notice tone="error">{s.err}</Notice>}
+      <Btn className="w-full" disabled={s.busy} onClick={save}>{s.busy ? "Spremam…" : "Spremi za sve"}</Btn>
     </Sheet>
   );
 }

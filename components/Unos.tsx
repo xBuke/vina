@@ -15,6 +15,11 @@ const AKCIJE: { k: string; t: string; d: string; need: Need; pitanje?: string }[
   { k: "dovoz", t: "Dovoz grožđa", d: "Berba: kilogrami, tabla, Babo", need: "none" },
   { k: "prodaja-boca", t: "Prodaja boca", d: "Boce kupcu, s cijenom", need: "boce" },
   { k: "arhiva", t: "U arhivu", d: "Boce sa zalihe ili stara godišta", need: "none" },
+  { k: "masovno", t: "Sredstvo u više posuda", d: "npr. SO₂ u sve bačve odjednom", need: "none" },
+  { k: "zastita", t: "Prskanje vinograda", d: "Zaštita ili gnojidba, s karencom", need: "none" },
+  { k: "uzorak", t: "Uzorak grožđa", d: "Dozrijevanje: Babo, kiseline, pH", need: "none" },
+  { k: "mjerenje", t: "Temperatura tanka", d: "Ručno mjerenje ili granice", need: "pun-tank", pitanje: "Koji tank?" },
+  { k: "zadatak", t: "Zadatak", d: "Posao za nekoga, s rokom", need: "none" },
   { k: "rinfuza", t: "Prodaja rinfuze", d: "Litre iz tanka kupcu, s cijenom", need: "pun-tank", pitanje: "Iz kojeg tanka prodaješ?" },
   { k: "stanje", t: "Ispravak stanja", d: "Kad litre u aplikaciji nisu točne", need: "any", pitanje: "Koju posudu ispravljaš?" },
   { k: "biljeska", t: "Bilješka", d: "Kušanje, temperatura, napomena", need: "any", pitanje: "Za koju posudu je bilješka?" },
@@ -27,6 +32,10 @@ export function UnosSheet() {
   const pick = (x: (typeof AKCIJE)[number]) => {
     if (x.k === "dovoz") return open({ kind: "berba" });
     if (x.k === "arhiva") return open({ kind: "arhiva-nova" });
+    if (x.k === "masovno") return open({ kind: "masovno-sredstvo" });
+    if (x.k === "zastita") return open({ kind: "zastita" });
+    if (x.k === "uzorak") return open({ kind: "analiza-grozdja" });
+    if (x.k === "zadatak") return open({ kind: "zadatak" });
     setA(x);
   };
 
@@ -87,7 +96,7 @@ function PosudaPicker({ akcija, need, pitanje }: { akcija: string; need: Need; p
       .sort((a, b) => a.redoslijed - b.redoslijed || a.oznaka.localeCompare(b.oznaka, "hr", { numeric: true })),
     [data, qq] // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const go = (p: Posuda) => open({ kind: "posuda", id: p.id, action: akcija });
+  const go = (p: Posuda) => (akcija === "mjerenje" ? open({ kind: "mjerenje", posuda: p.id }) : open({ kind: "posuda", id: p.id, action: akcija }));
 
   return (
     <>

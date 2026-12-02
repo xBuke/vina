@@ -16,6 +16,7 @@ type Ctx = {
   vino: (id: string | null | undefined) => Vino | undefined;
   posuda: (id: string | null | undefined) => Posuda | undefined;
   open: (o: Panel) => void;
+  save: (table: string, row: Record<string, any>, id?: string, msg?: string) => Promise<any | null>;
   panel: Panel;
   close: () => void;
 };
@@ -29,7 +30,15 @@ export type Panel =
   | { kind: "unos" }
   | { kind: "prodaja-boca"; vino: string; format?: number }
   | { kind: "arhiva"; id: string }
-  | { kind: "arhiva-nova"; vino?: string; format?: number };
+  | { kind: "arhiva-nova"; vino?: string; format?: number }
+  | { kind: "parcela"; id: string }
+  | { kind: "zastita"; id?: string; parcela?: string }
+  | { kind: "zadatak"; id?: string; posuda?: string; parcela?: string; vino?: string }
+  | { kind: "dobavljac"; id?: string }
+  | { kind: "mjerenje"; posuda: string }
+  | { kind: "etiketa"; id?: string; vino?: string }
+  | { kind: "analiza-grozdja"; parcela?: string }
+  | { kind: "masovno-sredstvo" };
 
 const C = createContext<Ctx | null>(null);
 export const useStore = () => {
@@ -51,9 +60,9 @@ async function all<T>(q: any): Promise<T[]> {
 
 export async function loadData(vid: string): Promise<Data> {
   const t = (name: string, order = "id", asc = true) => () => sb.from(name).select("*").eq("vinarija_id", vid).order(order, { ascending: asc });
-  const [v, clanovi, prostorije, vina, posude, operacije, stavke, analize, dodaci, sredstva, kupci, boce, prodaje, parcele, berba, promjene, arhiva, arhivaKretanja] =
+  const [v, clanovi, prostorije, vina, posude, operacije, stavke, analize, dodaci, sredstva, kupci, boce, prodaje, parcele, berba, promjene, arhiva, arhivaKretanja, dobavljaci, isplate, zastita, zadaci, mjerenja, etikete] =
     await Promise.all([
-      sb.from("podrum_vinarije").select("id,naziv,kod,je_demo,kopija_od,demo_token").eq("id", vid).single(),
+      sb.from("podrum_vinarije").select("id,naziv,kod,je_demo,kopija_od,demo_token,uredaj_token").eq("id", vid).single(),
       all(t("podrum_clanovi", "created_at")),
       all(t("podrum_prostorije", "redoslijed")),
       all(t("podrum_vina", "naziv")),
@@ -71,12 +80,20 @@ export async function loadData(vid: string): Promise<Data> {
       sb.from("podrum_promjene").select("*").eq("vinarija_id", vid).order("kada", { ascending: false }).limit(500),
       all(t("podrum_arhiva", "naziv")),
       all(t("podrum_arhiva_kretanja")),
+      all(t("podrum_dobavljaci", "naziv")),
+      all(t("podrum_isplate", "datum", false)),
+      all(t("podrum_zastita", "datum", false)),
+      all(t("podrum_zadaci", "created_at", false)),
+      sb.from("podrum_mjerenja").select("id,posuda_id,kada,vrsta,vrijednost,izvor,ime").eq("vinarija_id", vid).gte("kada", new Date(Date.now() - 120 * 864e5).toISOString()).order("kada", { ascending: false }).limit(8000),
+      all(t("podrum_etikete", "created_at", false)),
     ]);
   if (v.error) throw v.error;
   return {
     vinarija: v.data as any, clanovi, prostorije, vina, posude, operacije, stavke, analize, dodaci, sredstva, kupci, boce, prodaje, parcele, berba,
     promjene: (promjene as any).data || [],
-    arhiva, arhivaKretanja,
+    arhiva, arhivaKretanja, dobavljaci, isplate, zastita, zadaci,
+    mjerenja: ((mjerenja as any).data || []).map((m: any) => ({ ...m, vrijednost: Number(m.vrijednost) })),
+    etikete,
   } as Data;
 }
 
@@ -149,8 +166,23 @@ export function Store({ vid, userId, initial, children }: { vid: string; userId:
     return { v, p };
   }, [data]);
 
+  const save = useCallback(
+    async (table: string, row: Record<string, any>, id?: string, msg?: string) => {
+      const q = id ? sb.from(table).update(row).eq("id", id).select().single() : sb.from(table).insert({ vinarija_id: vid, ...row }).select().single();
+      const { data: r, error } = await q;
+      if (error) {
+        setToast({ text: cleanErr(error.message), error: true });
+        return null;
+      }
+      await reload();
+      if (msg) setToast({ text: msg });
+      return r;
+    },
+    [vid, reload]
+  );
+
   const value: Ctx = {
-    data, userId, reload, op, undo, toast, setToast,
+    data, userId, reload, op, undo, toast, setToast, save,
     vino: (id) => (id ? maps.v.get(id) : undefined),
     posuda: (id) => (id ? maps.p.get(id) : undefined),
     panel, open: setPanel, close: () => setPanel(null),
@@ -182,4 +214,13 @@ export function arhivaStanje(data: Data) {
 }
 export function aktivneOp(data: Data) {
   return new Set(data.operacije.filter((o) => !o.ponistena_s && o.vrsta !== "ponistenje").map((o) => o.id));
+}
+
+/** Moje ime u ovoj vinariji. */
+export function mojeIme(data: Data, userId: string) {
+  return data.clanovi.find((c) => c.user_id === userId)?.ime || "";
+}
+/** Zadnje mjerenje po posudi i vrsti. */
+export function zadnjeMjerenje(data: Data, posudaId: string, vrsta: "temp" | "babo" | "gustoca" = "temp") {
+  return data.mjerenja.find((m) => m.posuda_id === posudaId && m.vrsta === vrsta);
 }

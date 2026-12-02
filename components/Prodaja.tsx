@@ -31,7 +31,7 @@ export default function ProdajaView() {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3 mb-4">
-        <h1 className="text-[32px] font-bold leading-tight flex-1">Prodaja</h1>
+        <div className="flex-1" />
         <Btn kind="ghost" onClick={() => setKupci(true)}>Kupci</Btn>
       </div>
       <div className="grid grid-cols-2 gap-3 mb-6">

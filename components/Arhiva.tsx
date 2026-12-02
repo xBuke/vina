@@ -59,7 +59,7 @@ export default function ArhivaView() {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3 mb-1">
-        <h1 className="text-[32px] font-bold leading-tight flex-1">Arhiva</h1>
+        <div className="flex-1" />
         <Btn onClick={() => open({ kind: "arhiva-nova" })}>+ Dodaj u arhivu</Btn>
       </div>
       <p className="text-mute mb-4">Boce koje čuvate. Možeš ih prebaciti iz zalihe nakon punjenja ili upisati stara godišta koja već stoje u arhivi.</p>

@@ -46,7 +46,7 @@ export default function Dnevnik() {
 
   return (
     <div className="max-w-3xl">
-      <h1 className="text-[32px] font-bold leading-tight mb-1">Dnevnik</h1>
+      
       <p className="text-mute mb-4">Sve što je itko upisao, po danima. Ništa se ne može obrisati: greška se ispravlja tipkom „Poništi”, a i to ostaje zapisano.</p>
       <div className="grid grid-cols-2 gap-2 mb-2">
         <Select value={tko} onChange={(e) => setTko(e.target.value)} aria-label="Tko"><option value="">Svi ljudi</option>{ljudi.map((l) => <option key={l}>{l}</option>)}</Select>

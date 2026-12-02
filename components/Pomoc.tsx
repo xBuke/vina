@@ -15,7 +15,7 @@ const STEPS: [string, string][] = [
 export default function Pomoc() {
   return (
     <div className="max-w-2xl">
-      <h1 className="text-[32px] font-bold leading-tight mb-4">Kako se koristi</h1>
+      
       <ol className="space-y-3">
         {STEPS.map(([t, d], i) => (
           <li key={t} className="rounded-2xl border border-line p-4 grid grid-cols-[2.5rem_1fr] gap-3">

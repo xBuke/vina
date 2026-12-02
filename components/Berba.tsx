@@ -4,6 +4,7 @@ import { sb } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
 import { eur, fd, mn, num, parseNum, today } from "@/lib/format";
 import { Btn, Field, Harmonika, Input, Notice, NumInput, Select, Seg, Sheet } from "./ui";
+import { dobavljacPoImenu, OtkupTab } from "./Otkup";
 
 export default function BerbaView() {
   const { data, open } = useStore();
@@ -11,6 +12,7 @@ export default function BerbaView() {
   const godine = [...new Set(rows.map((b) => (b.datum || b.created_at).slice(0, 4)))].sort().reverse();
   const [god, setGod] = useState(godine[0] || String(new Date().getFullYear()));
   const [po, setPo] = useState<"dan" | "tabla">("dan");
+  const [tab, setTab] = useState<"dovozi" | "otkup">("dovozi");
   const list = rows.filter((b) => (b.datum || b.created_at).startsWith(god));
   const total = list.reduce((s, b) => s + b.kg, 0);
   const parc = new Map(data.parcele.map((p) => [p.id, p]));
@@ -55,10 +57,16 @@ export default function BerbaView() {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3 mb-4">
-        <h1 className="text-[32px] font-bold leading-tight flex-1">Berba</h1>
+        <div className="flex-1" />
         {godine.length > 1 && <Select value={god} onChange={(e) => setGod(e.target.value)} className="!w-auto">{godine.map((g) => <option key={g}>{g}</option>)}</Select>}
         <Btn onClick={() => open({ kind: "berba" })}>+ Upiši dovoz</Btn>
       </div>
+      <div role="tablist" aria-label="Berba" className="flex gap-1 rounded-xl bg-stone-200/70 p-1 mb-4 w-fit">
+        {([["dovozi", "Dovozi grožđa"], ["otkup", "Otkup i dobavljači"]] as const).map(([k, l]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`px-4 h-10 rounded-lg text-[15px] font-semibold ${tab === k ? "bg-white shadow-sm" : "text-mute"}`}>{l}</button>
+        ))}
+      </div>
+      {tab === "otkup" ? <OtkupTab god={god} /> : (
       <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-6">
         <section className="rounded-2xl bg-panel p-4 self-start">
           <div className="font-cond font-bold text-[44px] leading-none tabular">{num(total, 0)} kg</div>
@@ -97,7 +105,7 @@ export default function BerbaView() {
             );
           })}
         </section>
-      </div>
+      </div>)}
     </div>
   );
 }
@@ -124,6 +132,7 @@ export function BerbaSheet({ id }: { id?: string }) {
     const row = {
       vinarija_id: data.vinarija.id, datum: f.datum || null, porijeklo: f.porijeklo, parcela_id: f.porijeklo === "vlastito" ? f.parcela_id || null : null, sorta: f.sorta.trim(), kg,
       babo: parseNum(f.babo), dobavljac: f.porijeklo === "kupljeno" ? f.dobavljac.trim() : null, cijena_kg: f.porijeklo === "kupljeno" ? parseNum(f.cijena) : null, napomena: f.napomena.trim() || null,
+      dobavljac_id: f.porijeklo === "kupljeno" ? await dobavljacPoImenu(f.dobavljac, data, sb) : null,
     };
     const me = data.clanovi.find((c) => c.user_id === userId);
     const r = e ? await sb.from("podrum_berba").update(row).eq("id", e.id) : await sb.from("podrum_berba").insert({ ...row, ime: me?.ime || null, user_id: userId });
@@ -152,7 +161,8 @@ export function BerbaSheet({ id }: { id?: string }) {
         </Field>
       ) : (
         <div className="grid grid-cols-[1fr_8rem] gap-3">
-          <Field label="Od koga" htmlFor="dob"><Input id="dob" value={f.dobavljac} onChange={(x) => setF({ ...f, dobavljac: x.target.value })} placeholder="ime vinogradara" /></Field>
+          <Field label="Od koga" htmlFor="dob"><Input id="dob" list="dobavljaci" value={f.dobavljac} onChange={(x) => { const v = x.target.value; const zadnji = data.berba.find((b) => !b.obrisano && b.dobavljac?.toLowerCase() === v.trim().toLowerCase() && b.cijena_kg != null); setF({ ...f, dobavljac: v, cijena: f.cijena || (zadnji ? String(zadnji.cijena_kg).replace(".", ",") : "") }); }} placeholder="ime vinogradara" /></Field>
+          <datalist id="dobavljaci">{data.dobavljaci.filter((d) => d.aktivan).map((d) => <option key={d.id} value={d.naziv} />)}</datalist>
           <Field label="Cijena" htmlFor="cj"><NumInput id="cj" value={f.cijena} onChange={(x) => setF({ ...f, cijena: x })} unit="€/kg" /></Field>
         </div>
       )}

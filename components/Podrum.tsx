@@ -1,10 +1,10 @@
 "use client";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
-import { num, vinoIme, posudaIme, mn, ls, lsSet, fd, kadaTekst, OP_TIP, OP_BOJA } from "@/lib/format";
+import { num, vinoIme, posudaIme, mn, ls, lsSet, fd, kadaTekst, OP_TIP, OP_BOJA, parseNum } from "@/lib/format";
 import type { Posuda, Vino } from "@/lib/types";
 import { VesselSvg, BarrelSvg } from "./Vessel";
-import { Btn, Dot, Strelica, Harmonika } from "./ui";
+import { Btn, Dot, Strelica, Harmonika, Sheet } from "./ui";
 
 export function upozorenja(posude: Posuda[], vinoNaziv: (id: string | null) => string) {
   const w: [string, string][] = [];
@@ -24,6 +24,7 @@ export default function Podrum({ onDnevnik }: { onDnevnik?: () => void }) {
   const [hl, setHl] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [showW, setShowW] = useState(false);
+  const [inv, setInv] = useState(false);
   const [prikaz, setPrikaz] = useState<"plan" | "popis">(() => ls("podrum-prikaz", "plan") as "plan" | "popis");
   const sobe = data.prostorije.filter((r) => r.aktivna);
   const defOtv = sobe.length <= 2;
@@ -98,6 +99,7 @@ export default function Podrum({ onDnevnik }: { onDnevnik?: () => void }) {
             className="w-full rounded-xl border border-stone-300 px-4 min-h-12 text-[17px] focus:outline-2 focus:outline-wine" />
           {q && <button onClick={() => setQ("")} aria-label="Očisti" className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full hover:bg-stone-100 text-xl">×</button>}
         </div>
+        <Btn kind="ghost" onClick={() => setInv(true)} className="shrink-0" aria-label="Inventura">✓ <span className="hidden sm:inline">Inventura</span></Btn>
         <Btn kind="ghost" onClick={() => open({ kind: "nova-posuda" })} className="shrink-0" aria-label="Nova posuda">+ <span className="hidden sm:inline">Nova posuda</span></Btn>
       </div>
 
@@ -159,6 +161,7 @@ export default function Podrum({ onDnevnik }: { onDnevnik?: () => void }) {
                           <VesselSvg p={p} color={v?.boja || "#999"} max={maxCap} />
                           <span className="font-cond font-bold text-[18px] leading-none mt-1">{p.oznaka}</span>
                           <span className="text-[13px] text-mute tabular whitespace-nowrap">{p.litara == null ? "?" : num(p.litara, 0)} / {p.litraza ? num(p.litraza, 0) : "?"} L</span>
+                          <TempZnak p={p} />
                           <span className="text-[13px] w-[96px] text-center leading-tight line-clamp-2">{v ? vinoIme(v) : (p.litara || 0) > 0 ? "?" : <span className="text-mute">prazno</span>}</span>
                         </button>
                       );
@@ -174,6 +177,7 @@ export default function Podrum({ onDnevnik }: { onDnevnik?: () => void }) {
         );
       })}
       {filtering && !posude.some(match) && <p className="text-mute text-center py-10">Ništa ne odgovara pretrazi.</p>}
+      {inv && <Inventura onClose={() => setInv(false)} />}
       {!posude.length && (
         <div className="text-center py-12">
           <p className="text-lg mb-4">Još nema nijedne posude. Vodič „Složi podrum” u Više te provede kroz sve korake.</p>
@@ -435,5 +439,52 @@ function VinoRed({ r, max, total, on, onClick }: { r: Red; max: number; total: n
         <span className="ml-auto tabular">{posto < 1 ? "<1" : posto} % podruma</span>
       </div>
     </button>
+  );
+}
+
+
+/** Zadnja temperatura na pločici tanka (ako postoji mjerenje u zadnja 24 h). */
+function TempZnak({ p }: { p: Posuda }) {
+  const { data } = useStore();
+  const m = data.mjerenja.find((x) => x.posuda_id === p.id && x.vrsta === "temp");
+  if (!m || Date.now() - new Date(m.kada).getTime() > 24 * 3600e3) return null;
+  const izvan = (p.temp_max != null && m.vrijednost > p.temp_max) || (p.temp_min != null && m.vrijednost < p.temp_min);
+  return <span className={`text-[12px] font-semibold rounded-md px-1.5 tabular ${izvan ? "bg-red-100 text-red-800" : "bg-sky-50 text-sky-800"}`}>{num(m.vrijednost, 1)} °C</span>;
+}
+
+/** Inventura: obiđi podrum i potvrdi ili ispravi stanje svake posude. */
+function Inventura({ onClose }: { onClose: () => void }) {
+  const { data, vino, op } = useStore();
+  const posude = data.posude.filter((p) => p.aktivna && (p.litara || 0) > 0).sort((a, b) => a.redoslijed - b.redoslijed || a.oznaka.localeCompare(b.oznaka, "hr", { numeric: true }));
+  const [val, setVal] = useState<Record<string, string>>({});
+  const [ok, setOk] = useState<Record<string, boolean>>({});
+  const [busy, setBusy] = useState(false);
+  const promjene = posude.filter((p) => val[p.id] != null && val[p.id] !== "" && parseNum(val[p.id]) !== p.litara);
+  const spremi = async () => {
+    setBusy(true);
+    for (const p of promjene) {
+      const n = parseNum(val[p.id])!;
+      const id = await op({ vrsta: "ispravak", opis: `${p.oznaka}: inventura, ${num(p.litara)} L → ${num(n)} L`, vino: p.vino_id, stavke: [{ posuda: p.id, vino: n > 0 ? p.vino_id : null, litara: n }] });
+      if (!id) break;
+    }
+    setBusy(false); onClose();
+  };
+  const gotovo = posude.filter((p) => ok[p.id] || (val[p.id] != null && val[p.id] !== "")).length;
+  return (
+    <Sheet open onClose={onClose} title="Inventura podruma">
+      <p className="text-mute mb-3">Obiđi posude. Ako je stanje točno, dodirni kvačicu. Ako nije, upiši stvarne litre. Na kraju se spreme samo razlike, svaka kao ispravak u dnevniku.</p>
+      <div className="h-2 rounded-full bg-stone-200 mb-3 overflow-hidden"><div className="h-full bg-emerald-600" style={{ width: `${(gotovo / Math.max(1, posude.length)) * 100}%` }} /></div>
+      <ul className="divide-y divide-line mb-4">
+        {posude.map((p) => (
+          <li key={p.id} className="py-2 grid grid-cols-[56px_1fr_110px_44px] gap-2 items-center">
+            <b className="font-cond text-[19px]">{p.oznaka}</b>
+            <span className="text-[13.5px] min-w-0"><span className="block truncate">{vinoIme(vino(p.vino_id))}</span><span className="text-mute tabular">{num(p.litara)} L</span></span>
+            <input inputMode="decimal" value={val[p.id] ?? ""} placeholder={num(p.litara)} onChange={(e) => setVal({ ...val, [p.id]: e.target.value })} aria-label={`Stvarno stanje ${p.oznaka}`} className="w-full rounded-lg border border-stone-300 px-2 min-h-10 text-right tabular" />
+            <button onClick={() => setOk({ ...ok, [p.id]: !ok[p.id] })} aria-pressed={!!ok[p.id]} aria-label={`${p.oznaka} je točno`} className={`w-10 h-10 rounded-lg border-2 grid place-items-center ${ok[p.id] ? "bg-emerald-600 border-emerald-600 text-white" : "border-stone-300"}`}>✓</button>
+          </li>
+        ))}
+      </ul>
+      <Btn className="w-full" disabled={busy} onClick={spremi}>{busy ? "Spremam…" : promjene.length ? `Spremi ${promjene.length} ${promjene.length === 1 ? "ispravak" : "ispravka"}` : "Sve je točno, zatvori"}</Btn>
+    </Sheet>
   );
 }

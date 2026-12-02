@@ -4,7 +4,7 @@ import { sb } from "@/lib/supabase";
 import { arhivaStanje, bocaZaliha, useStore } from "@/lib/store";
 import { BOJE, fd, num, posudaIme, vinoIme, mn, prije, dana } from "@/lib/format";
 import { analizaVrijednosti, Povijest, zadnjaAnaliza } from "./PosudaSheet";
-import { Btn, Dot, Field, Input, Notice, Select, Sheet } from "./ui";
+import { Btn, Dot, Field, Input, Notice, Select, Sheet , Seg } from "./ui";
 
 export default function Vina() {
   const { data, open } = useStore();
@@ -21,7 +21,7 @@ export default function Vina() {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3 mb-4">
-        <h1 className="text-[32px] font-bold leading-tight flex-1">Vina</h1>
+        <div className="flex-1" />
         <Btn kind="ghost" onClick={() => setNovo(true)}>+ Novo vino</Btn>
       </div>
       <p className="text-mute mb-4">Dodirni vino da vidiš gdje je, analize i sve što mu se radilo. Zelena točka: analiza u zadnjih 30 dana. Narančasta: analiza je starija ili je nema.</p>
@@ -83,7 +83,7 @@ export function VinoSheet({ id }: { id: string }) {
   const { data, vino, open, close, reload, setToast } = useStore();
   const v = vino(id);
   const [edit, setEdit] = useState(false);
-  const [f, setF] = useState({ naziv: v?.naziv || "", godiste: v?.godiste ? String(v.godiste) : "", vrsta: v?.vrsta || "vino", boja: v?.boja || BOJE[0], napomena: v?.napomena || "" });
+  const [f, setF] = useState({ naziv: v?.naziv || "", godiste: v?.godiste ? String(v.godiste) : "", vrsta: v?.vrsta || "vino", boja: v?.boja || BOJE[0], napomena: v?.napomena || "", tip: (v?.tip || "") as "" | "bijelo" | "ruzicasto" | "crno" });
   if (!v) return null;
   const ps = data.posude.filter((p) => p.aktivna && p.vino_id === v.id && (p.litara || 0) > 0);
   const l = ps.reduce((s, p) => s + (p.litara || 0), 0);
@@ -98,7 +98,7 @@ export function VinoSheet({ id }: { id: string }) {
 
   const save = async () => {
     if (!f.naziv.trim()) return;
-    const { error } = await sb.from("podrum_vina").update({ naziv: f.naziv.trim(), godiste: f.godiste ? Number(f.godiste) : null, vrsta: f.vrsta, boja: f.boja, napomena: f.napomena || null }).eq("id", v.id);
+    const { error } = await sb.from("podrum_vina").update({ naziv: f.naziv.trim(), godiste: f.godiste ? Number(f.godiste) : null, vrsta: f.vrsta, boja: f.boja, napomena: f.napomena || null, tip: f.tip || null }).eq("id", v.id);
     if (error) return setToast({ text: "Ne mogu spremiti.", error: true });
     await reload(); setToast({ text: "Spremljeno." }); setEdit(false);
   };
@@ -142,13 +142,14 @@ export function VinoSheet({ id }: { id: string }) {
           )}
           <h3 className="font-bold text-lg mb-1">Dnevnik vina</h3>
           <div className="mb-5"><Povijest list={[...ops].sort((x, y) => y.datum.localeCompare(x.datum) || y.kada.localeCompare(x.kada))} max={8} /></div>
-          <Btn kind="ghost" className="w-full" onClick={() => setEdit(true)}>Uredi vino (naziv, godište, boja)</Btn>
+          <Btn kind="ghost" className="w-full" onClick={() => setEdit(true)}>Uredi vino (naziv, godište, tip, boja)</Btn>
         </>
       ) : (
         <>
           <Field label="Naziv" htmlFor="n"><Input id="n" value={f.naziv} onChange={(e) => setF({ ...f, naziv: e.target.value })} /></Field>
           <Field label="Godište" htmlFor="g"><Input id="g" inputMode="numeric" value={f.godiste} onChange={(e) => setF({ ...f, godiste: e.target.value.replace(/\D/g, "").slice(0, 4) })} /></Field>
           <Field label="Vrsta" htmlFor="vr"><Select id="vr" value={f.vrsta} onChange={(e) => setF({ ...f, vrsta: e.target.value })}>{["vino", "mošt", "baza za pjenušac", "prošek", "jako alkoholno piće"].map((x) => <option key={x}>{x}</option>)}</Select></Field>
+          <Field label="Tip (za AGRONET izjave)"><Seg value={f.tip} onChange={(t) => setF({ ...f, tip: t })} options={[["bijelo", "Bijelo"], ["ruzicasto", "Ružičasto"], ["crno", "Crno"]]} /></Field>
           <Field label="Boja na planu podruma">
             <div className="flex flex-wrap gap-2">{BOJE.map((c) => <button key={c} type="button" onClick={() => setF({ ...f, boja: c })} aria-label={c} aria-pressed={f.boja === c} className={`w-10 h-10 rounded-full border-2 ${f.boja === c ? "border-ink ring-2 ring-ink/30" : "border-black/10"}`} style={{ background: c }} />)}</div>
           </Field>

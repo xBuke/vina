@@ -4,6 +4,7 @@ import { sb } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
 import { num, parseNum } from "@/lib/format";
 import { Btn, Field, Input, Notice, Select } from "./ui";
+import QRCode from "qrcode";
 
 function Box({ title, help, children }: { title: string; help?: string; children: React.ReactNode }) {
   return (
@@ -43,7 +44,7 @@ export default function Postavke({ email, vinarije, onSwitch, onNew, onSlozi }: 
 
   return (
     <div className="max-w-3xl">
-      <h1 className="text-[32px] font-bold leading-tight mb-4">Postavke</h1>
+      
 
       {data.vinarija.je_demo && !data.vinarija.kopija_od && <DemoLink />}
 
@@ -56,6 +57,9 @@ export default function Postavke({ email, vinarije, onSwitch, onNew, onSlozi }: 
         <div className="font-semibold mb-1">Tko ima pristup</div>
         <ul className="divide-y divide-line">{data.clanovi.map((c) => <li key={c.user_id} className="py-2">{c.ime}{c.user_id === userId ? " (ti)" : ""} <span className="text-mute text-sm">{c.uloga === "vlasnik" ? "· otvorio vinariju" : ""}</span></li>)}</ul>
       </Box>
+
+      <SenzoriBox />
+      <QrSveBox />
 
       <Box title="Moje ime" help={`Prijavljen si kao ${email}. Ime se prikazuje uz svaki tvoj unos.`}>
         <div className="grid grid-cols-[1fr_auto] gap-2"><Input value={ime} onChange={(e) => setIme(e.target.value)} aria-label="Moje ime" />
@@ -150,6 +154,59 @@ function DemoLink() {
         <Btn onClick={copy}>{copied ? "Kopirano" : "Kopiraj link"}</Btn>
         <Btn kind="ghost" onClick={novi}>Napravi novi link (stari prestaje vrijediti)</Btn>
       </div>
+    </Box>
+  );
+}
+
+
+function SenzoriBox() {
+  const { data, reload, setToast } = useStore();
+  const [vidi, setVidi] = useState(false);
+  const t = data.vinarija.uredaj_token || "";
+  const url = "https://vobddhxkfzytnpfqcwns.supabase.co/rest/v1/rpc/podrum_uredaj_mjerenje";
+  const primjer = [`curl -X POST ${url} \\`, `  -H "apikey: sb_publishable_OrIIQAJaPzwragTVc_HOhw_zENTFSjD" \\`, `  -H "Content-Type: application/json" \\`, `  -d '{"p_token":"${vidi ? t : "KLJUČ"}","p_posuda":"B4","p_vrijednost":16.5}'`].join("\n");
+  const novi = async () => {
+    const { error } = await sb.rpc("podrum_uredaj_novi_token", { p_vinarija: data.vinarija.id });
+    if (error) return setToast({ text: "Ne mogu napraviti novi ključ.", error: true });
+    await reload(); setToast({ text: "Novi ključ je spreman. Stari više ne radi." });
+  };
+  const zadnje = data.mjerenja.find((m) => m.izvor === "uredaj");
+  return (
+    <Box title="Senzori temperature" help="Ako tankovi imaju regulator ili senzor s internetom, temperatura može stizati sama. Ovo pošalji osobi koja postavlja senzore.">
+      <div className="rounded-xl bg-panel p-3 mb-3 text-[14px]">
+        <div className="font-semibold mb-1">Ključ za uređaje</div>
+        <div className="font-mono break-all mb-2">{vidi ? t : "•".repeat(Math.min(32, t.length))}</div>
+        <div className="flex flex-wrap gap-2">
+          <Btn kind="ghost" className="!min-h-10 !px-3 !text-[14px]" onClick={() => setVidi(!vidi)}>{vidi ? "Sakrij" : "Prikaži"}</Btn>
+          <Btn kind="ghost" className="!min-h-10 !px-3 !text-[14px]" onClick={() => { navigator.clipboard?.writeText(t); setToast({ text: "Ključ kopiran." }); }}>Kopiraj</Btn>
+          <Btn kind="ghost" className="!min-h-10 !px-3 !text-[14px]" onClick={novi}>Novi ključ</Btn>
+        </div>
+      </div>
+      <details className="text-[14px]">
+        <summary className="cursor-pointer font-semibold text-wine min-h-10">Upute za tehničara</summary>
+        <p className="mt-2 mb-2">Uređaj (ili mala kutija uz regulatore) šalje svaku minutu ili svakih 5 minuta jedan zahtjev po tanku. <b>p_posuda</b> je oznaka posude kako piše u aplikaciji, <b>p_vrijednost</b> temperatura u °C. Može i <b>p_vrsta</b>: temp, babo ili gustoca.</p>
+        <pre className="bg-ink text-white rounded-xl p-3 overflow-x-auto text-[12px] leading-relaxed whitespace-pre">{primjer}</pre>
+        <p className="mt-2 text-mute">Odgovor <b>true</b> znači da je upisano. Za regulatore s RS485/Modbus izlazom treba mala kutija (npr. Raspberry Pi ili industrijski Modbus pretvarač) koja čita regulatore i šalje ovaj zahtjev.</p>
+      </details>
+      <p className="text-[13px] text-mute mt-2">{zadnje ? `Zadnje mjerenje sa senzora: ${new Date(zadnje.kada).toLocaleString("hr-HR")}` : "Još nije stiglo nijedno mjerenje sa senzora."}</p>
+    </Box>
+  );
+}
+
+function QrSveBox() {
+  const { data } = useStore();
+  const [samoTankovi, setSamoTankovi] = useState(true);
+  const posude = data.posude.filter((p) => p.aktivna && (!samoTankovi || p.vrsta === "tank")).sort((a, b) => a.redoslijed - b.redoslijed || a.oznaka.localeCompare(b.oznaka, "hr", { numeric: true }));
+  const ispis = async () => {
+    const w = window.open("", "_blank"); if (!w) return;
+    const kartice = await Promise.all(posude.map(async (p) => `<div class="n"><img src="${await QRCode.toDataURL(`${location.origin}/#p=${p.id}`, { margin: 1, width: 400 })}"><div class="o">${p.oznaka}</div><div class="l">${p.litraza ? p.litraza + " L" : ""}</div></div>`));
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>QR naljepnice</title><style>body{font-family:Arial,sans-serif;margin:10mm}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}.n{border:1px dashed #aaa;padding:3mm;text-align:center;break-inside:avoid}.n img{width:42mm;height:42mm}.o{font-size:24px;font-weight:700}.l{font-size:12px;color:#555}@media print{button{display:none}}</style></head><body><button onclick="print()" style="margin-bottom:8px;padding:8px 14px">Ispiši</button><div class="g">${kartice.join("")}</div></body></html>`);
+    w.document.close();
+  };
+  return (
+    <Box title="QR naljepnice za posude" help="Zalijepi na tankove i bačve. Kad podrumar skenira naljepnicu mobitelom, otvori mu se kartica te posude.">
+      <label className="flex items-center gap-3 mb-3 min-h-11"><input type="checkbox" checked={samoTankovi} onChange={(e) => setSamoTankovi(e.target.checked)} className="w-5 h-5 accent-[#7d1631]" /> Samo tankovi (bez bačava)</label>
+      <Btn className="w-full" onClick={ispis}>Ispiši {posude.length} naljepnica</Btn>
     </Box>
   );
 }

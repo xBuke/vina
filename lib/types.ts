@@ -1,12 +1,12 @@
-export type Vinarija = { id: string; naziv: string; kod: string; je_demo: boolean; kopija_od: string | null; demo_token: string | null };
+export type Vinarija = { id: string; naziv: string; kod: string; je_demo: boolean; kopija_od: string | null; demo_token: string | null; uredaj_token: string | null };
 export type Clan = { vinarija_id: string; user_id: string; ime: string; uloga: string };
 export type Prostorija = { id: string; vinarija_id: string; naziv: string; redoslijed: number; aktivna: boolean };
-export type Vino = { id: string; vinarija_id: string; naziv: string; godiste: number | null; vrsta: string; boja: string; napomena: string | null; aktivno: boolean };
+export type Vino = { id: string; vinarija_id: string; naziv: string; godiste: number | null; vrsta: string; boja: string; napomena: string | null; aktivno: boolean; tip: "bijelo" | "ruzicasto" | "crno" | null };
 export type Posuda = {
   id: string; vinarija_id: string; prostorija_id: string | null; oznaka: string; vrsta: "tank" | "bacva"; materijal: string;
   litraza: number | null; vino_id: string | null; litara: number | null; status: "ok" | "reparirana" | "brett" | "otpis";
   proizvodjac: string | null; model: string | null; paljenje: string | null; hrast: string | null; godina: number | null;
-  napomena: string | null; aktivna: boolean; redoslijed: number;
+  napomena: string | null; aktivna: boolean; redoslijed: number; temp_min: number | null; temp_max: number | null;
 };
 export type Operacija = {
   id: string; vinarija_id: string; datum: string; kada: string; vrsta: string; opis: string; vino_id: string | null;
@@ -17,16 +17,37 @@ export type Analiza = {
   id: string; operacija_id: string | null; vino_id: string | null; posuda_id: string | null; datum: string; izvor: string; laboratorij: string | null;
   babo: number | null; ostatak_secera: number | null; uk_kiselina: number | null; ph: number | null; yan: number | null;
   alkohol: number | null; hlapive: number | null; so2_slobodni: number | null; so2_ukupni: number | null; napomena: string | null;
+  dodatno: Record<string, number> | null; parcela_id: string | null;
 };
 export type Dodatak = { id: number; operacija_id: string; sredstvo: string; doza_g_hl: number | null; grama: number | null };
 export type Sredstvo = { id: string; vinarija_id: string; naziv: string; aktivno: boolean };
 export type Kupac = { id: string; vinarija_id: string; naziv: string; telefon: string | null; napomena: string | null; aktivan: boolean };
 export type Boca = { id: number; operacija_id: string; vino_id: string; kolicina: number; format: number };
 export type Prodaja = { id: string; operacija_id: string; kupac_id: string | null; kupac: string; vino_id: string | null; kolicina: number; jedinica: "boca" | "L"; cijena: number; datum: string };
-export type Parcela = { id: string; vinarija_id: string; oznaka: string; sorta: string | null; povrsina_ha: number | null; broj_loza: number | null; napomena: string | null; aktivna: boolean };
+export type Parcela = {
+  id: string; vinarija_id: string; oznaka: string; sorta: string | null; povrsina_ha: number | null; broj_loza: number | null; napomena: string | null; aktivna: boolean;
+  geom: any | null; arkod_id: string | null; podloga: string | null; uzgoj: string | null; godina_sadnje: number | null; vinogorje: string | null; lokacija: string | null;
+};
+export type Dobavljac = { id: string; vinarija_id: string; naziv: string; oib: string | null; adresa: string | null; iban: string | null; telefon: string | null; napomena: string | null; aktivan: boolean };
+export type Isplata = { id: string; vinarija_id: string; dobavljac_id: string; datum: string; iznos: number; napomena: string | null; ime: string | null; obrisano: boolean; created_at: string };
+export type Zastita = {
+  id: string; vinarija_id: string; datum: string; vrsta: "zastita" | "gnojidba" | "ostalo"; parcele: string[]; sredstvo: string; aktivna_tvar: string | null;
+  doza: number | null; jedinica: string | null; kolicina: number | null; povrsina_ha: number | null; karenca_dana: number | null; razlog: string | null;
+  voda_l: number | null; napomena: string | null; ime: string | null; obrisano: boolean; created_at: string;
+};
+export type Zadatak = {
+  id: string; vinarija_id: string; naslov: string; opis: string | null; rok: string | null; prioritet: 1 | 2 | 3; status: "otvoren" | "u_tijeku" | "gotov" | "otkazan";
+  podrucje: "podrum" | "vinograd" | "berba" | "ostalo"; dodijeljeno: string | null; dodijeljeno_ime: string | null; posuda_id: string | null; parcela_id: string | null;
+  vino_id: string | null; user_id: string | null; ime: string | null; zavrseno_kada: string | null; zavrsio_ime: string | null; created_at: string;
+};
+export type Mjerenje = { id: number; posuda_id: string; kada: string; vrsta: "temp" | "babo" | "gustoca"; vrijednost: number; izvor: "rucno" | "uredaj"; ime: string | null };
+export type Etiketa = {
+  id: string; vinarija_id: string; vino_id: string | null; kod: string; naziv: string; kategorija: string | null; alkohol: number | null; ostatak_secera: number | null;
+  volumen: number | null; sastojci: string | null; alergeni: string | null; proizvodjac: string | null; podrijetlo: string | null; objavljeno: boolean; aktivna: boolean; created_at: string;
+};
 export type Berba = {
   id: string; vinarija_id: string; datum: string | null; parcela_id: string | null; sorta: string | null; kg: number; babo: number | null;
-  porijeklo: "vlastito" | "kupljeno"; dobavljac: string | null; cijena_kg: number | null; napomena: string | null; ime: string | null; obrisano: boolean; created_at: string;
+  porijeklo: "vlastito" | "kupljeno"; dobavljac: string | null; dobavljac_id: string | null; cijena_kg: number | null; napomena: string | null; ime: string | null; obrisano: boolean; created_at: string;
 };
 export type Arhiva = {
   id: string; vinarija_id: string; vino_id: string | null; naziv: string; godiste: number | null; format: number;
@@ -54,6 +75,12 @@ export type Data = {
   promjene: Promjena[];
   arhiva: Arhiva[];
   arhivaKretanja: ArhivaKretanje[];
+  dobavljaci: Dobavljac[];
+  isplate: Isplata[];
+  zastita: Zastita[];
+  zadaci: Zadatak[];
+  mjerenja: Mjerenje[];
+  etikete: Etiketa[];
 };
 
 export type OpInput = {
