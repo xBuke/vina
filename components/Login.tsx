@@ -9,6 +9,7 @@ export default function Login() {
   const [step, setStep] = useState<"email" | "code">("email");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ t: string; tone: "error" | "ok" } | null>(null);
+  const [demo] = useState(() => { try { return !!localStorage.getItem("podrum-demo-token") || location.search.includes("demo="); } catch { return false; } });
 
   const send = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -45,8 +46,8 @@ export default function Login() {
         <div className="bg-white rounded-3xl shadow-xl p-6">
           {step === "email" ? (
             <form onSubmit={send}>
-              <h2 className="text-2xl font-bold mb-1">Prijava</h2>
-              <p className="text-mute mb-5">Upiši svoj e-mail. Poslat ćemo ti kod za ulaz, bez lozinke. Ako prvi put ulaziš, profil se napravi sam.</p>
+              <h2 className="text-2xl font-bold mb-1">{demo ? "Otvori demo podruma" : "Prijava"}</h2>
+              <p className="text-mute mb-5">{demo ? "Upiši svoj e-mail i dobit ćeš kod za ulaz. Dobivaš vlastitu kopiju demo podruma: slobodno pretači, puni boce i prodaj, nitko drugi to ne vidi." : "Upiši svoj e-mail. Poslat ćemo ti kod za ulaz, bez lozinke. Ako prvi put ulaziš, profil se napravi sam."}</p>
               <Field label="E-mail" htmlFor="em">
                 <Input id="em" type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ime@primjer.hr" autoFocus />
               </Field>

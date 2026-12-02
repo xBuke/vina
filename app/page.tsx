@@ -18,6 +18,11 @@ export default function Page() {
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
+    try {
+      const u = new URL(location.href);
+      const d = u.searchParams.get("demo");
+      if (d) { localStorage.setItem("podrum-demo-token", d); u.searchParams.delete("demo"); history.replaceState(null, "", u.pathname + u.search + u.hash); }
+    } catch {}
     sb.auth.getSession().then(({ data }) => setSession(data.session));
     const { data: sub } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => sub.subscription.unsubscribe();
@@ -26,7 +31,17 @@ export default function Page() {
   const loadClanstva = async () => {
     const { data, error } = await sb.from("podrum_clanovi").select("vinarija_id, ime, podrum_vinarije(naziv)").eq("user_id", session!.user.id);
     if (error) return setErr("Ne mogu učitati podatke. Provjeri internet i osvježi stranicu.");
-    const list = (data || []) as unknown as Clanstvo[];
+    let list = (data || []) as unknown as Clanstvo[];
+    let demo: string | null = null;
+    try { demo = localStorage.getItem("podrum-demo-token"); } catch {}
+    if (demo) {
+      const r = await sb.rpc("podrum_demo_kopija", { p_token: demo });
+      try { localStorage.removeItem("podrum-demo-token"); } catch {}
+      if (r.error) { setErr(r.error.message.replace(/^.*?ERROR:\s*/, "")); return; }
+      try { localStorage.setItem("podrum-vinarija", r.data as string); } catch {}
+      const again = await sb.from("podrum_clanovi").select("vinarija_id, ime, podrum_vinarije(naziv)").eq("user_id", session!.user.id);
+      list = (again.data || []) as unknown as Clanstvo[];
+    }
     setClanstva(list);
     let saved: string | null = null;
     try { saved = localStorage.getItem("podrum-vinarija"); } catch {}
@@ -47,7 +62,7 @@ export default function Page() {
     loadData(vid).then(setData).catch(() => setErr("Ne mogu učitati podatke. Provjeri internet i osvježi stranicu."));
   }, [vid]);
 
-  if (err) return <Center><p className="text-lg">{err}</p><button className="mt-4 underline" onClick={() => location.reload()}>Osvježi</button></Center>;
+  if (err) return <Center><p className="text-lg max-w-sm">{err}</p><button className="mt-4 underline" onClick={() => { setErr(null); location.reload(); }}>Nastavi</button></Center>;
   if (session === undefined) return <Center><Loading /></Center>;
   if (!session) return <Login />;
   if (clanstva === null) return <Center><Loading /></Center>;
@@ -60,6 +75,7 @@ export default function Page() {
         vinarije={clanstva.map((c) => ({ id: c.vinarija_id, naziv: c.podrum_vinarije?.naziv || "Vinarija" }))}
         onSwitch={(id) => setVid(id)}
         onNew={() => setVid(null)}
+        onReload={(id) => loadClanstva().then(() => setVid(id))}
       />
     </Store>
   );

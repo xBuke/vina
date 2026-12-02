@@ -124,7 +124,7 @@ export default function Podrum() {
       {filtering && !posude.some(match) && <p className="text-mute text-center py-10">Ništa ne odgovara pretrazi.</p>}
       {!posude.length && (
         <div className="text-center py-12">
-          <p className="text-lg mb-4">Još nema nijedne posude.</p>
+          <p className="text-lg mb-4">Još nema nijedne posude. Vodič „Složi podrum” u Više te provede kroz sve korake.</p>
           <Btn onClick={() => open({ kind: "nova-posuda" })}>Dodaj prvi tank ili bačvu</Btn>
         </div>
       )}

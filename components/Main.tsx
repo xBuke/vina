@@ -8,6 +8,8 @@ import ProdajaView from "./Prodaja";
 import Dnevnik from "./Dnevnik";
 import Postavke from "./Postavke";
 import Pomoc from "./Pomoc";
+import Slozi from "./Slozi";
+import { sb } from "@/lib/supabase";
 import { PosudaSheet, GrupaSheet, NovaPosudaSheet } from "./PosudaSheet";
 import { VinoSheet } from "./Vina";
 import { BerbaSheet } from "./Berba";
@@ -20,7 +22,7 @@ const TABS = [
   ["vise", "Više", "M5 12h.01M12 12h.01M19 12h.01"],
 ] as const;
 
-export default function Main({ email, vinarije, onSwitch, onNew }: { email: string; vinarije: { id: string; naziv: string }[]; onSwitch: (id: string) => void; onNew: () => void }) {
+export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { email: string; vinarije: { id: string; naziv: string }[]; onSwitch: (id: string) => void; onNew: () => void; onReload: (id: string) => void }) {
   const { data, toast, setToast, undo, panel, close } = useStore();
   const [view, setView] = useState<string>("podrum");
   const [helpSeen, setHelpSeen] = useState(true);
@@ -28,8 +30,9 @@ export default function Main({ email, vinarije, onSwitch, onNew }: { email: stri
   useEffect(() => {
     try { setHelpSeen(localStorage.getItem("podrum-pomoc") === "1"); } catch {}
     const h = location.hash.replace("#", "");
-    if (["podrum", "vina", "berba", "prodaja", "dnevnik", "postavke", "pomoc", "vise"].includes(h)) setView(h);
-  }, []);
+    if (["podrum", "vina", "berba", "prodaja", "dnevnik", "postavke", "pomoc", "vise", "slozi"].includes(h)) setView(h);
+    if (!data.posude.some((p) => p.aktivna)) setView("slozi");
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { try { history.replaceState(null, "", "#" + view); } catch {} window.scrollTo(0, 0); }, [view]);
   useEffect(() => {
     if (!toast) return;
@@ -38,7 +41,13 @@ export default function Main({ email, vinarije, onSwitch, onNew }: { email: stri
   }, [toast, setToast]);
 
   const go = (v: string) => { close(); setToast(null); setView(v); };
-  const isMore = ["vise", "dnevnik", "postavke", "pomoc"].includes(view);
+  const isMore = ["vise", "dnevnik", "postavke", "pomoc", "slozi"].includes(view);
+  const v = data.vinarija;
+  const ispocetka = async () => {
+    const r = await sb.rpc("podrum_demo_ispocetka", { p_vinarija: v.id });
+    if (r.error) return setToast({ text: r.error.message, error: true });
+    onReload(r.data as string);
+  };
 
   return (
     <div className="min-h-dvh pb-24 md:pb-10">
@@ -54,8 +63,24 @@ export default function Main({ email, vinarije, onSwitch, onNew }: { email: stri
         </div>
       </header>
 
+      {v.je_demo && v.kopija_od && (
+        <div className="bg-amber-100 text-amber-950 border-b border-amber-200">
+          <div className="max-w-[1240px] mx-auto px-4 py-2 text-[15px] md:flex md:items-center md:gap-4">
+            <p className="md:flex-1"><b>Demo.</b> Ovo je tvoja kopija primjera podruma. Slobodno isprobaj sve, promjene vidiš samo ti.</p>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 md:mt-0">
+              <button onClick={ispocetka} className="underline font-semibold min-h-9">Vrati demo na početak</button>
+              <button onClick={onNew} className="underline font-semibold min-h-9">Napravi svoju vinariju</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {v.je_demo && !v.kopija_od && (
+        <div className="bg-sky-50 text-sky-950 border-b border-sky-200">
+          <div className="max-w-[1240px] mx-auto px-4 py-2 text-[15px]"><b>Predložak demoa.</b> Ovo vidiš samo ti. Tko otvori tvoj demo link dobiva vlastitu kopiju ovog stanja. Link je u Postavkama.</div>
+        </div>
+      )}
       <main className="max-w-[1240px] mx-auto px-4 pt-4">
-        {!helpSeen && view === "podrum" && (
+        {!helpSeen && view === "podrum" && data.posude.some((p) => p.aktivna) && (
           <div className="rounded-2xl bg-wine text-white p-4 mb-4 flex gap-3 items-start">
             <div className="flex-1">
               <div className="font-bold text-lg">Kako se koristi</div>
@@ -69,11 +94,12 @@ export default function Main({ email, vinarije, onSwitch, onNew }: { email: stri
         {view === "berba" && <BerbaView />}
         {view === "prodaja" && <ProdajaView />}
         {view === "dnevnik" && <Dnevnik />}
-        {view === "postavke" && <Postavke email={email} vinarije={vinarije} onSwitch={onSwitch} onNew={onNew} />}
+        {view === "postavke" && <Postavke email={email} vinarije={vinarije} onSwitch={onSwitch} onNew={onNew} onSlozi={() => go("slozi")} />}
         {view === "pomoc" && <Pomoc />}
+        {view === "slozi" && <Slozi onDone={() => go("podrum")} />}
         {view === "vise" && (
           <div className="grid gap-3 max-w-md">
-            {[["dnevnik", "Dnevnik", "Tko je što i kada upisao. Ovdje se unosi i poništavaju."], ["postavke", "Postavke", "Prostorije, tankovi, bačve, vina, kupci, članovi."], ["pomoc", "Pomoć", "Kratke upute za sve što aplikacija radi."]].map(([k, l, d]) => (
+            {[["slozi", "Složi podrum", "Vodič: prostorije, tankovi, bačve i početno stanje."], ["dnevnik", "Dnevnik", "Tko je što i kada upisao. Ovdje se unosi i poništavaju."], ["postavke", "Postavke", "Prostorije, tankovi, bačve, vina, kupci, članovi."], ["pomoc", "Pomoć", "Kratke upute za sve što aplikacija radi."]].map(([k, l, d]) => (
               <button key={k} onClick={() => go(k)} className="text-left rounded-2xl border border-line p-4 hover:bg-stone-50">
                 <div className="font-bold text-lg">{l}</div><div className="text-mute">{d}</div>
               </button>

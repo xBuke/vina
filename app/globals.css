@@ -17,6 +17,6 @@
 
 html { -webkit-text-size-adjust: 100%; }
 body { background: #fff; color: var(--color-ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.5; overflow-x: clip; }
-* { min-width: 0; }
+@layer base { * { min-width: 0; } }
 .tabular { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

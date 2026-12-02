@@ -15,7 +15,7 @@ function Box({ title, help, children }: { title: string; help?: string; children
   );
 }
 
-export default function Postavke({ email, vinarije, onSwitch, onNew }: { email: string; vinarije: { id: string; naziv: string }[]; onSwitch: (id: string) => void; onNew: () => void }) {
+export default function Postavke({ email, vinarije, onSwitch, onNew, onSlozi }: { email: string; vinarije: { id: string; naziv: string }[]; onSwitch: (id: string) => void; onNew: () => void; onSlozi: () => void }) {
   const { data, userId, reload, setToast, open } = useStore();
   const me = data.clanovi.find((c) => c.user_id === userId);
   const [ime, setIme] = useState(me?.ime || "");
@@ -44,6 +44,8 @@ export default function Postavke({ email, vinarije, onSwitch, onNew }: { email: 
   return (
     <div className="max-w-3xl">
       <h1 className="text-[32px] font-bold leading-tight mb-4">Postavke</h1>
+
+      {data.vinarija.je_demo && !data.vinarija.kopija_od && <DemoLink />}
 
       <Box title="Pozovi ljude" help="Enolog, podrumar ili bilo tko iz vinarije: pošalji im ovaj kod. Svatko se prijavljuje svojim e-mailom.">
         <div className="rounded-xl bg-panel p-4 text-center mb-3">
@@ -79,7 +81,10 @@ export default function Postavke({ email, vinarije, onSwitch, onNew }: { email: 
         </ul>
         <div className="grid grid-cols-[1fr_auto] gap-2 mb-3"><Input value={novaP} onChange={(e) => setNovaP(e.target.value)} placeholder="Nova prostorija, npr. Stari podrum" aria-label="Nova prostorija" />
           <Btn kind="ghost" onClick={() => { if (novaP.trim()) { run(sb.from("podrum_prostorije").insert({ vinarija_id: data.vinarija.id, naziv: novaP.trim(), redoslijed: Math.max(0, ...data.prostorije.map((r) => r.redoslijed)) + 1 }), "Prostorija dodana."); setNovaP(""); } }}>Dodaj</Btn></div>
-        <Btn className="w-full" onClick={() => open({ kind: "nova-posuda" })}>+ Dodaj tank ili bačvu</Btn>
+        <div className="grid sm:grid-cols-2 gap-2">
+          <Btn onClick={() => open({ kind: "nova-posuda" })}>+ Dodaj tank ili bačvu</Btn>
+          <Btn kind="ghost" onClick={onSlozi}>Vodič: složi podrum</Btn>
+        </div>
         <p className="text-sm text-mute mt-2">Postojeću posudu uređuješ tako da je otvoriš na planu podruma pa odabereš „Uredi posudu”.</p>
       </Box>
 
@@ -125,5 +130,26 @@ export default function Postavke({ email, vinarije, onSwitch, onNew }: { email: 
       </Box>
       <Notice>Treba ti pomoć ili nova mogućnost? Javi se MangAI-ju.</Notice>
     </div>
+  );
+}
+
+function DemoLink() {
+  const { data, reload, setToast } = useStore();
+  const [copied, setCopied] = useState(false);
+  const url = (typeof window !== "undefined" ? window.location.origin : "https://podrum.mangai.hr") + "/?demo=" + (data.vinarija.demo_token || "");
+  const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch {} };
+  const novi = async () => {
+    const r = await sb.rpc("podrum_demo_novi_link", { p_vinarija: data.vinarija.id });
+    if (r.error) return setToast({ text: r.error.message, error: true });
+    await reload(); setToast({ text: "Napravljen je novi link. Stari više ne otvara demo." });
+  };
+  return (
+    <Box title="Link za demo" help="Pošalji ovaj link ljudima kojima želiš pokazati aplikaciju. Prijave se e-mailom i dobiju vlastitu kopiju ovog podruma. Ovaj predložak i tuđe kopije nitko ne vidi.">
+      <div className="rounded-xl bg-panel p-3 mb-3 text-[15px] break-all font-mono">{url}</div>
+      <div className="grid sm:grid-cols-2 gap-2">
+        <Btn onClick={copy}>{copied ? "Kopirano" : "Kopiraj link"}</Btn>
+        <Btn kind="ghost" onClick={novi}>Napravi novi link (stari prestaje vrijediti)</Btn>
+      </div>
+    </Box>
   );
 }
