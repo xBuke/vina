@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ls, lsSet } from "@/lib/format";
 
 export function Btn({ children, kind = "primary", className = "", ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: "primary" | "ghost" | "danger" | "soft" }) {
   const k = {
@@ -96,4 +97,39 @@ export function Notice({ children, tone = "info" }: { children: React.ReactNode;
 
 export function Summary({ children }: { children: React.ReactNode }) {
   return <div className="rounded-xl bg-wine/5 border border-wine/20 px-4 py-3 mb-4 text-[16px] leading-snug">{children}</div>;
+}
+
+export function Strelica({ open, size = 18 }: { open: boolean; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden className={`shrink-0 transition-transform ${open ? "rotate-90" : ""}`}>
+      <path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Otvoreno/zatvoreno koje se pamti na ovom uređaju. */
+export function useOtvoreno(key: string | undefined, def: boolean): [boolean, (v: boolean) => void] {
+  const [o, setO] = useState(() => (key ? ls(key, def ? "1" : "0") === "1" : def));
+  return [o, (v: boolean) => { setO(v); if (key) lsSet(key, v ? "1" : "0"); }];
+}
+
+/** Sklopivi blok: naslov s brojkama, a sadržaj se otvara dodirom. */
+export function Harmonika({ naslov, meta, desno, ispod, children, open, onToggle, className = "", headClass = "px-4 py-3" }: {
+  naslov: React.ReactNode; meta?: React.ReactNode; desno?: React.ReactNode; ispod?: React.ReactNode; children: React.ReactNode;
+  open: boolean; onToggle: () => void; className?: string; headClass?: string;
+}) {
+  return (
+    <section className={className}>
+      <button onClick={onToggle} aria-expanded={open} className={`w-full text-left rounded-2xl focus-visible:outline-2 focus-visible:outline-wine ${headClass}`}>
+        <div className="flex items-center gap-2">
+          <Strelica open={open} />
+          <span className="font-bold text-[17px] leading-tight min-w-0">{naslov}</span>
+          {meta && <span className="text-mute text-sm whitespace-nowrap">{meta}</span>}
+          {desno && <span className="ml-auto pl-2 tabular whitespace-nowrap">{desno}</span>}
+        </div>
+        {ispod && <div className="mt-2 ml-[26px]">{ispod}</div>}
+      </button>
+      {open && children}
+    </section>
+  );
 }

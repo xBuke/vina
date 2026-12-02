@@ -2,9 +2,9 @@
 import { useMemo, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
-import { eur, fd, MATERIJALI, num, parseNum, posudaIme, STATUS, today, vinoIme } from "@/lib/format";
-import type { Posuda } from "@/lib/types";
-import { Btn, Dot, Field, Input, Notice, NumInput, Select, Seg, Sheet, Summary, Textarea } from "./ui";
+import { eur, fd, MATERIJALI, num, parseNum, posudaIme, STATUS, today, vinoIme, mn, prije, kadaTekst, OP_TIP, OP_BOJA, ANALIZA_POLJA } from "@/lib/format";
+import type { Analiza, Operacija, Posuda } from "@/lib/types";
+import { Btn, Dot, Field, Harmonika, Input, Notice, NumInput, Select, Seg, Sheet, Summary, Textarea, useOtvoreno } from "./ui";
 import { emptyVino, KupacPicker, OdredistePicker, resolveKupac, resolveVino, VinoPicker } from "./pickers";
 import { VesselSvg, BarrelSvg } from "./Vessel";
 import UndoBtn from "./UndoBtn";
@@ -34,6 +34,8 @@ function destOptions(posude: Posuda[], prostorije: { id: string; naziv: string }
 export function PosudaSheet({ id, action: initial }: { id: string; action?: string }) {
   const { data, vino, posuda, close, open } = useStore();
   const [action, setAction] = useState<string | undefined>(initial);
+  const [povOtv, setPovOtv] = useOtvoreno("podrum-kartica-povijest", true);
+  const [bacOtv, setBacOtv] = useOtvoreno("podrum-kartica-bacva", false);
   const p = posuda(id);
   if (!p) return null;
   const v = vino(p.vino_id);
@@ -44,7 +46,9 @@ export function PosudaSheet({ id, action: initial }: { id: string; action?: stri
 
   const opIds = new Set(data.stavke.filter((s) => s.posuda_id === p.id).map((s) => s.operacija_id));
   const prefix = posudaIme(p) + ":";
-  const ops = data.operacije.filter((o) => opIds.has(o.id) || o.opis.startsWith(prefix)).slice(0, 12);
+  const poDatumu = (a: Operacija, b: Operacija) => b.datum.localeCompare(a.datum) || b.kada.localeCompare(a.kada);
+  const ops = data.operacije.filter((o) => opIds.has(o.id) || o.opis.startsWith(prefix)).sort(poDatumu);
+  const vinoOps = v ? data.operacije.filter((o) => o.vino_id === v.id && !ops.includes(o)).sort(poDatumu) : [];
 
   const acts: [string, string, string][] = [];
   if (has) acts.push(["pretoci", "Pretoči", "u drugu posudu"]);
@@ -57,56 +61,62 @@ export function PosudaSheet({ id, action: initial }: { id: string; action?: stri
   acts.push(["biljeska", "Bilješka", "slobodan tekst"]);
 
   const title = action ? <button onClick={() => setAction(undefined)} className="text-left">‹ {posudaIme(p)}</button> : posudaIme(p);
+  const slobodno = p.litraza ? Math.max(0, p.litraza - (p.litara || 0)) : null;
 
   return (
     <Sheet open onClose={close} title={title}>
       {!action && (
         <>
-          <div className="flex gap-4 items-end mb-4">
+          <div className="flex gap-4 items-end mb-3">
             <div className="shrink-0">{isB ? <div className="scale-150 origin-bottom-left mb-2 mr-6"><BarrelSvg p={p} color={v?.boja || "#999"} /></div> : <VesselSvg p={p} color={v?.boja || "#999"} />}</div>
             <div className="flex-1 min-w-0">
-              <div className="text-mute text-sm">{p.materijal}{room ? ` · ${room.naziv}` : ""}{isB && p.status !== "ok" ? ` · ${STATUS[p.status]}` : ""}</div>
+              <div className="text-mute text-sm">{isB ? "bačva" : "tank"} · {p.materijal}{room ? ` · ${room.naziv}` : ""}</div>
               <div className="font-cond font-bold text-[44px] leading-none tabular">{p.litara == null ? "?" : num(p.litara)} L</div>
-              <div className="h-2.5 rounded-full bg-stone-200 overflow-hidden my-2"><div className="h-full" style={{ width: pct + "%", background: v?.boja || "#999" }} /></div>
-              <div className="text-mute text-sm">{p.litraza ? `${pct}% od ${L(p.litraza)}` : "Litraža nije upisana"}</div>
+              <div className="h-2.5 rounded-full bg-stone-200 overflow-hidden my-2"><div className="h-full" style={{ width: Math.min(100, pct) + "%", background: v?.boja || "#999" }} /></div>
+              <div className="text-mute text-sm">{p.litraza ? `${pct} % od ${L(p.litraza)}${slobodno ? ` · stane još ${L(slobodno)}` : " · puna"}` : "Litraža nije upisana"}</div>
             </div>
           </div>
           {v && (p.litara || 0) !== 0 ? (
-            <button onClick={() => open({ kind: "vino", id: v.id })} className="inline-flex items-center gap-2 rounded-full border border-line px-4 h-11 mb-3 font-semibold">
-              <Dot c={v.boja} /> {vinoIme(v)} <span className="text-mute font-normal">›</span>
+            <button onClick={() => open({ kind: "vino", id: v.id })} className="w-full flex items-center gap-2 rounded-xl border border-line px-4 h-12 mb-3 font-semibold text-left hover:bg-stone-50">
+              <Dot c={v.boja} /> <span className="truncate">{vinoIme(v)}</span> <span className="ml-auto text-mute font-normal text-sm whitespace-nowrap">sve o vinu ›</span>
             </button>
           ) : <p className="text-mute mb-3">Posuda je prazna.</p>}
-          {p.napomena && <Notice>{p.napomena}</Notice>}
+          {p.napomena && <Notice><span className="text-mute">Napomena:</span> {p.napomena}</Notice>}
           {p.status === "brett" && has && <Notice tone="warn">Ova bačva je pod sumnjom na Brett.</Notice>}
+          {p.status === "otpis" && <Notice tone="warn">Ova bačva je označena za otpis.</Notice>}
 
-          <p className="font-semibold mb-2">Što želiš napraviti?</p>
-          <div className="grid grid-cols-2 gap-2 mb-5">
+          {has && v && <Pregled vinoId={v.id} posudaOps={ops} onAnaliza={() => setAction("analiza")} />}
+
+          <p className="font-bold text-lg mb-2">Što želiš napraviti?</p>
+          <div className="grid grid-cols-2 gap-2 mb-4">
             {acts.map(([k, l, d]) => (
-              <button key={k} onClick={() => setAction(k)} className={`text-left rounded-2xl border px-4 py-3 min-h-16 ${k === acts[0][0] ? "bg-wine text-white border-wine" : "bg-white border-line hover:bg-stone-50"}`}>
+              <button key={k} onClick={() => setAction(k)} className={`text-left rounded-2xl border px-3.5 py-2.5 min-h-14 ${k === acts[0][0] ? "bg-wine text-white border-wine" : "bg-white border-line hover:bg-stone-50"}`}>
                 <div className="font-bold text-[16px] leading-tight">{l}</div>
-                <div className={`text-[13px] ${k === acts[0][0] ? "text-white/80" : "text-mute"}`}>{d}</div>
+                <div className={`text-[13px] leading-snug ${k === acts[0][0] ? "text-white/80" : "text-mute"}`}>{d}</div>
               </button>
             ))}
           </div>
 
-          {isB && <BarrelInfo p={p} />}
+          <div className="rounded-2xl border border-line mb-3">
+            <Harmonika open={povOtv} onToggle={() => setPovOtv(!povOtv)}
+              naslov={ops.length ? "Povijest posude" : v && has ? "Povijest vina" : "Povijest posude"}
+              meta={ops.length ? mn(ops.length, ["unos", "unosa", "unosa"]) : vinoOps.length ? mn(vinoOps.length, ["unos", "unosa", "unosa"]) : "prazno"}>
+              <div className="px-4 pb-2">
+                {!ops.length && vinoOps.length > 0 && <p className="text-sm text-mute mb-1">U ovoj posudi još ništa nije upisano, pa je ovdje što se radilo s vinom {v ? vinoIme(v) : ""}.</p>}
+                <Povijest list={ops.length ? ops : vinoOps} />
+              </div>
+            </Harmonika>
+          </div>
 
-          <h3 className="font-bold text-lg mb-1">Što se radilo s ovom posudom</h3>
-          {ops.length ? (
-            <ul className="divide-y divide-line mb-4">
-              {ops.map((o) => (
-                <li key={o.id} className={`py-2.5 ${o.ponistena_s ? "opacity-50" : ""}`}>
-                  <div className={o.ponistena_s ? "line-through" : ""}>{o.opis}</div>
-                  <div className="text-sm text-mute flex items-center gap-2 flex-wrap">
-                    {fd(o.datum)} · {o.ime || "?"}{o.ponistena_s && " · poništeno"}
-                    {!o.ponistena_s && o.user_id && o.vrsta !== "ponistenje" && (
-                      <UndoBtn opId={o.id} className="ml-auto" />
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="text-mute mb-4">Nema unosa za ovu posudu.</p>}
+          {isB && (
+            <div className="rounded-2xl border border-line mb-3">
+              <Harmonika open={bacOtv} onToggle={() => setBacOtv(!bacOtv)} naslov="Stanje i podaci bačve"
+                meta={STATUS[p.status]} desno={p.status !== "ok" ? <span className="text-red-700 text-sm font-semibold">!</span> : undefined}>
+                <div className="px-4 pb-4"><BarrelInfo p={p} /></div>
+              </Harmonika>
+            </div>
+          )}
+
           <Btn kind="ghost" className="w-full mb-2" onClick={() => setAction("uredi")}>Uredi posudu (oznaka, litraža, mjesto…)</Btn>
         </>
       )}
@@ -123,6 +133,85 @@ export function PosudaSheet({ id, action: initial }: { id: string; action?: stri
   );
 }
 
+/** Zadnja analiza vina u jednom retku, npr. "Babo 18° · pH 3,3". */
+export function analizaVrijednosti(a: Analiza) {
+  return ANALIZA_POLJA.filter(([k]) => (a as any)[k] != null).map(([k, l, u]) => `${l} ${num((a as any)[k])}${u}`);
+}
+export function zadnjaAnaliza(analize: Analiza[], operacije: Operacija[], vinoId: string) {
+  const pon = new Set(operacije.filter((o) => o.ponistena_s).map((o) => o.id));
+  return analize.filter((a) => a.vino_id === vinoId && !(a.operacija_id && pon.has(a.operacija_id))).sort((a, b) => b.datum.localeCompare(a.datum))[0];
+}
+
+/** Kratki pregled stanja: zadnja analiza, zadnja radnja, zadnje sredstvo. */
+function Pregled({ vinoId, posudaOps, onAnaliza }: { vinoId: string; posudaOps: Operacija[]; onAnaliza: () => void }) {
+  const { data } = useStore();
+  const an = zadnjaAnaliza(data.analize, data.operacije, vinoId);
+  const vals = an ? analizaVrijednosti(an) : [];
+  const aktivne = posudaOps.filter((o) => !o.ponistena_s && o.vrsta !== "ponistenje");
+  const radnja = aktivne[0];
+  const sred = aktivne.find((o) => o.vrsta === "sredstvo");
+  const sredNazivi = sred ? data.dodaci.filter((d) => d.operacija_id === sred.id).map((d) => d.sredstvo).join(", ") : "";
+  const Red = ({ l, children }: { l: string; children: React.ReactNode }) => (
+    <div className="grid grid-cols-[104px_1fr] gap-x-3 py-2 border-b border-line last:border-b-0">
+      <dt className="text-mute text-[14px] pt-0.5">{l}</dt><dd className="text-[15px] min-w-0">{children}</dd>
+    </div>
+  );
+  return (
+    <dl className="rounded-2xl bg-panel px-4 py-1 mb-4">
+      <Red l="Zadnja analiza">
+        {an ? (
+          <>
+            <div className="font-semibold">{fd(an.datum)} <span className="font-normal text-mute">· {prije(an.datum)}{an.izvor === "laboratorij" || an.laboratorij ? ` · ${an.laboratorij || "laboratorij"}` : ""}</span></div>
+            {vals.length > 0 && <div className="flex flex-wrap gap-1 mt-1">{vals.map((x) => <span key={x} className="rounded-md bg-white border border-line px-1.5 py-0.5 text-[13px] tabular">{x}</span>)}</div>}
+          </>
+        ) : <button onClick={onAnaliza} className="text-left text-wine font-semibold underline underline-offset-2">Još nema analize, upiši prvu</button>}
+      </Red>
+      <Red l="Zadnja radnja">
+        {radnja ? (
+          <>
+            <div><span className="font-semibold">{OP_TIP[radnja.vrsta] || radnja.vrsta}</span> <span className="text-mute">· {fd(radnja.datum)} · {prije(radnja.datum)}</span></div>
+            <div className="text-[13px] text-mute">{radnja.ime || "?"}</div>
+          </>
+        ) : <span className="text-mute">ništa upisano u ovoj posudi</span>}
+      </Red>
+      {sred && (
+        <Red l="Zadnje sredstvo">
+          <div><span className="font-semibold">{sredNazivi || "sredstvo"}</span> <span className="text-mute">· {fd(sred.datum)} · {prije(sred.datum)}</span></div>
+        </Red>
+      )}
+    </dl>
+  );
+}
+
+/** Popis unosa s oznakom vrste, datumom, tko i Poništi. */
+export function Povijest({ list, max = 5 }: { list: Operacija[]; max?: number }) {
+  const [sve, setSve] = useState(false);
+  if (!list.length) return <p className="text-mute py-2">Još ništa nije upisano.</p>;
+  const shown = sve ? list : list.slice(0, max);
+  return (
+    <>
+      <ul className="divide-y divide-line">
+        {shown.map((o) => (
+          <li key={o.id} className={`py-2.5 ${o.ponistena_s ? "opacity-50" : ""}`}>
+            <div className="flex items-center gap-2 mb-0.5">
+              <span className={`rounded-md px-1.5 py-0.5 text-[12px] font-semibold ${OP_BOJA[o.vrsta] || "bg-stone-100 text-stone-800"}`}>{OP_TIP[o.vrsta] || o.vrsta}</span>
+              <span className="text-[13px] text-mute">{fd(o.datum)}</span>
+            </div>
+            <div className={`text-[15px] leading-snug ${o.ponistena_s ? "line-through" : ""}`}>{o.opis}</div>
+            <div className="text-[13px] text-mute flex items-center gap-2 flex-wrap">
+              {o.ime || "?"} · upisano {kadaTekst(o.kada)}{o.ponistena_s && " · poništeno"}
+              {!o.ponistena_s && o.user_id && o.vrsta !== "ponistenje" && <UndoBtn opId={o.id} className="ml-auto" />}
+            </div>
+          </li>
+        ))}
+      </ul>
+      {list.length > max && (
+        <button onClick={() => setSve(!sve)} className="w-full min-h-11 font-semibold text-wine">{sve ? "Prikaži manje" : `Prikaži sve (${list.length})`}</button>
+      )}
+    </>
+  );
+}
+
 function BarrelInfo({ p }: { p: Posuda }) {
   const { reload, setToast } = useStore();
   const set = async (status: string) => {
@@ -131,7 +220,7 @@ function BarrelInfo({ p }: { p: Posuda }) {
     else { await reload(); setToast({ text: `Bačva ${p.oznaka}: ${STATUS[status]}` }); }
   };
   return (
-    <div className="rounded-2xl bg-panel p-4 mb-5">
+    <div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[15px] mb-3">
         {([["Proizvođač", p.proizvodjac], ["Model", p.model], ["Paljenje", p.paljenje], ["Hrast", p.hrast], ["Godina bačve", p.godina]] as [string, any][]).flatMap(([a, b]) => [
           <dt key={a + "t"} className="text-mute">{a}</dt>, <dd key={a + "d"}>{b || "–"}</dd>,

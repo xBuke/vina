@@ -93,7 +93,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
             <button className="shrink-0 rounded-lg bg-white/15 px-3 h-10 font-semibold" onClick={() => { setHelpSeen(true); try { localStorage.setItem("podrum-pomoc", "1"); } catch {} }}>Jasno</button>
           </div>
         )}
-        {view === "podrum" && <Podrum />}
+        {view === "podrum" && <Podrum onDnevnik={() => go("dnevnik")} />}
         {view === "vina" && <Vina />}
         {view === "berba" && <BerbaView />}
         {view === "prodaja" && <ProdajaView />}

@@ -1,10 +1,10 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useStore } from "@/lib/store";
-import { num, vinoIme, posudaIme } from "@/lib/format";
+import { num, vinoIme, posudaIme, mn, ls, lsSet, fd, kadaTekst, OP_TIP, OP_BOJA } from "@/lib/format";
 import type { Posuda, Vino } from "@/lib/types";
 import { VesselSvg, BarrelSvg } from "./Vessel";
-import { Btn, Dot } from "./ui";
+import { Btn, Dot, Strelica, Harmonika } from "./ui";
 
 export function upozorenja(posude: Posuda[], vinoNaziv: (id: string | null) => string) {
   const w: [string, string][] = [];
@@ -19,24 +19,31 @@ export function upozorenja(posude: Posuda[], vinoNaziv: (id: string | null) => s
   return w;
 }
 
-export default function Podrum() {
+export default function Podrum({ onDnevnik }: { onDnevnik?: () => void }) {
   const { data, vino, open } = useStore();
   const [hl, setHl] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [showW, setShowW] = useState(false);
+  const [prikaz, setPrikaz] = useState<"plan" | "popis">(() => ls("podrum-prikaz", "plan") as "plan" | "popis");
+  const sobe = data.prostorije.filter((r) => r.aktivna);
+  const defOtv = sobe.length <= 2;
+  const [otv, setOtv] = useState<Record<string, boolean>>(() => {
+    const o: Record<string, boolean> = {};
+    sobe.forEach((r) => { o[r.id] = ls("podrum-soba-" + r.id, defOtv ? "1" : "0") === "1"; });
+    return o;
+  });
+  const setSoba = (id: string, v: boolean) => { setOtv((o) => ({ ...o, [id]: v })); lsSet("podrum-soba-" + id, v ? "1" : "0"); };
+  const setSve = (v: boolean) => sobe.forEach((r) => setSoba(r.id, v));
 
   const posude = data.posude.filter((p) => p.aktivna).sort((a, b) => a.redoslijed - b.redoslijed || a.oznaka.localeCompare(b.oznaka, "hr", { numeric: true }));
   const tanks = posude.filter((p) => p.vrsta === "tank");
   const barrels = posude.filter((p) => p.vrsta === "bacva");
   const sum = (a: Posuda[]) => a.reduce((s, p) => s + (p.litara || 0), 0);
-  const slobodno = tanks.reduce((s, p) => s + (p.litraza ? p.litraza - (p.litara || 0) : 0), 0);
+  const kap = (a: Posuda[]) => a.reduce((s, p) => s + (p.litraza || 0), 0);
+  const slobodno = tanks.reduce((s, p) => s + (p.litraza ? Math.max(0, p.litraza - (p.litara || 0)) : 0), 0);
+  const tankKap = kap(tanks);
+  const praznih = tanks.filter((p) => !(p.litara || 0)).length;
   const maxCap = Math.max(1000, ...tanks.map((t) => t.litraza || 0));
-
-  const legend = useMemo(() => {
-    const m = new Map<string, number>();
-    posude.forEach((p) => p.vino_id && (p.litara || 0) > 0 && m.set(p.vino_id, (m.get(p.vino_id) || 0) + (p.litara || 0)));
-    return [...m.entries()].map(([id, l]) => ({ v: vino(id)!, l })).filter((x) => x.v).sort((a, b) => vinoIme(a.v).localeCompare(vinoIme(b.v), "hr"));
-  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const w = upozorenja(data.posude, (id) => vinoIme(vino(id)));
   const qq = q.trim().toLowerCase();
@@ -46,11 +53,18 @@ export default function Podrum() {
     return p.oznaka.toLowerCase() === qq || p.oznaka.toLowerCase().startsWith(qq) || vinoIme(vino(p.vino_id)).toLowerCase().includes(qq);
   };
   const filtering = !!(hl || qq);
+  const zadnje = [...data.operacije].sort((a, b) => b.kada.localeCompare(a.kada)).slice(0, 3);
+  const sveOtv = sobe.every((r) => otv[r.id]);
 
   return (
     <div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 mb-4">
-        {[[num(sum(tanks)) + " L", "vina u tankovima"], [num(sum(barrels)) + " L", `u ${barrels.length} bačava`], [num(slobodno) + " L", "slobodno u tankovima"], [String(legend.length), "vina u podrumu"]].map(([a, b]) => (
+        {[
+          [num(sum(tanks), 0) + " L", "vina u tankovima"],
+          [num(sum(barrels), 0) + " L", `u ${mn(barrels.length, ["bačvi", "bačve", "bačava"])}`],
+          [num(slobodno, 0) + " L", `slobodno · ${mn(praznih, ["prazan tank", "prazna tanka", "praznih tankova"])}`],
+          [(tankKap ? Math.round((sum(tanks) / tankKap) * 100) : 0) + " %", "tankova je puno"],
+        ].map(([a, b]) => (
           <div key={b} className="rounded-2xl bg-panel px-3 py-2 md:px-4 md:py-3">
             <div className="font-cond font-bold text-[24px] md:text-[30px] leading-none tabular whitespace-nowrap">{a}</div>
             <div className="text-mute text-[13px] md:text-sm mt-1 leading-tight">{b}</div>
@@ -58,13 +72,33 @@ export default function Podrum() {
         ))}
       </div>
 
+      {zadnje.length > 0 && (
+        <div className="rounded-2xl border border-line mb-4 px-4 py-3">
+          <div className="flex items-center mb-1">
+            <span className="font-bold text-[17px]">Zadnje upisano</span>
+            {onDnevnik && <button onClick={onDnevnik} className="ml-auto text-[15px] font-semibold text-wine underline underline-offset-2 min-h-9">Sve u Dnevniku ›</button>}
+          </div>
+          <ul className="divide-y divide-line">
+            {zadnje.map((o) => (
+              <li key={o.id} className={`py-2 ${o.ponistena_s ? "opacity-50" : ""}`}>
+                <div className="flex items-start gap-2">
+                  <span className={`shrink-0 mt-0.5 rounded-md px-1.5 py-0.5 text-[12px] font-semibold ${OP_BOJA[o.vrsta] || "bg-stone-100 text-stone-800"}`}>{OP_TIP[o.vrsta] || o.vrsta}</span>
+                  <span className={`text-[15px] leading-snug min-w-0 ${o.ponistena_s ? "line-through" : ""}`}>{o.opis}</span>
+                </div>
+                <div className="text-[13px] text-mute mt-0.5">{o.ime || "?"} · {kadaTekst(o.kada)}{o.datum !== o.kada.slice(0, 10) ? ` · za ${fd(o.datum)}` : ""}</div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="flex gap-2 mb-3">
         <div className="relative flex-1">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Traži tank ili vino, npr. B4 ili Pošip" aria-label="Traži"
             className="w-full rounded-xl border border-stone-300 px-4 min-h-12 text-[17px] focus:outline-2 focus:outline-wine" />
           {q && <button onClick={() => setQ("")} aria-label="Očisti" className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full hover:bg-stone-100 text-xl">×</button>}
         </div>
-        <Btn kind="ghost" onClick={() => open({ kind: "nova-posuda" })} className="shrink-0">+ <span className="hidden sm:inline">Nova posuda</span></Btn>
+        <Btn kind="ghost" onClick={() => open({ kind: "nova-posuda" })} className="shrink-0" aria-label="Nova posuda">+ <span className="hidden sm:inline">Nova posuda</span></Btn>
       </div>
 
       {w.length > 0 && (
@@ -82,36 +116,61 @@ export default function Podrum() {
 
       <VinaPregled posude={posude} hl={hl} setHl={setHl} />
 
-      {posude.length > 0 && !filtering && <p className="text-mute text-[15px] mb-2">Dodirni bilo koju posudu za detalje i radnje.</p>}
-      {data.prostorije.filter((r) => r.aktivna).map((r) => {
+      {posude.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 mb-3">
+          <div role="radiogroup" aria-label="Prikaz posuda" className="flex rounded-xl bg-stone-200/70 p-1">
+            {([["plan", "Plan"], ["popis", "Popis"]] as const).map(([k, t]) => (
+              <button key={k} role="radio" aria-checked={prikaz === k} onClick={() => { setPrikaz(k); lsSet("podrum-prikaz", k); }}
+                className={`px-5 h-10 rounded-lg text-[15px] font-semibold ${prikaz === k ? "bg-white shadow-sm" : "text-mute"}`}>{t}</button>
+            ))}
+          </div>
+          {!filtering && sobe.length > 1 && (
+            <button onClick={() => setSve(!sveOtv)} className="ml-auto text-[15px] font-semibold text-wine underline underline-offset-2 min-h-10 px-1">{sveOtv ? "Zatvori sve prostorije" : "Otvori sve prostorije"}</button>
+          )}
+          {!filtering && <p className="basis-full text-mute text-[14px]">Dodirni prostoriju da je otvoriš, a posudu za detalje i radnje.</p>}
+        </div>
+      )}
+
+      {sobe.map((r) => {
         const vs = posude.filter((p) => p.prostorija_id === r.id);
         if (!vs.length) return null;
         const shown = vs.filter(match);
         if (filtering && !shown.length) return null;
+        const isOpen = filtering || !!otv[r.id];
         const ts = shown.filter((p) => p.vrsta === "tank");
         const bs = shown.filter((p) => p.vrsta === "bacva");
+        const l = sum(vs), c = kap(vs);
+        const prazne = vs.filter((p) => !(p.litara || 0)).length;
         return (
-          <section key={r.id} className="rounded-2xl border border-line bg-panel mb-4 overflow-hidden">
-            <h2 className="px-4 pt-3 font-bold text-lg flex flex-wrap items-baseline gap-x-3">
-              {r.naziv} <span className="text-sm font-normal text-mute">{vs.length} posuda · {num(sum(vs), 0)} L</span>
-            </h2>
-            {ts.length > 0 && (
-              <div className="flex flex-wrap items-end gap-x-2 gap-y-3 px-3 pt-3 pb-0 border-b-[6px] border-line mb-3">
-                {ts.map((p) => {
-                  const v = vino(p.vino_id);
-                  return (
-                    <button key={p.id} onClick={() => open({ kind: "posuda", id: p.id })} className="flex flex-col items-center rounded-xl px-1 pb-2 hover:bg-white focus-visible:outline-2 focus-visible:outline-wine" aria-label={`${p.oznaka}, ${v ? vinoIme(v) : "prazno"}, ${num(p.litara)} litara`}>
-                      <VesselSvg p={p} color={v?.boja || "#999"} max={maxCap} />
-                      <span className="font-cond font-bold text-[18px] leading-none mt-1">{p.oznaka}</span>
-                      <span className="text-[13px] text-mute tabular whitespace-nowrap">{p.litara == null ? "?" : num(p.litara, 0)} / {p.litraza ? num(p.litraza, 0) : "?"} L</span>
-                      <span className="text-[13px] max-w-[96px] truncate">{v ? vinoIme(v) : (p.litara || 0) > 0 ? "?" : "prazno"}</span>
-                    </button>
-                  );
-                })}
+          <Harmonika key={r.id} open={isOpen} onToggle={() => !filtering && setSoba(r.id, !otv[r.id])}
+            className="rounded-2xl border border-line bg-panel mb-3 overflow-hidden"
+            naslov={r.naziv}
+            meta={mn(vs.length, ["posuda", "posude", "posuda"])}
+            desno={<span className="font-cond font-bold text-[19px]">{num(l, 0)} L</span>}
+            ispod={<SobaTraka vs={vs} cap={c} l={l} prazne={prazne} />}>
+            {prikaz === "plan" ? (
+              <div className="border-t border-line">
+                {ts.length > 0 && (
+                  <div className="flex flex-wrap items-end gap-x-2 gap-y-3 px-3 pt-3 pb-0 border-b-[6px] border-line mb-3">
+                    {ts.map((p) => {
+                      const v = vino(p.vino_id);
+                      return (
+                        <button key={p.id} onClick={() => open({ kind: "posuda", id: p.id })} className="flex flex-col items-center rounded-xl px-1 pb-2 hover:bg-white focus-visible:outline-2 focus-visible:outline-wine" aria-label={`${p.oznaka}, ${v ? vinoIme(v) : "prazno"}, ${num(p.litara)} litara`}>
+                          <VesselSvg p={p} color={v?.boja || "#999"} max={maxCap} />
+                          <span className="font-cond font-bold text-[18px] leading-none mt-1">{p.oznaka}</span>
+                          <span className="text-[13px] text-mute tabular whitespace-nowrap">{p.litara == null ? "?" : num(p.litara, 0)} / {p.litraza ? num(p.litraza, 0) : "?"} L</span>
+                          <span className="text-[13px] w-[96px] text-center leading-tight line-clamp-2">{v ? vinoIme(v) : (p.litara || 0) > 0 ? "?" : <span className="text-mute">prazno</span>}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                {bs.length > 0 && <BarrelGroups bs={bs} />}
               </div>
+            ) : (
+              <PopisSobe ts={ts} bs={bs} />
             )}
-            {bs.length > 0 && <BarrelGroups bs={bs} />}
-          </section>
+          </Harmonika>
         );
       })}
       {filtering && !posude.some(match) && <p className="text-mute text-center py-10">Ništa ne odgovara pretrazi.</p>}
@@ -121,6 +180,80 @@ export default function Podrum() {
           <Btn onClick={() => open({ kind: "nova-posuda" })}>Dodaj prvi tank ili bačvu</Btn>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Traka prostorije: koliko je puna i kojim vinima. */
+function SobaTraka({ vs, cap, l, prazne }: { vs: Posuda[]; cap: number; l: number; prazne: number }) {
+  const { vino } = useStore();
+  const m = new Map<string, number>();
+  vs.forEach((p) => p.vino_id && (p.litara || 0) > 0 && m.set(p.vino_id, (m.get(p.vino_id) || 0) + (p.litara || 0)));
+  const segs = [...m.entries()].sort((a, b) => b[1] - a[1]);
+  const base = Math.max(cap, l, 1);
+  return (
+    <div>
+      <div className="flex h-2.5 rounded-full overflow-hidden bg-stone-200 gap-px" aria-hidden>
+        {segs.map(([id, x]) => <div key={id} style={{ width: `${(x / base) * 100}%`, background: vino(id)?.boja || "#999" }} />)}
+      </div>
+      <div className="text-[13px] text-mute mt-1">
+        {cap ? `${Math.round((l / cap) * 100)} % puno od ${num(cap, 0)} L` : "litraža nije upisana"}
+        {prazne > 0 && ` · ${mn(prazne, ["prazna", "prazne", "praznih"])}`}
+      </div>
+    </div>
+  );
+}
+
+/** Popis posuda u prostoriji, kao tablica. */
+function PopisSobe({ ts, bs }: { ts: Posuda[]; bs: Posuda[] }) {
+  const { vino, open } = useStore();
+  const g = new Map<string, Posuda[]>();
+  bs.forEach((b) => { const k = (b.litara || 0) > 0 && b.vino_id ? b.vino_id : ""; g.set(k, [...(g.get(k) || []), b]); });
+  const keys = [...g.keys()].sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || g.get(b)!.length - g.get(a)!.length);
+  return (
+    <div className="border-t border-line bg-white">
+      {ts.map((p) => {
+        const v = vino(p.vino_id);
+        const pct = p.litraza && p.litara ? Math.min(100, Math.round((p.litara / p.litraza) * 100)) : 0;
+        const prazno = !(p.litara || 0);
+        return (
+          <button key={p.id} onClick={() => open({ kind: "posuda", id: p.id })}
+            className="w-full text-left grid grid-cols-[52px_1fr_auto] items-center gap-x-3 px-4 py-2.5 border-b border-line last:border-b-0 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-wine">
+            <span className="font-cond font-bold text-[19px]">{p.oznaka}</span>
+            <span className="min-w-0">
+              <span className={`flex items-center gap-1.5 text-[15px] ${prazno ? "text-mute" : "font-semibold"}`}>
+                {v && !prazno && <Dot c={v.boja} size={11} />}<span className="leading-tight">{prazno ? "prazno" : v ? vinoIme(v) : "?"}</span>
+                {p.status !== "ok" && <span className="text-[12px] text-red-700 font-semibold">· {p.status === "brett" ? "Brett" : p.status === "otpis" ? "otpis" : "rep."}</span>}
+              </span>
+              <span className="block h-1.5 rounded-full bg-stone-200 mt-1 overflow-hidden"><span className="block h-full" style={{ width: pct + "%", background: v?.boja || "#999" }} /></span>
+            </span>
+            <span className="text-right tabular text-[14px] leading-tight">
+              <b className="text-[16px]">{p.litara == null ? "?" : num(p.litara, 0)}</b><span className="text-mute"> / {p.litraza ? num(p.litraza, 0) : "?"} L</span>
+            </span>
+          </button>
+        );
+      })}
+      {keys.map((k) => {
+        const list = g.get(k)!;
+        const v = vino(k);
+        const l = list.reduce((s, p) => s + (p.litara || 0), 0);
+        return (
+          <div key={k || "prazne"} className="px-4 py-2.5 border-b border-line last:border-b-0">
+            <div className="flex items-center gap-2 text-[15px]">
+              {v ? <Dot c={v.boja} size={11} /> : null}
+              <b className={v ? "" : "text-mute"}>{v ? vinoIme(v) : "Prazne bačve"}</b>
+              <span className="text-mute text-[14px]">{mn(list.length, ["bačva", "bačve", "bačava"])}</span>
+              {v && <span className="ml-auto tabular text-[16px] font-bold">{num(l, 0)} L</span>}
+            </div>
+            <div className="flex flex-wrap gap-1 mt-1.5">
+              {list.map((b) => (
+                <button key={b.id} onClick={() => open({ kind: "posuda", id: b.id })} aria-label={`Bačva ${b.oznaka}`}
+                  className={`min-w-9 h-8 px-1.5 rounded-md border text-[14px] font-semibold tabular ${b.status === "brett" ? "border-red-400 text-red-800" : b.status === "otpis" ? "border-stone-400 line-through text-mute" : "border-line"} bg-white hover:bg-stone-50`}>{b.oznaka}</button>
+              ))}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -159,24 +292,9 @@ function BarrelGroups({ bs }: { bs: Posuda[] }) {
   );
 }
 
-const mn = (n: number, f: [string, string, string]) => {
-  const d = n % 10, h = n % 100;
-  return `${n} ${d === 1 && h !== 11 ? f[0] : d >= 2 && d <= 4 && (h < 12 || h > 14) ? f[1] : f[2]}`;
-};
 const VRSTE: Record<string, string> = { vino: "Vina", "mošt": "Mošt", "baza za pjenušac": "Baze za pjenušac", "prošek": "Prošek", "jako alkoholno piće": "Jaka alkoholna pića" };
 type Red = { v: Vino; l: number; t: number; b: number; tl: number; bl: number };
 type Nacin = "berba" | "vrsta" | "kolicina";
-
-function ls(k: string, d: string) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }
-function lsSet(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* */ } }
-
-function Strelica({ open }: { open: boolean }) {
-  return (
-    <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden className={`shrink-0 transition-transform ${open ? "rotate-90" : ""}`}>
-      <path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 function Traka({ rows, total, h = "h-3" }: { rows: Red[]; total: number; h?: string }) {
   return (

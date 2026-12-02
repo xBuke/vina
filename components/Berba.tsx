@@ -2,8 +2,8 @@
 import { useMemo, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
-import { eur, fd, num, parseNum, today } from "@/lib/format";
-import { Btn, Field, Input, Notice, NumInput, Select, Seg, Sheet } from "./ui";
+import { eur, fd, mn, num, parseNum, today } from "@/lib/format";
+import { Btn, Field, Harmonika, Input, Notice, NumInput, Select, Seg, Sheet } from "./ui";
 
 export default function BerbaView() {
   const { data, open } = useStore();
@@ -33,6 +33,9 @@ export default function BerbaView() {
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], "hr", { numeric: true }));
   }, [list]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const grupe = po === "dan" ? byDay : byTabla;
+  const [otv, setOtv] = useState<Record<string, boolean>>({});
+  const sveOtv = grupe.length > 0 && grupe.every(([k], i) => otv[po + k] ?? (i === 0 && po === "dan"));
   const kup = list.filter((b) => b.porijeklo === "kupljeno");
   const kupKg = kup.reduce((s, b) => s + b.kg, 0);
 
@@ -72,15 +75,27 @@ export default function BerbaView() {
         <section>
           <Seg value={po} onChange={setPo} options={[["dan", "Po danima"], ["tabla", "Po tablama"]]} />
           {!list.length && <p className="text-mute">Nema upisanih dovoza za {god}. Dodirni „Upiši dovoz”.</p>}
-          {(po === "dan" ? byDay : byTabla).map(([k, l]) => (
-            <div key={k} className="rounded-2xl border border-line mb-3 px-3 pt-2 pb-1">
-              <div className="flex justify-between items-baseline mb-1">
-                <b className="text-[17px]">{po === "dan" ? fd(k) : k.startsWith("Kupljeno") || k === "Bez table" || !parc.size ? k : `Tabla ${k}`}</b>
-                <span className="tabular text-mute">{num(l.reduce((s, b) => s + b.kg, 0), 0)} kg</span>
-              </div>
-              {l.map((b) => <Row key={b.id} b={b} />)}
+          {list.length > 0 && (
+            <div className="flex items-center mb-2">
+              <span className="text-sm text-mute">{mn(grupe.length, po === "dan" ? ["dan", "dana", "dana"] : ["tabla", "table", "tabli"])} · dodirni za detalje</span>
+              <button onClick={() => setOtv(sveOtv ? {} : Object.fromEntries(grupe.map(([k]) => [po + k, true])))} className="ml-auto text-[15px] font-semibold text-wine underline underline-offset-2 min-h-10">{sveOtv ? "Zatvori sve" : "Otvori sve"}</button>
             </div>
-          ))}
+          )}
+          {grupe.map(([k, l], i) => {
+            const o = otv[po + k] ?? (i === 0 && po === "dan");
+            const sorte = new Map<string, number>();
+            l.forEach((b) => sorte.set(b.sorta || "?", (sorte.get(b.sorta || "?") || 0) + b.kg));
+            return (
+              <Harmonika key={po + k} open={o} onToggle={() => setOtv({ ...otv, [po + k]: !o })}
+                className="rounded-2xl border border-line mb-2" headClass="px-3 py-2.5"
+                naslov={po === "dan" ? fd(k) : k.startsWith("Kupljeno") || k === "Bez table" || !parc.size ? k : `Tabla ${k}`}
+                meta={mn(l.length, ["dovoz", "dovoza", "dovoza"])}
+                desno={<b className="font-cond text-[19px]">{num(l.reduce((s, b) => s + b.kg, 0), 0)} kg</b>}
+                ispod={!o ? <span className="text-[13px] text-mute block truncate">{[...sorte.entries()].sort((a, b) => b[1] - a[1]).map(([x, kg]) => `${x} ${num(kg, 0)}`).join(" · ")}</span> : undefined}>
+                <div className="px-3 pb-1">{l.map((b) => <Row key={b.id} b={b} />)}</div>
+              </Harmonika>
+            );
+          })}
         </section>
       </div>
     </div>

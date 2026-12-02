@@ -2,9 +2,9 @@
 import { useState } from "react";
 import { sb } from "@/lib/supabase";
 import { bocaZaliha, useStore } from "@/lib/store";
-import { BOJE, fd, num, posudaIme, vinoIme } from "@/lib/format";
+import { BOJE, fd, num, posudaIme, vinoIme, mn, prije, dana } from "@/lib/format";
+import { analizaVrijednosti, Povijest, zadnjaAnaliza } from "./PosudaSheet";
 import { Btn, Dot, Field, Input, Notice, Select, Sheet } from "./ui";
-import UndoBtn from "./UndoBtn";
 
 export default function Vina() {
   const { data, open } = useStore();
@@ -14,7 +14,7 @@ export default function Vina() {
   const rows = data.vina.map((v) => {
     const ps = data.posude.filter((p) => p.aktivna && p.vino_id === v.id && (p.litara || 0) > 0);
     const l = ps.reduce((s, p) => s + (p.litara || 0), 0);
-    const an = data.analize.filter((a) => a.vino_id === v.id && !data.operacije.find((o) => o.id === a.operacija_id)?.ponistena_s)[0];
+    const an = zadnjaAnaliza(data.analize, data.operacije, v.id);
     return { v, ps, l, b: zal.get(v.id) || 0, an };
   }).filter((r) => svi || r.l > 0 || r.b > 0).sort((a, b) => b.l - a.l);
 
@@ -24,8 +24,8 @@ export default function Vina() {
         <h1 className="text-[32px] font-bold leading-tight flex-1">Vina</h1>
         <Btn kind="ghost" onClick={() => setNovo(true)}>+ Novo vino</Btn>
       </div>
-      <p className="text-mute mb-4">Svako vino s godištem. Klikni na vino da vidiš gdje je, analize i sve što mu se radilo.</p>
-      <div className="grid gap-2">
+      <p className="text-mute mb-4">Dodirni vino da vidiš gdje je, analize i sve što mu se radilo. Zelena točka: analiza u zadnjih 30 dana. Narančasta: analiza je starija ili je nema.</p>
+      <div className="grid md:grid-cols-2 gap-2">
         {rows.map(({ v, ps, l, b, an }) => {
           const t = ps.filter((p) => p.vrsta === "tank"), bc = ps.filter((p) => p.vrsta === "bacva");
           return (
@@ -34,9 +34,14 @@ export default function Vina() {
               <div className="min-w-0">
                 <div className="font-bold text-[17px]">{vinoIme(v)} <span className="text-mute font-normal text-sm">{v.vrsta !== "vino" ? v.vrsta : ""}</span></div>
                 <div className="text-sm text-mute truncate">
-                  {t.map((p) => p.oznaka).join(", ")}{bc.length ? `${t.length ? ", " : ""}${bc.length} bačava` : ""}{!ps.length ? "nije u posudama" : ""}
-                  {an ? ` · analiza ${fd(an.datum)}` : ""}
+                  {t.map((p) => p.oznaka).join(", ")}{bc.length ? `${t.length ? ", " : ""}${mn(bc.length, ["bačva", "bačve", "bačava"])}` : ""}{!ps.length ? "nije u posudama" : ""}
                 </div>
+                {l > 0 && (
+                  <div className="text-[13px] mt-0.5 flex items-center gap-1.5 min-w-0">
+                    <span className={`inline-block w-2 h-2 rounded-full shrink-0 ${an && (dana(an.datum) ?? 99) <= 30 ? "bg-emerald-500" : "bg-amber-500"}`} />
+                    <span className="truncate">{an ? <>Analiza {prije(an.datum)}<span className="text-mute"> · {analizaVrijednosti(an).slice(0, 3).join(" · ")}</span></> : <span className="text-amber-800">Još nema analize</span>}</span>
+                  </div>
+                )}
               </div>
               <div className="text-right">
                 <div className="font-cond font-bold text-[24px] leading-none tabular whitespace-nowrap">{num(l, 0)} L</div>
@@ -133,17 +138,7 @@ export function VinoSheet({ id }: { id: string }) {
             </>
           )}
           <h3 className="font-bold text-lg mb-1">Dnevnik vina</h3>
-          <ul className="divide-y divide-line mb-5">
-            {ops.map((o) => (
-              <li key={o.id} className={`py-2.5 ${o.ponistena_s ? "opacity-50" : ""}`}>
-                <div className={o.ponistena_s ? "line-through" : ""}>{o.opis}</div>
-                <div className="text-sm text-mute flex gap-2 flex-wrap">{fd(o.datum)} · {o.ime || "?"}{o.ponistena_s && " · poništeno"}
-                  {!o.ponistena_s && o.user_id && o.vrsta !== "ponistenje" && <UndoBtn opId={o.id} className="ml-auto" />}
-                </div>
-              </li>
-            ))}
-            {!ops.length && <li className="py-2 text-mute">Nema unosa.</li>}
-          </ul>
+          <div className="mb-5"><Povijest list={[...ops].sort((x, y) => y.datum.localeCompare(x.datum) || y.kada.localeCompare(x.kada))} max={8} /></div>
           <Btn kind="ghost" className="w-full" onClick={() => setEdit(true)}>Uredi vino (naziv, godište, boja)</Btn>
         </>
       ) : (

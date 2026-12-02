@@ -28,3 +28,55 @@ export const parseNum = (s: string) => {
 export const STATUS: Record<string, string> = { ok: "U upotrebi", reparirana: "Reparirana", brett: "Sumnja na Brett", otpis: "Za otpis" };
 export const MATERIJALI = ["inox", "beton", "beton epoxy", "jaje", "jaje smola", "drvo", "barrique", "plastika"];
 export const BOJE = ["#8e1b3a", "#6e2b60", "#b04ec0", "#2d5dab", "#8ccbe8", "#4f8a83", "#2f8c40", "#69b874", "#a6a565", "#d6ae3c", "#ead27e", "#f2d230", "#efe4bd", "#e2853f", "#c45d26", "#f4a98d", "#e895a8", "#86562a", "#9a9a9a"];
+
+export const mn = (n: number, f: [string, string, string]) => {
+  const d = n % 10, h = n % 100;
+  return `${num(n, 0)} ${d === 1 && h !== 11 ? f[0] : d >= 2 && d <= 4 && (h < 12 || h > 14) ? f[1] : f[2]}`;
+};
+export function ls(k: string, d: string) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }
+export function lsSet(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* */ } }
+
+/** Koliko je dana prošlo od datuma (YYYY-MM-DD), ljudski. */
+export const dana = (d: string | null | undefined) => {
+  if (!d) return null;
+  const [y, m, x] = d.slice(0, 10).split("-").map(Number);
+  const t = new Date(); const a = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()); const b = Date.UTC(y, m - 1, x);
+  return Math.round((a - b) / 86400000);
+};
+export const prije = (d: string | null | undefined) => {
+  const n = dana(d);
+  if (n == null) return "";
+  if (n <= 0) return "danas";
+  if (n === 1) return "jučer";
+  if (n < 60) return `prije ${n} dana`;
+  const mj = Math.round(n / 30);
+  return mj < 12 ? `prije ${mj} mj.` : `prije ${Math.round(n / 365)} god.`;
+};
+export const danNaslov = (d: string | null | undefined) => {
+  const n = dana(d);
+  if (n === 0) return "Danas";
+  if (n === 1) return "Jučer";
+  return fd(d);
+};
+export const OP_TIP: Record<string, string> = {
+  pretakanje: "Pretakanje", kupaza: "Kupaža", punjenje: "Punjenje boca", punjenje_bacava: "Punjenje bačava", praznjenje_bacava: "Pražnjenje bačava",
+  sredstvo: "Sredstvo", analiza: "Analiza", prodaja_rinfuze: "Prodaja rinfuze", prodaja_boca: "Prodaja boca", ispravak: "Ispravak stanja",
+  biljeska: "Bilješka", pocetno_stanje: "Početno stanje", uvoz: "Uvoz", ponistenje: "Poništenje",
+};
+export const OP_BOJA: Record<string, string> = {
+  pretakanje: "bg-sky-100 text-sky-900", kupaza: "bg-violet-100 text-violet-900", punjenje: "bg-emerald-100 text-emerald-900",
+  punjenje_bacava: "bg-amber-100 text-amber-900", praznjenje_bacava: "bg-amber-100 text-amber-900", sredstvo: "bg-orange-100 text-orange-900",
+  analiza: "bg-teal-100 text-teal-900", prodaja_rinfuze: "bg-rose-100 text-rose-900", prodaja_boca: "bg-rose-100 text-rose-900",
+  ispravak: "bg-stone-200 text-stone-800", ponistenje: "bg-stone-200 text-stone-800",
+};
+export const ANALIZA_POLJA: [string, string, string][] = [
+  ["babo", "Babo", "°"], ["ostatak_secera", "Ost. šećer", " g/L"], ["uk_kiselina", "Uk. kis.", " g/L"], ["ph", "pH", ""], ["yan", "YAN", " mg/L"],
+  ["alkohol", "Alk.", " %"], ["hlapive", "Hlapive", " g/L"], ["so2_slobodni", "SO₂ sl.", " mg/L"], ["so2_ukupni", "SO₂ uk.", " mg/L"],
+];
+export const kadaTekst = (ts: string) => {
+  const d = new Date(ts);
+  const loc = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const n = dana(loc);
+  const h = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return `${n === 0 ? "danas" : n === 1 ? "jučer" : fd(loc)} u ${h}`;
+};
