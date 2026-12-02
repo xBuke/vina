@@ -4,6 +4,7 @@ import { sb } from "@/lib/supabase";
 import { bocaZaliha, useStore } from "@/lib/store";
 import { BOJE, fd, num, posudaIme, vinoIme } from "@/lib/format";
 import { Btn, Dot, Field, Input, Notice, Select, Sheet } from "./ui";
+import UndoBtn from "./UndoBtn";
 
 export default function Vina() {
   const { data, open } = useStore();
@@ -74,7 +75,7 @@ function NovoVino({ onClose }: { onClose: () => void }) {
 }
 
 export function VinoSheet({ id }: { id: string }) {
-  const { data, vino, open, close, reload, setToast, undo } = useStore();
+  const { data, vino, open, close, reload, setToast } = useStore();
   const v = vino(id);
   const [edit, setEdit] = useState(false);
   const [f, setF] = useState({ naziv: v?.naziv || "", godiste: v?.godiste ? String(v.godiste) : "", vrsta: v?.vrsta || "vino", boja: v?.boja || BOJE[0], napomena: v?.napomena || "" });
@@ -137,7 +138,7 @@ export function VinoSheet({ id }: { id: string }) {
               <li key={o.id} className={`py-2.5 ${o.ponistena_s ? "opacity-50" : ""}`}>
                 <div className={o.ponistena_s ? "line-through" : ""}>{o.opis}</div>
                 <div className="text-sm text-mute flex gap-2 flex-wrap">{fd(o.datum)} · {o.ime || "?"}{o.ponistena_s && " · poništeno"}
-                  {!o.ponistena_s && o.user_id && o.vrsta !== "ponistenje" && <button onClick={() => undo(o.id)} className="ml-auto underline text-wine font-semibold">Poništi</button>}
+                  {!o.ponistena_s && o.user_id && o.vrsta !== "ponistenje" && <UndoBtn opId={o.id} className="ml-auto" />}
                 </div>
               </li>
             ))}

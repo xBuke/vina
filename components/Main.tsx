@@ -13,6 +13,8 @@ import { sb } from "@/lib/supabase";
 import { PosudaSheet, GrupaSheet, NovaPosudaSheet } from "./PosudaSheet";
 import { VinoSheet } from "./Vina";
 import { BerbaSheet } from "./Berba";
+import { UnosSheet } from "./Unos";
+import { ProdajBoce } from "./Prodaja";
 
 const TABS = [
   ["podrum", "Podrum", "M4 20V9l8-5 8 5v11M9 20v-6h6v6"],
@@ -23,7 +25,7 @@ const TABS = [
 ] as const;
 
 export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { email: string; vinarije: { id: string; naziv: string }[]; onSwitch: (id: string) => void; onNew: () => void; onReload: (id: string) => void }) {
-  const { data, toast, setToast, undo, panel, close } = useStore();
+  const { data, toast, setToast, undo, panel, close, open } = useStore();
   const [view, setView] = useState<string>("podrum");
   const [helpSeen, setHelpSeen] = useState(true);
 
@@ -50,16 +52,18 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
   };
 
   return (
-    <div className="min-h-dvh pb-24 md:pb-10">
+    <div className="min-h-dvh pb-40 md:pb-10">
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-line">
         <div className="max-w-[1240px] mx-auto px-4 flex items-center gap-3 h-14">
           <img src="/icon.svg" alt="" className="w-8 h-8 rounded-lg" />
           <div className="font-bold text-lg truncate flex-1">{data.vinarija.naziv}</div>
+          <button onClick={() => go("pomoc")} aria-label="Pomoć" className="md:hidden w-10 h-10 rounded-full border border-line font-bold text-lg text-mute">?</button>
           <nav className="hidden md:flex gap-1">
             {[["podrum", "Podrum"], ["vina", "Vina"], ["berba", "Berba"], ["prodaja", "Prodaja"], ["dnevnik", "Dnevnik"], ["postavke", "Postavke"], ["pomoc", "Pomoć"]].map(([k, l]) => (
               <button key={k} onClick={() => go(k)} className={`px-3 h-10 rounded-lg font-semibold ${view === k ? "bg-wine/10 text-wine" : "text-mute hover:bg-stone-100"}`}>{l}</button>
             ))}
           </nav>
+          <button onClick={() => open({ kind: "unos" })} className="hidden md:inline-flex items-center rounded-xl bg-wine text-white px-4 h-10 font-semibold hover:bg-wine-dark">+ Novi unos</button>
         </div>
       </header>
 
@@ -84,7 +88,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
           <div className="rounded-2xl bg-wine text-white p-4 mb-4 flex gap-3 items-start">
             <div className="flex-1">
               <div className="font-bold text-lg">Kako se koristi</div>
-              <p className="text-white/90">Klikni na bilo koji tank ili bačvu. Otvorit će se kartica s gumbima: Pretoči, Napuni boce, Analiza… Sve što upišeš vide i ostali, s tvojim imenom. Ako pogriješiš, svaki unos možeš poništiti.</p>
+              <p className="text-white/90">Za bilo koji upis dodirni <b>+ Novi unos</b>, ili dodirni tank ili bačvu na planu. Ako pogriješiš, svaki unos se može poništiti.</p>
             </div>
             <button className="shrink-0 rounded-lg bg-white/15 px-3 h-10 font-semibold" onClick={() => { setHelpSeen(true); try { localStorage.setItem("podrum-pomoc", "1"); } catch {} }}>Jasno</button>
           </div>
@@ -108,6 +112,11 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
         )}
       </main>
 
+      {!panel && !toast && view !== "slozi" && (
+        <button onClick={() => open({ kind: "unos" })} className="md:hidden fixed z-30 right-4 bottom-20 rounded-full bg-wine text-white shadow-xl px-5 h-14 font-bold text-[17px] flex items-center gap-2 active:scale-95" aria-label="Novi unos">
+          <span className="text-2xl leading-none">+</span> Novi unos
+        </button>
+      )}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-line grid grid-cols-5 pb-[env(safe-area-inset-bottom)]">
         {TABS.map(([k, l, d]) => {
           const on = k === "vise" ? isMore : view === k;
@@ -135,6 +144,8 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
       {panel?.kind === "nova-posuda" && <NovaPosudaSheet />}
       {panel?.kind === "vino" && <VinoSheet id={panel.id} />}
       {panel?.kind === "berba" && <BerbaSheet id={panel.id} />}
+      {panel?.kind === "unos" && <UnosSheet />}
+      {panel?.kind === "prodaja-boca" && <ProdajBoce vinoId={panel.vino} onClose={close} />}
     </div>
   );
 }

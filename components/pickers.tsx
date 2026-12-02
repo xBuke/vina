@@ -1,8 +1,9 @@
 "use client";
+import { useState } from "react";
 import { sb } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
-import { BOJE, vinoIme } from "@/lib/format";
-import { Field, Input, Select } from "./ui";
+import { BOJE, num, vinoIme } from "@/lib/format";
+import { Dot, Field, Input, Select } from "./ui";
 
 export type VinoSel = { id: string; novi: string; god: string };
 export const emptyVino = (id = ""): VinoSel => ({ id, novi: "", god: String(new Date().getFullYear()) });
@@ -69,4 +70,61 @@ export async function resolveKupac(k: KupacSel, vinarija: string, list: { id: st
   const { data, error } = await sb.from("podrum_kupci").insert({ vinarija_id: vinarija, naziv: k.novi.trim() }).select("id").single();
   if (error) return { id: null, naziv: "", err: "Ne mogu spremiti kupca." };
   return { id: data.id, naziv: k.novi.trim() };
+}
+
+export function OdredistePicker({ value, onChange, exclude, filter, label = "U koju posudu?" }: {
+  value: string; onChange: (id: string) => void; exclude?: string; filter?: (p: import("@/lib/types").Posuda) => boolean; label?: string;
+}) {
+  const { data, vino, posuda } = useStore();
+  const [q, setQ] = useState("");
+  const [bacve, setBacve] = useState(false);
+  const sel = posuda(value);
+  if (sel) {
+    const v = vino(sel.vino_id);
+    return (
+      <Field label={label}>
+        <div className="flex items-center gap-3 rounded-xl border-2 border-wine bg-wine/5 px-4 min-h-14">
+          <span className="font-cond font-bold text-[24px]">{sel.vrsta === "bacva" ? "Bačva " : ""}{sel.oznaka}</span>
+          <span className="flex-1 text-[15px] text-mute">{(sel.litara || 0) > 0 ? `${vinoIme(v)}, ${num(sel.litara)} L` : "prazno"}{sel.litraza ? ` · stane ${num(sel.litraza - (sel.litara || 0))} L` : ""}</span>
+          <button type="button" onClick={() => onChange("")} className="underline font-semibold text-wine">Promijeni</button>
+        </div>
+      </Field>
+    );
+  }
+  const qq = q.trim().toLowerCase();
+  const list = data.posude.filter((p) => p.aktivna && p.id !== exclude && p.status !== "otpis" && (bacve || p.vrsta === "tank" || !!qq) && (!filter || filter(p)))
+    .filter((p) => !qq || p.oznaka.toLowerCase().startsWith(qq) || vinoIme(vino(p.vino_id)).toLowerCase().includes(qq))
+    .sort((a, b) => a.redoslijed - b.redoslijed || a.oznaka.localeCompare(b.oznaka, "hr", { numeric: true }));
+  return (
+    <Field label={label} help="Dodirni posudu. Prazne su bijele, a uz svaku piše koliko još stane.">
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Traži: oznaka ili vino" aria-label="Traži posudu"
+        className="w-full rounded-xl border border-stone-300 px-4 min-h-12 text-[17px] mb-3 focus:outline-2 focus:outline-wine" />
+      <div className="max-h-[46dvh] overflow-y-auto rounded-xl border border-line p-2 bg-panel">
+        {data.prostorije.filter((r) => r.aktivna).map((r) => {
+          const l = list.filter((p) => p.prostorija_id === r.id);
+          if (!l.length) return null;
+          return (
+            <div key={r.id} className="mb-2">
+              <div className="text-sm font-semibold text-mute px-1 mb-1">{r.naziv}</div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {l.map((p) => {
+                  const v = vino(p.vino_id);
+                  const pun = (p.litara || 0) > 0;
+                  return (
+                    <button key={p.id} type="button" onClick={() => onChange(p.id)} className={`text-left rounded-lg border px-2 py-1.5 hover:border-wine ${pun ? "bg-white border-line" : "bg-white border-dashed border-stone-300"}`}>
+                      <div className="flex items-center gap-1.5"><span className="font-cond font-bold text-[19px] leading-none">{p.oznaka}</span>{pun && <Dot c={v?.boja || "#999"} size={10} />}</div>
+                      <div className="text-[12px] truncate">{pun ? vinoIme(v) : "prazno"}</div>
+                      <div className="text-[12px] text-mute tabular">{p.litraza ? `stane ${num(p.litraza - (p.litara || 0), 0)} L` : "?"}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+        {!list.length && <p className="text-mute p-2">Ništa ne odgovara.</p>}
+      </div>
+      {!qq && <button type="button" onClick={() => setBacve(!bacve)} className="underline text-mute mt-2">{bacve ? "Sakrij bačve" : "Prikaži i bačve"}</button>}
+    </Field>
+  );
 }

@@ -5,8 +5,9 @@ import { useStore } from "@/lib/store";
 import { eur, fd, MATERIJALI, num, parseNum, posudaIme, STATUS, today, vinoIme } from "@/lib/format";
 import type { Posuda } from "@/lib/types";
 import { Btn, Dot, Field, Input, Notice, NumInput, Select, Seg, Sheet, Summary, Textarea } from "./ui";
-import { emptyVino, KupacPicker, resolveKupac, resolveVino, VinoPicker } from "./pickers";
+import { emptyVino, KupacPicker, OdredistePicker, resolveKupac, resolveVino, VinoPicker } from "./pickers";
 import { VesselSvg, BarrelSvg } from "./Vessel";
+import UndoBtn from "./UndoBtn";
 
 const L = (n: number | null | undefined) => `${num(n)} L`;
 
@@ -31,7 +32,7 @@ function destOptions(posude: Posuda[], prostorije: { id: string; naziv: string }
 }
 
 export function PosudaSheet({ id, action: initial }: { id: string; action?: string }) {
-  const { data, vino, posuda, close, open, undo } = useStore();
+  const { data, vino, posuda, close, open } = useStore();
   const [action, setAction] = useState<string | undefined>(initial);
   const p = posuda(id);
   if (!p) return null;
@@ -78,6 +79,7 @@ export function PosudaSheet({ id, action: initial }: { id: string; action?: stri
           {p.napomena && <Notice>{p.napomena}</Notice>}
           {p.status === "brett" && has && <Notice tone="warn">Ova bačva je pod sumnjom na Brett.</Notice>}
 
+          <p className="font-semibold mb-2">Što želiš napraviti?</p>
           <div className="grid grid-cols-2 gap-2 mb-5">
             {acts.map(([k, l, d]) => (
               <button key={k} onClick={() => setAction(k)} className={`text-left rounded-2xl border px-4 py-3 min-h-16 ${k === acts[0][0] ? "bg-wine text-white border-wine" : "bg-white border-line hover:bg-stone-50"}`}>
@@ -89,7 +91,7 @@ export function PosudaSheet({ id, action: initial }: { id: string; action?: stri
 
           {isB && <BarrelInfo p={p} />}
 
-          <h3 className="font-bold text-lg mb-1">Zadnji unosi</h3>
+          <h3 className="font-bold text-lg mb-1">Što se radilo s ovom posudom</h3>
           {ops.length ? (
             <ul className="divide-y divide-line mb-4">
               {ops.map((o) => (
@@ -98,7 +100,7 @@ export function PosudaSheet({ id, action: initial }: { id: string; action?: stri
                   <div className="text-sm text-mute flex items-center gap-2 flex-wrap">
                     {fd(o.datum)} · {o.ime || "?"}{o.ponistena_s && " · poništeno"}
                     {!o.ponistena_s && o.user_id && o.vrsta !== "ponistenje" && (
-                      <button onClick={() => undo(o.id)} className="ml-auto underline text-wine font-semibold">Poništi</button>
+                      <UndoBtn opId={o.id} className="ml-auto" />
                     )}
                   </div>
                 </li>
@@ -196,12 +198,7 @@ function Pretoci({ p, done }: { p: Posuda; done: () => void }) {
     <div>
       <h3 className="text-xl font-bold mb-1">Pretoči iz {posudaIme(p)}</h3>
       <p className="text-mute mb-4">U {posudaIme(p)} je {L(p.litara)} {vinoIme(v)}.</p>
-      <Field label="U koju posudu?" htmlFor="to">
-        <Select id="to" value={to} onChange={(e) => setTo(e.target.value)}>
-          <option value="">Odaberi posudu…</option>
-          {destOptions(data.posude, data.prostorije, p.id, vn)}
-        </Select>
-      </Field>
+      <OdredistePicker value={to} onChange={setTo} exclude={p.id} />
       <Field label="Koliko litara?" htmlFor="l">
         <NumInput id="l" value={l} onChange={setL} unit="L" />
         <div className="flex gap-2 mt-2">
@@ -577,12 +574,7 @@ export function GrupaSheet({ vinoId }: { vinoId: string }) {
     <Sheet open onClose={close} title={<span className="inline-flex items-center gap-2"><Dot c={v.boja} /> {vinoIme(v)}</span>}>
       <h3 className="text-xl font-bold mb-1">Pretoči sve bačve u tank</h3>
       <p className="text-mute mb-4">{bs.length} bačava, ukupno {L(sum)}. Sve se isprazne jednim unosom.</p>
-      <Field label="U koji tank?" htmlFor="to">
-        <Select id="to" value={to} onChange={(e) => setTo(e.target.value)}>
-          <option value="">Odaberi tank…</option>
-          {destOptions(data.posude, data.prostorije, "", (id) => vinoIme(vino(id)), (p) => p.vrsta === "tank" && (!(p.litara || 0) || p.vino_id === vinoId))}
-        </Select>
-      </Field>
+      <OdredistePicker value={to} onChange={setTo} label="U koji tank?" filter={(p) => p.vrsta === "tank" && (!(p.litara || 0) || p.vino_id === vinoId)} />
       <Field label="Gubitak (talog, nije obavezno)" htmlFor="g"><NumInput id="g" value={g} onChange={setG} unit="L" placeholder="0" /></Field>
       <DateField v={dat} set={setDat} />
       {d && <Summary>{bs.length} bačava ide u <b>{posudaIme(d)}</b>, gdje će biti <b>{L(novo)}</b>.</Summary>}

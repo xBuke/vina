@@ -25,7 +25,9 @@ export type Panel =
   | { kind: "vino"; id: string }
   | { kind: "grupa"; vino: string }
   | { kind: "nova-posuda" }
-  | { kind: "berba"; id?: string };
+  | { kind: "berba"; id?: string }
+  | { kind: "unos" }
+  | { kind: "prodaja-boca"; vino: string };
 
 const C = createContext<Ctx | null>(null);
 export const useStore = () => {

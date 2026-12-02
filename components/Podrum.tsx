@@ -49,11 +49,11 @@ export default function Podrum() {
 
   return (
     <div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 mb-4">
         {[[num(sum(tanks)) + " L", "vina u tankovima"], [num(sum(barrels)) + " L", `u ${barrels.length} bačava`], [num(slobodno) + " L", "slobodno u tankovima"], [String(legend.length), "vina u podrumu"]].map(([a, b]) => (
-          <div key={b} className="rounded-2xl bg-panel px-4 py-3">
-            <div className="font-cond font-bold text-[30px] leading-none tabular whitespace-nowrap">{a}</div>
-            <div className="text-mute text-sm mt-1">{b}</div>
+          <div key={b} className="rounded-2xl bg-panel px-3 py-2 md:px-4 md:py-3">
+            <div className="font-cond font-bold text-[24px] md:text-[30px] leading-none tabular whitespace-nowrap">{a}</div>
+            <div className="text-mute text-[13px] md:text-sm mt-1 leading-tight">{b}</div>
           </div>
         ))}
       </div>
@@ -90,6 +90,7 @@ export default function Podrum() {
         {hl && <button onClick={() => setHl(null)} className="shrink-0 rounded-full px-3 h-10 bg-stone-100 font-semibold">Prikaži sve</button>}
       </div>
 
+      {posude.length > 0 && !filtering && <p className="text-mute text-[15px] mb-2">Dodirni bilo koju posudu za detalje i radnje.</p>}
       {data.prostorije.filter((r) => r.aktivna).map((r) => {
         const vs = posude.filter((p) => p.prostorija_id === r.id);
         if (!vs.length) return null;

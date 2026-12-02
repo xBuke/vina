@@ -5,10 +5,10 @@ import { bocaZaliha, useStore } from "@/lib/store";
 import { eur, fd, num, parseNum, today, vinoIme } from "@/lib/format";
 import { Btn, Dot, Field, Input, Notice, NumInput, Select, Sheet, Summary } from "./ui";
 import { KupacPicker, resolveKupac } from "./pickers";
+import UndoBtn from "./UndoBtn";
 
 export default function ProdajaView() {
-  const { data, vino, undo } = useStore();
-  const [prodaj, setProdaj] = useState<string | null>(null);
+  const { data, vino, open } = useStore();
   const [kupci, setKupci] = useState(false);
   const [filt, setFilt] = useState("");
   const zal = bocaZaliha(data);
@@ -38,7 +38,7 @@ export default function ProdajaView() {
             <div key={v.id} className="rounded-2xl border border-line p-3 flex items-center gap-3">
               <Dot c={v.boja} size={16} />
               <div className="flex-1 min-w-0"><div className="font-semibold">{vinoIme(v)}</div><div className="text-sm text-mute tabular">{num(n, 0)} boca</div></div>
-              <Btn onClick={() => setProdaj(v.id)} className="shrink-0">Prodaj</Btn>
+              <Btn onClick={() => open({ kind: "prodaja-boca", vino: v.id })} className="shrink-0">Prodaj</Btn>
             </div>
           ))}
         </div>
@@ -58,7 +58,7 @@ export default function ProdajaView() {
                 return (
                   <tr key={s.id} className="border-t border-line align-top">
                     <td className="py-2.5 pr-2 whitespace-nowrap">{fd(s.datum)}</td>
-                    <td className="py-2.5 pr-2"><div className="font-semibold">{s.kupac}</div><div className="text-sm text-mute">{vinoIme(vino(s.vino_id))} · {o?.ime || ""} {o?.user_id && <button onClick={() => undo(s.operacija_id)} className="underline text-wine ml-1">Poništi</button>}</div></td>
+                    <td className="py-2.5 pr-2"><div className="font-semibold">{s.kupac}</div><div className="text-sm text-mute">{vinoIme(vino(s.vino_id))} · {o?.ime || ""} {o?.user_id && <UndoBtn opId={s.operacija_id} className="ml-1" />}</div></td>
                     <td className="py-2.5 pr-2 text-right tabular whitespace-nowrap">{num(s.kolicina)} {s.jedinica === "L" ? "L" : "boca"}<div className="text-sm text-mute">{eur(s.cijena)}/{s.jedinica === "L" ? "L" : "boca"}</div></td>
                     <td className="py-2.5 text-right tabular font-semibold whitespace-nowrap">{eur(s.kolicina * s.cijena)}</td>
                   </tr>
@@ -69,13 +69,12 @@ export default function ProdajaView() {
           </table>
         </div>
       ) : <p className="text-mute">Još nema prodaja. Rinfuza se prodaje iz kartice tanka, boce ovdje.</p>}
-      {prodaj && <ProdajBoce vinoId={prodaj} onClose={() => setProdaj(null)} />}
       {kupci && <Kupci onClose={() => setKupci(false)} />}
     </div>
   );
 }
 
-function ProdajBoce({ vinoId, onClose }: { vinoId: string; onClose: () => void }) {
+export function ProdajBoce({ vinoId, onClose }: { vinoId: string; onClose: () => void }) {
   const { data, vino, op, reload } = useStore();
   const v = vino(vinoId)!;
   const stock = bocaZaliha(data).get(vinoId) || 0;

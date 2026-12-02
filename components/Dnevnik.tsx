@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useStore } from "@/lib/store";
 import { fd, fdt } from "@/lib/format";
 import { Select } from "./ui";
+import UndoBtn from "./UndoBtn";
 
 const TAB: Record<string, string> = {
   podrum_posude: "posudu", podrum_vina: "vino", podrum_prostorije: "prostoriju", podrum_kupci: "kupca", podrum_sredstva: "sredstvo",
@@ -18,7 +19,7 @@ function opisPromjene(t: string, r: string, staro: any, novo: any) {
 }
 
 export default function Dnevnik() {
-  const { data, undo } = useStore();
+  const { data } = useStore();
   const [tko, setTko] = useState("");
   const [sto, setSto] = useState("");
   type Item = { k: string; kada: string; datum: string; ime: string; text: string; opId?: string; undone?: boolean; canUndo?: boolean; tip: string };
@@ -45,7 +46,7 @@ export default function Dnevnik() {
               <span className="font-semibold text-ink/80">{i.ime}</span>
               <span>{i.tip === "unos" ? `za ${fd(i.datum)}, upisano ${fdt(i.kada)}` : fdt(i.kada)}</span>
               {i.undone && <span>· poništeno</span>}
-              {i.canUndo && <button onClick={() => undo(i.opId!)} className="ml-auto underline text-wine font-semibold min-h-9">Poništi</button>}
+              {i.canUndo && <UndoBtn opId={i.opId!} className="ml-auto" />}
             </div>
           </li>
         ))}

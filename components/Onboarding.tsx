@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { sb } from "@/lib/supabase";
 import { cleanErr } from "@/lib/store";
-import { Btn, Field, Input, Notice, Seg } from "./ui";
+import { Btn, Field, Input, Notice } from "./ui";
 
 export default function Onboarding({ onDone }: { onDone: (vid: string) => void }) {
   const [mode, setMode] = useState<"join" | "new">("join");
@@ -29,11 +29,19 @@ export default function Onboarding({ onDone }: { onDone: (vid: string) => void }
     <main className="min-h-dvh bg-panel px-4 py-10">
       <form onSubmit={go} className="max-w-md mx-auto bg-white rounded-3xl shadow-xl p-6">
         <h1 className="text-3xl font-bold leading-tight mb-2">Dobro došao!</h1>
-        <p className="text-mute mb-5">Još samo dva koraka. Ako ti je netko iz vinarije dao kod, odaberi „Imam kod”.</p>
+        <p className="text-mute mb-5">Još samo dva koraka i ulaziš.</p>
         <Field label="Kako se zoveš?" help="Prikazuje se uz svaki tvoj unos, npr. „Ivan” ili „Ivan, podrumar”." htmlFor="ime">
           <Input id="ime" value={ime} onChange={(e) => setIme(e.target.value)} autoFocus />
         </Field>
-        <Seg value={mode} onChange={setMode} options={[["join", "Imam kod"], ["new", "Nova vinarija"]]} />
+        <p className="font-semibold mb-2">Što želiš?</p>
+        <div className="grid gap-2 mb-4" role="radiogroup">
+          {([["join", "Pridružujem se vinariji", "Netko iz vinarije mi je dao kod od 8 znakova."], ["new", "Otvaram svoju vinariju", "Prvi put, složit ću svoj podrum. Vodič me provede kroz sve."]] as const).map(([k, t, d]) => (
+            <button key={k} type="button" role="radio" aria-checked={mode === k} onClick={() => setMode(k)}
+              className={`text-left rounded-2xl border-2 px-4 py-3 ${mode === k ? "border-wine bg-wine/5" : "border-line"}`}>
+              <div className="font-bold text-[17px]">{t}</div><div className="text-mute text-[15px]">{d}</div>
+            </button>
+          ))}
+        </div>
         {mode === "join" ? (
           <Field label="Kod vinarije" help="Kod od 8 znakova. Vlasnik ga vidi u Postavkama." htmlFor="kod">
             <Input id="kod" value={kod} onChange={(e) => setKod(e.target.value.toUpperCase())} className="uppercase tracking-widest text-center text-xl font-semibold" placeholder="npr. AB12CD34" />
