@@ -14,6 +14,7 @@ const AKCIJE: { k: string; t: string; d: string; need: Need; pitanje?: string }[
   { k: "sredstvo", t: "Dodavanje sredstva", d: "Kvasac, SO₂, bentonit, hranjiva…", need: "pun", pitanje: "U koju posudu dodaješ?" },
   { k: "dovoz", t: "Dovoz grožđa", d: "Berba: kilogrami, tabla, Babo", need: "none" },
   { k: "prodaja-boca", t: "Prodaja boca", d: "Boce kupcu, s cijenom", need: "boce" },
+  { k: "arhiva", t: "U arhivu", d: "Boce sa zalihe ili stara godišta", need: "none" },
   { k: "rinfuza", t: "Prodaja rinfuze", d: "Litre iz tanka kupcu, s cijenom", need: "pun-tank", pitanje: "Iz kojeg tanka prodaješ?" },
   { k: "stanje", t: "Ispravak stanja", d: "Kad litre u aplikaciji nisu točne", need: "any", pitanje: "Koju posudu ispravljaš?" },
   { k: "biljeska", t: "Bilješka", d: "Kušanje, temperatura, napomena", need: "any", pitanje: "Za koju posudu je bilješka?" },
@@ -25,6 +26,7 @@ export function UnosSheet() {
 
   const pick = (x: (typeof AKCIJE)[number]) => {
     if (x.k === "dovoz") return open({ kind: "berba" });
+    if (x.k === "arhiva") return open({ kind: "arhiva-nova" });
     setA(x);
   };
 

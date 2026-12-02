@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { sb } from "@/lib/supabase";
-import { bocaZaliha, useStore } from "@/lib/store";
+import { arhivaStanje, bocaZaliha, useStore } from "@/lib/store";
 import { BOJE, fd, num, posudaIme, vinoIme, mn, prije, dana } from "@/lib/format";
 import { analizaVrijednosti, Povijest, zadnjaAnaliza } from "./PosudaSheet";
 import { Btn, Dot, Field, Input, Notice, Select, Sheet } from "./ui";
@@ -88,6 +88,8 @@ export function VinoSheet({ id }: { id: string }) {
   const ps = data.posude.filter((p) => p.aktivna && p.vino_id === v.id && (p.litara || 0) > 0);
   const l = ps.reduce((s, p) => s + (p.litara || 0), 0);
   const b = bocaZaliha(data).get(v.id) || 0;
+  const arhSt = arhivaStanje(data);
+  const arh = data.arhiva.filter((a) => a.aktivna && a.vino_id === v.id).reduce((x, a) => x + Math.max(0, arhSt.get(a.id) || 0), 0);
   const undone = new Set(data.operacije.filter((o) => o.ponistena_s).map((o) => o.id));
   const an = data.analize.filter((a) => a.vino_id === v.id && !undone.has(a.operacija_id || ""));
   const opIds = new Set(data.stavke.filter((s) => s.vino_poslije === v.id || s.vino_prije === v.id).map((s) => s.operacija_id));
@@ -108,6 +110,7 @@ export function VinoSheet({ id }: { id: string }) {
           <div className="flex flex-wrap gap-6 mb-4">
             <div><div className="font-cond font-bold text-[40px] leading-none tabular">{num(l)} L</div><div className="text-mute text-sm">u posudama</div></div>
             <div><div className="font-cond font-bold text-[40px] leading-none tabular">{num(b, 0)}</div><div className="text-mute text-sm">boca na zalihi</div></div>
+            {arh > 0 && <div><div className="font-cond font-bold text-[40px] leading-none tabular">{num(arh, 0)}</div><div className="text-mute text-sm">boca u arhivi</div></div>}
           </div>
           {v.napomena && <Notice>{v.napomena}</Notice>}
           <h3 className="font-bold text-lg mb-2">Gdje je</h3>

@@ -61,12 +61,13 @@ export const danNaslov = (d: string | null | undefined) => {
 export const OP_TIP: Record<string, string> = {
   pretakanje: "Pretakanje", kupaza: "Kupaža", punjenje: "Punjenje boca", punjenje_bacava: "Punjenje bačava", praznjenje_bacava: "Pražnjenje bačava",
   sredstvo: "Sredstvo", analiza: "Analiza", prodaja_rinfuze: "Prodaja rinfuze", prodaja_boca: "Prodaja boca", ispravak: "Ispravak stanja",
-  biljeska: "Bilješka", pocetno_stanje: "Početno stanje", uvoz: "Uvoz", ponistenje: "Poništenje",
+  biljeska: "Bilješka", arhiva_ulaz: "U arhivu", arhiva_izlaz: "Iz arhive", arhiva_kusanje: "Kušanje", arhiva_ispravak: "Ispravak arhive", pocetno_stanje: "Početno stanje", uvoz: "Uvoz", ponistenje: "Poništenje",
 };
 export const OP_BOJA: Record<string, string> = {
   pretakanje: "bg-sky-100 text-sky-900", kupaza: "bg-violet-100 text-violet-900", punjenje: "bg-emerald-100 text-emerald-900",
   punjenje_bacava: "bg-amber-100 text-amber-900", praznjenje_bacava: "bg-amber-100 text-amber-900", sredstvo: "bg-orange-100 text-orange-900",
   analiza: "bg-teal-100 text-teal-900", prodaja_rinfuze: "bg-rose-100 text-rose-900", prodaja_boca: "bg-rose-100 text-rose-900",
+  arhiva_ulaz: "bg-indigo-100 text-indigo-900", arhiva_izlaz: "bg-indigo-100 text-indigo-900", arhiva_kusanje: "bg-fuchsia-100 text-fuchsia-900", arhiva_ispravak: "bg-stone-200 text-stone-800",
   ispravak: "bg-stone-200 text-stone-800", ponistenje: "bg-stone-200 text-stone-800",
 };
 export const ANALIZA_POLJA: [string, string, string][] = [
@@ -79,4 +80,20 @@ export const kadaTekst = (ts: string) => {
   const n = dana(loc);
   const h = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   return `${n === 0 ? "danas" : n === 1 ? "jučer" : fd(loc)} u ${h}`;
+};
+
+/** Formati boca: [litara, kratki naziv]. */
+export const FORMATI: [number, string][] = [
+  [0.187, "Piccolo"], [0.25, ""], [0.375, "Pola boce"], [0.5, ""], [0.75, "Standard"], [1, ""], [1.5, "Magnum"], [3, "Jeroboam"],
+  [4.5, "Rehoboam"], [5, ""], [6, "Methuselah"], [9, "Salmanazar"], [12, "Balthazar"], [15, "Nebuchadnezzar"], [18, "Melchior"],
+];
+export const fmtL = (f: number | null | undefined) => `${num(Number(f ?? 0.75), 3)} L`;
+export const fmtIme = (f: number | null | undefined) => {
+  const x = FORMATI.find(([l]) => l === Number(f ?? 0.75));
+  return x && x[1] ? `${fmtL(f)} ${x[1]}` : fmtL(f);
+};
+export const RAZLOZI_IZLAZA: [string, string][] = [["prodaja", "Prodaja"], ["degustacija", "Degustacija"], ["poklon", "Poklon"], ["natjecanje", "Natjecanje"], ["pokvareno", "Pokvareno"], ["ostalo", "Ostalo"]];
+export const RAZLOG: Record<string, string> = {
+  upis: "Upisano u arhivu", iz_zalihe: "Iz zalihe boca", prodaja: "Prodaja", degustacija: "Degustacija", poklon: "Poklon", natjecanje: "Natjecanje",
+  pokvareno: "Pokvareno", ostalo: "Ostalo", kusanje: "Kušanje", ispravak: "Ispravak", ponistenje: "Poništenje",
 };

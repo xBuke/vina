@@ -1,23 +1,31 @@
 "use client";
 import { useState } from "react";
 import { sb } from "@/lib/supabase";
-import { bocaZaliha, useStore } from "@/lib/store";
-import { eur, fd, num, parseNum, today, vinoIme } from "@/lib/format";
+import { bocaZalihaFmt, useStore } from "@/lib/store";
+import { eur, fd, fmtIme, fmtL, num, parseNum, today, vinoIme } from "@/lib/format";
 import { Btn, Dot, Field, Input, Notice, NumInput, Select, Sheet, Summary } from "./ui";
-import { KupacPicker, resolveKupac } from "./pickers";
+import { FormatPicker, KupacPicker, resolveKupac } from "./pickers";
 import UndoBtn from "./UndoBtn";
 
 export default function ProdajaView() {
   const { data, vino, open } = useStore();
   const [kupci, setKupci] = useState(false);
   const [filt, setFilt] = useState("");
-  const zal = bocaZaliha(data);
-  const stock = [...zal.entries()].filter(([, n]) => n > 0).map(([id, n]) => ({ v: vino(id)!, n })).filter((x) => x.v).sort((a, b) => vinoIme(a.v).localeCompare(vinoIme(b.v), "hr"));
+  const zf = bocaZalihaFmt(data);
+  const pv = new Map<string, [number, number][]>();
+  zf.forEach((n, k) => { if (n <= 0) return; const [id, f] = k.split("|"); pv.set(id, [...(pv.get(id) || []), [Number(f), n]]); });
+  const stock = [...pv.entries()].map(([id, f]) => ({ v: vino(id)!, f: f.sort((a, b) => (a[0] === 0.75 ? -1 : b[0] === 0.75 ? 1 : a[0] - b[0])), ukupno: f.reduce((x, y) => x + y[1], 0) }))
+    .filter((x) => x.v).sort((a, b) => vinoIme(a.v).localeCompare(vinoIme(b.v), "hr"));
   const undone = new Set(data.operacije.filter((o) => o.ponistena_s).map((o) => o.id));
   const sales = data.prodaje.filter((p) => !undone.has(p.operacija_id) && (!filt || p.kupac === filt));
   const year = String(new Date().getFullYear());
   const month = today().slice(0, 7);
   const sum = (a: typeof sales) => a.reduce((s, p) => s + p.kolicina * p.cijena, 0);
+  const arhIme = (opId: string) => {
+    const k = data.arhivaKretanja.find((x) => x.operacija_id === opId);
+    const a = k && data.arhiva.find((x) => x.id === k.arhiva_id);
+    return a ? `${a.naziv}${a.godiste ? " " + a.godiste : ""} (${fmtL(a.format)}) · iz arhive` : "";
+  };
   const kupciNazivi = [...new Set(data.prodaje.map((p) => p.kupac))].sort((a, b) => a.localeCompare(b, "hr"));
 
   return (
@@ -31,14 +39,20 @@ export default function ProdajaView() {
         <div className="rounded-2xl bg-panel px-4 py-3"><div className="font-cond font-bold text-[30px] leading-none tabular">{eur(sum(sales.filter((s) => s.datum.startsWith(year))))}</div><div className="text-mute text-sm mt-1">ova godina</div></div>
       </div>
 
-      <h2 className="text-xl font-bold mb-2">Boce na zalihi</h2>
+      <h2 className="text-xl font-bold mb-1">Boce na zalihi</h2>
+      {stock.length > 0 && <p className="text-mute text-[15px] mb-2">Ukupno {num(stock.reduce((x, r) => x + r.ukupno, 0), 0)} boca. Dio boca možeš prebaciti u arhivu.</p>}
       {stock.length ? (
-        <div className="grid gap-2 mb-6">
-          {stock.map(({ v, n }) => (
-            <div key={v.id} className="rounded-2xl border border-line p-3 flex items-center gap-3">
-              <Dot c={v.boja} size={16} />
-              <div className="flex-1 min-w-0"><div className="font-semibold">{vinoIme(v)}</div><div className="text-sm text-mute tabular">{num(n, 0)} boca</div></div>
-              <Btn onClick={() => open({ kind: "prodaja-boca", vino: v.id })} className="shrink-0">Prodaj</Btn>
+        <div className="grid md:grid-cols-2 gap-2 mb-6">
+          {stock.map(({ v, f }) => (
+            <div key={v.id} className="rounded-2xl border border-line p-3">
+              <div className="flex items-center gap-2 mb-2"><Dot c={v.boja} size={16} /><span className="font-bold text-[17px]">{vinoIme(v)}</span></div>
+              {f.map(([fm, n]) => (
+                <div key={fm} className="flex items-center gap-2 py-1.5 border-t border-line">
+                  <div className="flex-1 min-w-0"><span className="font-cond font-bold text-[20px] tabular">{num(n, 0)}</span> <span className="text-mute text-[15px]">× {fmtIme(fm)}</span></div>
+                  <Btn kind="ghost" className="shrink-0 !min-h-10 !px-3 !text-[15px]" onClick={() => open({ kind: "arhiva-nova", vino: v.id, format: fm })}>U arhivu</Btn>
+                  <Btn className="shrink-0 !min-h-10 !px-3 !text-[15px]" onClick={() => open({ kind: "prodaja-boca", vino: v.id, format: fm })}>Prodaj</Btn>
+                </div>
+              ))}
             </div>
           ))}
         </div>
@@ -58,7 +72,7 @@ export default function ProdajaView() {
                 return (
                   <tr key={s.id} className="border-t border-line align-top">
                     <td className="py-2.5 pr-2 whitespace-nowrap">{fd(s.datum)}</td>
-                    <td className="py-2.5 pr-2"><div className="font-semibold">{s.kupac}</div><div className="text-sm text-mute">{vinoIme(vino(s.vino_id))} · {o?.ime || ""} {o?.user_id && <UndoBtn opId={s.operacija_id} className="ml-1" />}</div></td>
+                    <td className="py-2.5 pr-2"><div className="font-semibold">{s.kupac}</div><div className="text-sm text-mute">{arhIme(s.operacija_id) || vinoIme(vino(s.vino_id))} · {o?.ime || ""} {o?.user_id && <UndoBtn opId={s.operacija_id} className="ml-1" />}</div></td>
                     <td className="py-2.5 pr-2 text-right tabular whitespace-nowrap">{num(s.kolicina)} {s.jedinica === "L" ? "L" : "boca"}<div className="text-sm text-mute">{eur(s.cijena)}/{s.jedinica === "L" ? "L" : "boca"}</div></td>
                     <td className="py-2.5 text-right tabular font-semibold whitespace-nowrap">{eur(s.kolicina * s.cijena)}</td>
                   </tr>
@@ -74,10 +88,14 @@ export default function ProdajaView() {
   );
 }
 
-export function ProdajBoce({ vinoId, onClose }: { vinoId: string; onClose: () => void }) {
+export function ProdajBoce({ vinoId, format, onClose }: { vinoId: string; format?: number; onClose: () => void }) {
   const { data, vino, op, reload } = useStore();
   const v = vino(vinoId)!;
-  const stock = bocaZaliha(data).get(vinoId) || 0;
+  const zf = bocaZalihaFmt(data);
+  const dostupno = new Map<number, number>();
+  zf.forEach((n, k) => { const [id, f] = k.split("|"); if (id === vinoId && n > 0) dostupno.set(Number(f), n); });
+  const [fmt, setFmt] = useState<number>(format ?? (dostupno.has(0.75) ? 0.75 : [...dostupno.keys()][0] ?? 0.75));
+  const stock = dostupno.get(fmt) || 0;
   const [k, setK] = useState({ id: "", novi: "" });
   const [n, setN] = useState("");
   const [c, setC] = useState("");
@@ -88,22 +106,23 @@ export function ProdajBoce({ vinoId, onClose }: { vinoId: string; onClose: () =>
   const save = async () => {
     setErr(null);
     if (kom <= 0) return setErr("Upiši broj boca.");
-    if (kom > stock) return setErr(`Na zalihi je samo ${num(stock, 0)} boca.`);
+    if (kom > stock) return setErr(`Na zalihi je samo ${num(stock, 0)} boca od ${fmtL(fmt)}.`);
     if (cij == null) return setErr("Upiši cijenu po boci.");
     setBusy(true);
     const kr = await resolveKupac(k, data.vinarija.id, data.kupci);
     if (kr.err) { setBusy(false); return setErr(kr.err); }
     if (k.id === "__novi") await reload();
     const id = await op({
-      vrsta: "prodaja_boca", opis: `Prodaja ${num(kom, 0)} boca ${vinoIme(v)}, ${kr.naziv}, ${eur(cij)}/boca`, datum: dat, vino: v.id,
-      boce: [{ vino: v.id, kolicina: -kom }], prodaja: { kupac_id: kr.id, kupac: kr.naziv, vino: v.id, kolicina: kom, jedinica: "boca", cijena: cij },
+      vrsta: "prodaja_boca", opis: `Prodaja ${num(kom, 0)} boca ${fmtL(fmt)} ${vinoIme(v)}, ${kr.naziv}, ${eur(cij)}/boca`, datum: dat, vino: v.id,
+      boce: [{ vino: v.id, kolicina: -kom, format: fmt }], prodaja: { kupac_id: kr.id, kupac: kr.naziv, vino: v.id, kolicina: kom, jedinica: "boca", cijena: cij },
     });
     setBusy(false);
     if (id) onClose();
   };
   return (
     <Sheet open onClose={onClose} title={<span className="inline-flex items-center gap-2"><Dot c={v.boja} /> Prodaj {vinoIme(v)}</span>}>
-      <p className="text-mute mb-4">Na zalihi: {num(stock, 0)} boca.</p>
+      {dostupno.size > 1 || !dostupno.has(0.75) ? <FormatPicker value={fmt} onChange={setFmt} dostupno={dostupno} /> : null}
+      <p className="text-mute mb-4">Na zalihi: {num(stock, 0)} boca od {fmtL(fmt)}.</p>
       <KupacPicker value={k} onChange={setK} />
       <div className="grid grid-cols-2 gap-3">
         <Field label="Broj boca" htmlFor="n"><NumInput id="n" value={n} onChange={setN} unit="boca" /></Field>

@@ -15,6 +15,7 @@ import { VinoSheet } from "./Vina";
 import { BerbaSheet } from "./Berba";
 import { UnosSheet } from "./Unos";
 import { ProdajBoce } from "./Prodaja";
+import ArhivaView, { ArhivaNova, ArhivaSheet } from "./Arhiva";
 
 const TABS = [
   ["podrum", "Podrum", "M4 20V9l8-5 8 5v11M9 20v-6h6v6"],
@@ -32,7 +33,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
   useEffect(() => {
     try { setHelpSeen(localStorage.getItem("podrum-pomoc") === "1"); } catch {}
     const h = location.hash.replace("#", "");
-    if (["podrum", "vina", "berba", "prodaja", "dnevnik", "postavke", "pomoc", "vise", "slozi"].includes(h)) setView(h);
+    if (["podrum", "vina", "berba", "prodaja", "arhiva", "dnevnik", "postavke", "pomoc", "vise", "slozi"].includes(h)) setView(h);
     if (!data.posude.some((p) => p.aktivna)) setView("slozi");
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { try { history.replaceState(null, "", "#" + view); } catch {} window.scrollTo(0, 0); }, [view]);
@@ -43,7 +44,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
   }, [toast, setToast]);
 
   const go = (v: string) => { close(); setToast(null); setView(v); };
-  const isMore = ["vise", "dnevnik", "postavke", "pomoc", "slozi"].includes(view);
+  const isMore = ["vise", "arhiva", "dnevnik", "postavke", "pomoc", "slozi"].includes(view);
   const v = data.vinarija;
   const ispocetka = async () => {
     const r = await sb.rpc("podrum_demo_ispocetka", { p_vinarija: v.id });
@@ -59,8 +60,8 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
           <div className="font-bold text-lg truncate flex-1">{data.vinarija.naziv}</div>
           <button onClick={() => go("pomoc")} aria-label="Pomoć" className="md:hidden w-10 h-10 rounded-full border border-line font-bold text-lg text-mute">?</button>
           <nav className="hidden md:flex gap-1">
-            {[["podrum", "Podrum"], ["vina", "Vina"], ["berba", "Berba"], ["prodaja", "Prodaja"], ["dnevnik", "Dnevnik"], ["postavke", "Postavke"], ["pomoc", "Pomoć"]].map(([k, l]) => (
-              <button key={k} onClick={() => go(k)} className={`px-3 h-10 rounded-lg font-semibold ${view === k ? "bg-wine/10 text-wine" : "text-mute hover:bg-stone-100"}`}>{l}</button>
+            {[["podrum", "Podrum"], ["vina", "Vina"], ["berba", "Berba"], ["prodaja", "Prodaja"], ["arhiva", "Arhiva"], ["dnevnik", "Dnevnik"], ["postavke", "Postavke"], ["pomoc", "Pomoć"]].map(([k, l]) => (
+              <button key={k} onClick={() => go(k)} className={`px-2.5 lg:px-3 h-10 rounded-lg font-semibold ${view === k ? "bg-wine/10 text-wine" : "text-mute hover:bg-stone-100"}`}>{l}</button>
             ))}
           </nav>
           <button onClick={() => open({ kind: "unos" })} className="hidden md:inline-flex items-center rounded-xl bg-wine text-white px-4 h-10 font-semibold hover:bg-wine-dark">+ Novi unos</button>
@@ -97,13 +98,14 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
         {view === "vina" && <Vina />}
         {view === "berba" && <BerbaView />}
         {view === "prodaja" && <ProdajaView />}
+        {view === "arhiva" && <ArhivaView />}
         {view === "dnevnik" && <Dnevnik />}
         {view === "postavke" && <Postavke email={email} vinarije={vinarije} onSwitch={onSwitch} onNew={onNew} onSlozi={() => go("slozi")} />}
         {view === "pomoc" && <Pomoc />}
         {view === "slozi" && <Slozi onDone={() => go("podrum")} />}
         {view === "vise" && (
           <div className="grid gap-3 max-w-md">
-            {[["slozi", "Složi podrum", "Vodič: prostorije, tankovi, bačve i početno stanje."], ["dnevnik", "Dnevnik", "Tko je što i kada upisao. Ovdje se unosi i poništavaju."], ["postavke", "Postavke", "Prostorije, tankovi, bačve, vina, kupci, članovi."], ["pomoc", "Pomoć", "Kratke upute za sve što aplikacija radi."]].map(([k, l, d]) => (
+            {[["arhiva", "Arhiva", "Arhivska vina: koliko boca, gdje stoje, kušanja i izlazi."], ["slozi", "Složi podrum", "Vodič: prostorije, tankovi, bačve i početno stanje."], ["dnevnik", "Dnevnik", "Tko je što i kada upisao. Ovdje se unosi i poništavaju."], ["postavke", "Postavke", "Prostorije, tankovi, bačve, vina, kupci, članovi."], ["pomoc", "Pomoć", "Kratke upute za sve što aplikacija radi."]].map(([k, l, d]) => (
               <button key={k} onClick={() => go(k)} className="text-left rounded-2xl border border-line p-4 hover:bg-stone-50">
                 <div className="font-bold text-lg">{l}</div><div className="text-mute">{d}</div>
               </button>
@@ -145,7 +147,9 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
       {panel?.kind === "vino" && <VinoSheet id={panel.id} />}
       {panel?.kind === "berba" && <BerbaSheet id={panel.id} />}
       {panel?.kind === "unos" && <UnosSheet />}
-      {panel?.kind === "prodaja-boca" && <ProdajBoce vinoId={panel.vino} onClose={close} />}
+      {panel?.kind === "arhiva" && <ArhivaSheet id={panel.id} />}
+      {panel?.kind === "arhiva-nova" && <ArhivaNova vino={panel.vino} format={panel.format} onClose={close} />}
+      {panel?.kind === "prodaja-boca" && <ProdajBoce vinoId={panel.vino} format={panel.format} onClose={close} />}
     </div>
   );
 }

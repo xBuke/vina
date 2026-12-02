@@ -28,6 +28,11 @@ export type Berba = {
   id: string; vinarija_id: string; datum: string | null; parcela_id: string | null; sorta: string | null; kg: number; babo: number | null;
   porijeklo: "vlastito" | "kupljeno"; dobavljac: string | null; cijena_kg: number | null; napomena: string | null; ime: string | null; obrisano: boolean; created_at: string;
 };
+export type Arhiva = {
+  id: string; vinarija_id: string; vino_id: string | null; naziv: string; godiste: number | null; format: number;
+  mjesto: string | null; cijena: number | null; napomena: string | null; aktivna: boolean; created_at: string;
+};
+export type ArhivaKretanje = { id: number; operacija_id: string; arhiva_id: string; kolicina: number; razlog: string; ocjena: number | null; biljeska: string | null };
 export type Promjena = { id: number; kada: string; user_id: string | null; ime: string | null; tablica: string; radnja: string; staro: any; novo: any };
 
 export type Data = {
@@ -47,6 +52,8 @@ export type Data = {
   parcele: Parcela[];
   berba: Berba[];
   promjene: Promjena[];
+  arhiva: Arhiva[];
+  arhivaKretanja: ArhivaKretanje[];
 };
 
 export type OpInput = {
@@ -58,5 +65,6 @@ export type OpInput = {
   dodaci?: { sredstvo: string; doza: number | null; grama: number | null }[];
   analiza?: Record<string, any> | null;
   boce?: { vino: string; kolicina: number; format?: number }[];
+  arhiva?: { stavka: string; kolicina: number; razlog: string; ocjena?: number | null; biljeska?: string | null }[];
   prodaja?: { kupac_id?: string | null; kupac: string; vino?: string | null; kolicina: number; jedinica: "boca" | "L"; cijena: number } | null;
 };

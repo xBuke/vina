@@ -2,10 +2,10 @@
 import { useMemo, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
-import { eur, fd, MATERIJALI, num, parseNum, posudaIme, STATUS, today, vinoIme, mn, prije, kadaTekst, OP_TIP, OP_BOJA, ANALIZA_POLJA } from "@/lib/format";
+import { eur, fd, MATERIJALI, num, parseNum, posudaIme, STATUS, today, vinoIme, mn, prije, kadaTekst, OP_TIP, OP_BOJA, ANALIZA_POLJA, fmtL } from "@/lib/format";
 import type { Analiza, Operacija, Posuda } from "@/lib/types";
 import { Btn, Dot, Field, Harmonika, Input, Notice, NumInput, Select, Seg, Sheet, Summary, Textarea, useOtvoreno } from "./ui";
-import { emptyVino, KupacPicker, OdredistePicker, resolveKupac, resolveVino, VinoPicker } from "./pickers";
+import { emptyVino, FormatPicker, KupacPicker, OdredistePicker, resolveKupac, resolveVino, VinoPicker } from "./pickers";
 import { VesselSvg, BarrelSvg } from "./Vessel";
 import UndoBtn from "./UndoBtn";
 
@@ -318,7 +318,7 @@ function Pretoci({ p, done }: { p: Posuda; done: () => void }) {
 function Boce({ p, done }: { p: Posuda; done: () => void }) {
   const { vino, op } = useStore();
   const v = vino(p.vino_id)!;
-  const [fmt, setFmt] = useState<"0.75" | "1.5" | "0.375">("0.75");
+  const [fmt, setFmt] = useState(0.75);
   const [n, setN] = useState("");
   const [g, setG] = useState("");
   const [dat, setDat] = useState(today());
@@ -330,7 +330,7 @@ function Boce({ p, done }: { p: Posuda; done: () => void }) {
     if (bo <= 0) return "Upiši koliko boca je napunjeno.";
     if (ostaje < 0) return `Za ${num(bo)} boca treba ${L(lit + gub)}, a u ${posudaIme(p)} je ${L(p.litara)}.`;
     const id = await op({
-      vrsta: "punjenje", opis: `${posudaIme(p)}: punjenje ${num(bo)} boca ${fmt.replace(".", ",")} L ${vinoIme(v)} (${L(lit)}${gub ? `, gubitak ${L(gub)}` : ""})`,
+      vrsta: "punjenje", opis: `${posudaIme(p)}: punjenje ${num(bo)} boca ${fmtL(f)} ${vinoIme(v)} (${L(lit)}${gub ? `, gubitak ${L(gub)}` : ""})`,
       datum: dat, vino: v.id, stavke: [{ posuda: p.id, vino: ostaje > 0 ? v.id : null, litara: Math.max(0, ostaje) }], boce: [{ vino: v.id, kolicina: bo, format: f }],
     });
     if (id) done();
@@ -339,11 +339,11 @@ function Boce({ p, done }: { p: Posuda; done: () => void }) {
     <div>
       <h3 className="text-xl font-bold mb-1">Napuni boce iz {posudaIme(p)}</h3>
       <p className="text-mute mb-4">{vinoIme(v)}, u posudi {L(p.litara)}. Boce idu na zalihu i vide se u Prodaji.</p>
-      <Field label="Veličina boce"><Seg value={fmt} onChange={setFmt} options={[["0.75", "0,75 L"], ["1.5", "1,5 L"], ["0.375", "0,375 L"]]} /></Field>
+      <FormatPicker value={fmt} onChange={setFmt} />
       <Field label="Koliko boca?" htmlFor="n"><NumInput id="n" value={n} onChange={setN} unit="boca" /></Field>
       <Field label="Gubitak pri punjenju (nije obavezno)" htmlFor="g"><NumInput id="g" value={g} onChange={setG} unit="L" placeholder="0" /></Field>
       <DateField v={dat} set={setDat} />
-      {bo > 0 && <Summary><b>{num(bo)} boca</b> = {L(lit)}. U {posudaIme(p)} ostaje <b>{L(Math.max(0, ostaje))}</b>.</Summary>}
+      {bo > 0 && <Summary><b>{num(bo)} boca od {fmtL(f)}</b> = {L(lit)}. U {posudaIme(p)} ostaje <b>{L(Math.max(0, ostaje))}</b>.</Summary>}
       {s.err && <Notice tone="error">{s.err}</Notice>}
       <Btn className="w-full" disabled={s.busy} onClick={save}>{s.busy ? "Spremam…" : `Spremi punjenje`}</Btn>
     </div>

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { sb } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
-import { BOJE, num, vinoIme } from "@/lib/format";
+import { BOJE, FORMATI, num, parseNum, vinoIme } from "@/lib/format";
 import { Dot, Field, Input, Select } from "./ui";
 
 export type VinoSel = { id: string; novi: string; god: string };
@@ -126,5 +126,48 @@ export function OdredistePicker({ value, onChange, exclude, filter, label = "U k
       </div>
       {!qq && <button type="button" onClick={() => setBacve(!bacve)} className="underline text-mute mt-2">{bacve ? "Sakrij bačve" : "Prikaži i bačve"}</button>}
     </Field>
+  );
+}
+
+/** Veličina boce: 0,75 L je unaprijed odabrana, ostali formati su iza "Drugi format". */
+export function FormatPicker({ value, onChange, dostupno }: { value: number; onChange: (f: number) => void; dostupno?: Map<number, number> }) {
+  const [vise, setVise] = useState(value !== 0.75);
+  const [drugo, setDrugo] = useState("");
+  const lista = dostupno ? FORMATI.filter(([f]) => (dostupno.get(f) || 0) > 0) : FORMATI;
+  const ostali = lista.filter(([f]) => f !== 0.75);
+  const imaStandard = !dostupno || (dostupno.get(0.75) || 0) > 0;
+  const Gumb = ({ f, ime, big }: { f: number; ime: string; big?: boolean }) => (
+    <button type="button" role="radio" aria-checked={value === f} onClick={() => onChange(f)}
+      className={`rounded-xl border text-left px-3 ${big ? "min-h-14 py-2" : "min-h-12 py-1.5"} ${value === f ? "border-wine bg-wine/10 text-wine ring-1 ring-wine" : "border-stone-300 bg-white"}`}>
+      <div className={`font-bold tabular ${big ? "text-[18px]" : "text-[16px]"}`}>{num(f, 3)} L</div>
+      {(ime || dostupno) && <div className="text-[12px] leading-tight opacity-80">{[ime, dostupno ? `${num(dostupno.get(f) || 0, 0)} na zalihi` : ""].filter(Boolean).join(" · ")}</div>}
+    </button>
+  );
+  return (
+    <div className="mb-4" role="radiogroup" aria-label="Veličina boce">
+      <div className="font-semibold mb-1.5">Veličina boce</div>
+      {imaStandard && <div className="grid mb-2"><Gumb f={0.75} ime="Standardna boca" big /></div>}
+      {ostali.length > 0 && (
+        <>
+          <button type="button" onClick={() => setVise(!vise)} aria-expanded={vise} className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-wine min-h-10">
+            <span className={`inline-block transition-transform ${vise ? "rotate-90" : ""}`}>›</span> {vise ? "Sakrij ostale formate" : `Drugi format (${ostali.map(([f]) => num(f, 3)).slice(0, 4).join(", ")}${ostali.length > 4 ? " … do " + num(ostali[ostali.length - 1][0], 3) : ""} L)`}
+          </button>
+          {vise && (
+            <div className="grid grid-cols-3 gap-2 mt-1">
+              {ostali.map(([f, ime]) => <Gumb key={f} f={f} ime={ime} />)}
+              {!dostupno && (
+                <div className="col-span-3 flex items-center gap-2 mt-1">
+                  <span className="text-[15px] text-mute shrink-0">Neki drugi:</span>
+                  <input inputMode="decimal" value={drugo} placeholder="npr. 2" aria-label="Drugi format u litrama"
+                    onChange={(e) => { setDrugo(e.target.value); const n = parseNum(e.target.value); if (n && n > 0 && n <= 30) onChange(n); }}
+                    className="w-24 rounded-xl border border-stone-300 px-3 min-h-11 text-[16px]" />
+                  <span className="text-mute">L</span>
+                </div>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </div>
   );
 }
