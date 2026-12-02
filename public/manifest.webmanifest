@@ -1,0 +1,1 @@
+{ "name": "Podrum", "short_name": "Podrum", "start_url": "/", "display": "standalone", "background_color": "#ffffff", "theme_color": "#7d1631", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }] }

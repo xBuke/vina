@@ -1,0 +1,656 @@
+"use client";
+import { useMemo, useState } from "react";
+import { sb } from "@/lib/supabase";
+import { useStore } from "@/lib/store";
+import { eur, fd, MATERIJALI, num, parseNum, posudaIme, STATUS, today, vinoIme } from "@/lib/format";
+import type { Posuda } from "@/lib/types";
+import { Btn, Dot, Field, Input, Notice, NumInput, Select, Seg, Sheet, Summary, Textarea } from "./ui";
+import { emptyVino, KupacPicker, resolveKupac, resolveVino, VinoPicker } from "./pickers";
+import { VesselSvg, BarrelSvg } from "./Vessel";
+
+const L = (n: number | null | undefined) => `${num(n)} L`;
+
+function DateField({ v, set }: { v: string; set: (s: string) => void }) {
+  return (
+    <Field label="Datum" help="Ostavi današnji, ili promijeni ako upisuješ nešto od ranije." htmlFor="dt">
+      <Input id="dt" type="date" value={v} max={today()} onChange={(e) => set(e.target.value)} />
+    </Field>
+  );
+}
+
+function destOptions(posude: Posuda[], prostorije: { id: string; naziv: string }[], exclude: string, vinoNaziv: (id: string | null) => string, filter?: (p: Posuda) => boolean) {
+  return prostorije.map((r) => {
+    const list = posude.filter((p) => p.aktivna && p.prostorija_id === r.id && p.id !== exclude && p.status !== "otpis" && (!filter || filter(p)));
+    if (!list.length) return null;
+    return (
+      <optgroup key={r.id} label={r.naziv}>
+        {list.map((p) => <option key={p.id} value={p.id}>{posudaIme(p)} · {(p.litara || 0) > 0 ? `${vinoNaziv(p.vino_id)} ${num(p.litara)} L` : "prazno"}{p.litraza ? ` / ${num(p.litraza)} L` : ""}</option>)}
+      </optgroup>
+    );
+  });
+}
+
+export function PosudaSheet({ id, action: initial }: { id: string; action?: string }) {
+  const { data, vino, posuda, close, open, undo } = useStore();
+  const [action, setAction] = useState<string | undefined>(initial);
+  const p = posuda(id);
+  if (!p) return null;
+  const v = vino(p.vino_id);
+  const isB = p.vrsta === "bacva";
+  const has = (p.litara || 0) > 0 && !!v;
+  const pct = p.litraza && p.litara ? Math.round((p.litara / p.litraza) * 100) : 0;
+  const room = data.prostorije.find((r) => r.id === p.prostorija_id);
+
+  const opIds = new Set(data.stavke.filter((s) => s.posuda_id === p.id).map((s) => s.operacija_id));
+  const prefix = posudaIme(p) + ":";
+  const ops = data.operacije.filter((o) => opIds.has(o.id) || o.opis.startsWith(prefix)).slice(0, 12);
+
+  const acts: [string, string, string][] = [];
+  if (has) acts.push(["pretoci", "Pretoči", "u drugu posudu"]);
+  if (has && !isB) acts.push(["boce", "Napuni boce", "iz ove posude"]);
+  if (has && !isB) acts.push(["bacve", "Napuni bačve", "više odjednom"]);
+  if (has) acts.push(["sredstvo", "Dodaj sredstvo", "kvasac, SO₂, bentonit…"]);
+  if (has) acts.push(["analiza", "Upiši analizu", "Babo, pH, kiseline…"]);
+  if (has) acts.push(["rinfuza", "Prodaj rinfuzu", "litre kupcu"]);
+  acts.push(["stanje", has ? "Ispravi stanje" : "Upiši stanje", has ? "ako se ne slaže" : "koje je vino i koliko"]);
+  acts.push(["biljeska", "Bilješka", "slobodan tekst"]);
+
+  const title = action ? <button onClick={() => setAction(undefined)} className="text-left">‹ {posudaIme(p)}</button> : posudaIme(p);
+
+  return (
+    <Sheet open onClose={close} title={title}>
+      {!action && (
+        <>
+          <div className="flex gap-4 items-end mb-4">
+            <div className="shrink-0">{isB ? <div className="scale-150 origin-bottom-left mb-2 mr-6"><BarrelSvg p={p} color={v?.boja || "#999"} /></div> : <VesselSvg p={p} color={v?.boja || "#999"} />}</div>
+            <div className="flex-1 min-w-0">
+              <div className="text-mute text-sm">{p.materijal}{room ? ` · ${room.naziv}` : ""}{isB && p.status !== "ok" ? ` · ${STATUS[p.status]}` : ""}</div>
+              <div className="font-cond font-bold text-[44px] leading-none tabular">{p.litara == null ? "?" : num(p.litara)} L</div>
+              <div className="h-2.5 rounded-full bg-stone-200 overflow-hidden my-2"><div className="h-full" style={{ width: pct + "%", background: v?.boja || "#999" }} /></div>
+              <div className="text-mute text-sm">{p.litraza ? `${pct}% od ${L(p.litraza)}` : "Litraža nije upisana"}</div>
+            </div>
+          </div>
+          {v && (p.litara || 0) !== 0 ? (
+            <button onClick={() => open({ kind: "vino", id: v.id })} className="inline-flex items-center gap-2 rounded-full border border-line px-4 h-11 mb-3 font-semibold">
+              <Dot c={v.boja} /> {vinoIme(v)} <span className="text-mute font-normal">›</span>
+            </button>
+          ) : <p className="text-mute mb-3">Posuda je prazna.</p>}
+          {p.napomena && <Notice>{p.napomena}</Notice>}
+          {p.status === "brett" && has && <Notice tone="warn">Ova bačva je pod sumnjom na Brett.</Notice>}
+
+          <div className="grid grid-cols-2 gap-2 mb-5">
+            {acts.map(([k, l, d]) => (
+              <button key={k} onClick={() => setAction(k)} className={`text-left rounded-2xl border px-4 py-3 min-h-16 ${k === acts[0][0] ? "bg-wine text-white border-wine" : "bg-white border-line hover:bg-stone-50"}`}>
+                <div className="font-bold text-[16px] leading-tight">{l}</div>
+                <div className={`text-[13px] ${k === acts[0][0] ? "text-white/80" : "text-mute"}`}>{d}</div>
+              </button>
+            ))}
+          </div>
+
+          {isB && <BarrelInfo p={p} />}
+
+          <h3 className="font-bold text-lg mb-1">Zadnji unosi</h3>
+          {ops.length ? (
+            <ul className="divide-y divide-line mb-4">
+              {ops.map((o) => (
+                <li key={o.id} className={`py-2.5 ${o.ponistena_s ? "opacity-50" : ""}`}>
+                  <div className={o.ponistena_s ? "line-through" : ""}>{o.opis}</div>
+                  <div className="text-sm text-mute flex items-center gap-2 flex-wrap">
+                    {fd(o.datum)} · {o.ime || "?"}{o.ponistena_s && " · poništeno"}
+                    {!o.ponistena_s && o.user_id && o.vrsta !== "ponistenje" && (
+                      <button onClick={() => undo(o.id)} className="ml-auto underline text-wine font-semibold">Poništi</button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="text-mute mb-4">Nema unosa za ovu posudu.</p>}
+          <Btn kind="ghost" className="w-full mb-2" onClick={() => setAction("uredi")}>Uredi posudu (oznaka, litraža, mjesto…)</Btn>
+        </>
+      )}
+      {action === "pretoci" && <Pretoci p={p} done={() => setAction(undefined)} />}
+      {action === "boce" && <Boce p={p} done={() => setAction(undefined)} />}
+      {action === "bacve" && <NapuniBacve p={p} done={() => setAction(undefined)} />}
+      {action === "sredstvo" && <Sredstvo p={p} done={() => setAction(undefined)} />}
+      {action === "analiza" && <AnalizaForm p={p} done={() => setAction(undefined)} />}
+      {action === "rinfuza" && <Rinfuza p={p} done={() => setAction(undefined)} />}
+      {action === "stanje" && <Stanje p={p} done={() => setAction(undefined)} />}
+      {action === "biljeska" && <Biljeska p={p} done={() => setAction(undefined)} />}
+      {action === "uredi" && <UrediPosudu p={p} done={() => setAction(undefined)} />}
+    </Sheet>
+  );
+}
+
+function BarrelInfo({ p }: { p: Posuda }) {
+  const { reload, setToast } = useStore();
+  const set = async (status: string) => {
+    const { error } = await sb.from("podrum_posude").update({ status }).eq("id", p.id);
+    if (error) setToast({ text: "Ne mogu spremiti status.", error: true });
+    else { await reload(); setToast({ text: `Bačva ${p.oznaka}: ${STATUS[status]}` }); }
+  };
+  return (
+    <div className="rounded-2xl bg-panel p-4 mb-5">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[15px] mb-3">
+        {([["Proizvođač", p.proizvodjac], ["Model", p.model], ["Paljenje", p.paljenje], ["Hrast", p.hrast], ["Godina bačve", p.godina]] as [string, any][]).flatMap(([a, b]) => [
+          <dt key={a + "t"} className="text-mute">{a}</dt>, <dd key={a + "d"}>{b || "–"}</dd>,
+        ])}
+      </dl>
+      <div className="font-semibold mb-2">Stanje bačve</div>
+      <div className="grid grid-cols-2 gap-2">
+        {Object.entries(STATUS).map(([k, l]) => (
+          <button key={k} onClick={() => set(k)} aria-pressed={p.status === k} className={`rounded-xl border min-h-11 font-semibold ${p.status === k ? "border-wine bg-wine/10 text-wine" : "border-line bg-white"}`}>{l}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function useSubmit() {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const run = async (f: () => Promise<string | null | void>) => {
+    setErr(null); setBusy(true);
+    try { const e = await f(); if (e) setErr(e); } finally { setBusy(false); }
+  };
+  return { busy, err, setErr, run };
+}
+
+function Pretoci({ p, done }: { p: Posuda; done: () => void }) {
+  const { data, vino, posuda, op } = useStore();
+  const v = vino(p.vino_id)!;
+  const [to, setTo] = useState("");
+  const [l, setL] = useState(String(p.litara || ""));
+  const [g, setG] = useState("");
+  const [dat, setDat] = useState(today());
+  const [kup, setKup] = useState(emptyVino("__novo"));
+  const s = useSubmit();
+  const d = posuda(to);
+  const lit = parseNum(l) || 0, gub = parseNum(g) || 0;
+  const mix = d && (d.litara || 0) > 0 && d.vino_id !== p.vino_id;
+  const ostaje = (p.litara || 0) - lit - gub;
+  const novo = (d?.litara || 0) + lit;
+  const vn = (id: string | null) => vinoIme(vino(id));
+
+  const save = () => s.run(async () => {
+    if (!d) return "Odaberi u koju posudu ide vino.";
+    if (lit <= 0) return "Upiši koliko litara pretačeš.";
+    if (ostaje < 0) return `U ${posudaIme(p)} je samo ${L(p.litara)}.`;
+    if (d.litraza && novo > d.litraza) return `U ${posudaIme(d)} stane još ${L(d.litraza - (d.litara || 0))}.`;
+    let target = p.vino_id;
+    if (mix) {
+      const r = await resolveVino(kup, data.vinarija.id, data.vina.length);
+      if (r.err) return r.err;
+      target = r.id;
+    }
+    const opis = mix
+      ? `${posudaIme(p)} → ${posudaIme(d)}: kupaža ${L(lit)} ${vinoIme(v)} + ${L(d.litara)} ${vn(d.vino_id)}${gub ? `, gubitak ${L(gub)}` : ""}`
+      : `${posudaIme(p)} → ${posudaIme(d)}: ${L(lit)} ${vinoIme(v)}${gub ? `, gubitak ${L(gub)}` : ""}`;
+    const id = await op({
+      vrsta: mix ? "kupaza" : "pretakanje", opis, datum: dat, vino: target,
+      stavke: [{ posuda: p.id, vino: ostaje > 0 ? p.vino_id : null, litara: Math.max(0, ostaje) }, { posuda: d.id, vino: target, litara: novo }],
+    });
+    if (id) done();
+  });
+
+  return (
+    <div>
+      <h3 className="text-xl font-bold mb-1">Pretoči iz {posudaIme(p)}</h3>
+      <p className="text-mute mb-4">U {posudaIme(p)} je {L(p.litara)} {vinoIme(v)}.</p>
+      <Field label="U koju posudu?" htmlFor="to">
+        <Select id="to" value={to} onChange={(e) => setTo(e.target.value)}>
+          <option value="">Odaberi posudu…</option>
+          {destOptions(data.posude, data.prostorije, p.id, vn)}
+        </Select>
+      </Field>
+      <Field label="Koliko litara?" htmlFor="l">
+        <NumInput id="l" value={l} onChange={setL} unit="L" />
+        <div className="flex gap-2 mt-2">
+          <button type="button" onClick={() => setL(String(p.litara || 0))} className="rounded-lg bg-stone-100 px-3 h-9 font-semibold">Sve</button>
+          <button type="button" onClick={() => setL(String(Math.round((p.litara || 0) / 2)))} className="rounded-lg bg-stone-100 px-3 h-9 font-semibold">Pola</button>
+          {d?.litraza && <button type="button" onClick={() => setL(String(Math.min(p.litara || 0, d.litraza! - (d.litara || 0))))} className="rounded-lg bg-stone-100 px-3 h-9 font-semibold">Koliko stane</button>}
+        </div>
+      </Field>
+      <Field label="Gubitak (talog, nije obavezno)" htmlFor="g"><NumInput id="g" value={g} onChange={setG} unit="L" placeholder="0" /></Field>
+      {mix && (
+        <>
+          <Notice tone="warn">U {posudaIme(d!)} je već {L(d!.litara)} {vn(d!.vino_id)}. Ako ih miješaš, to je kupaža i dobiva novo ime.</Notice>
+          <VinoPicker value={kup} onChange={setKup} label="Kako se zove kupaža?" />
+        </>
+      )}
+      <DateField v={dat} set={setDat} />
+      {d && lit > 0 && (
+        <Summary>
+          Iz <b>{posudaIme(p)}</b> ide <b>{L(lit)}</b> u <b>{posudaIme(d)}</b>. U {posudaIme(p)} ostaje <b>{L(Math.max(0, ostaje))}</b>, u {posudaIme(d)} će biti <b>{L(novo)}</b>.
+        </Summary>
+      )}
+      {s.err && <Notice tone="error">{s.err}</Notice>}
+      <Btn className="w-full" disabled={s.busy} onClick={save}>{s.busy ? "Spremam…" : lit > 0 ? `Pretoči ${L(lit)}` : "Pretoči"}</Btn>
+    </div>
+  );
+}
+
+function Boce({ p, done }: { p: Posuda; done: () => void }) {
+  const { vino, op } = useStore();
+  const v = vino(p.vino_id)!;
+  const [fmt, setFmt] = useState<"0.75" | "1.5" | "0.375">("0.75");
+  const [n, setN] = useState("");
+  const [g, setG] = useState("");
+  const [dat, setDat] = useState(today());
+  const s = useSubmit();
+  const bo = Math.round(parseNum(n) || 0), gub = parseNum(g) || 0, f = Number(fmt);
+  const lit = Math.round(bo * f * 1000) / 1000;
+  const ostaje = (p.litara || 0) - lit - gub;
+  const save = () => s.run(async () => {
+    if (bo <= 0) return "Upiši koliko boca je napunjeno.";
+    if (ostaje < 0) return `Za ${num(bo)} boca treba ${L(lit + gub)}, a u ${posudaIme(p)} je ${L(p.litara)}.`;
+    const id = await op({
+      vrsta: "punjenje", opis: `${posudaIme(p)}: punjenje ${num(bo)} boca ${fmt.replace(".", ",")} L ${vinoIme(v)} (${L(lit)}${gub ? `, gubitak ${L(gub)}` : ""})`,
+      datum: dat, vino: v.id, stavke: [{ posuda: p.id, vino: ostaje > 0 ? v.id : null, litara: Math.max(0, ostaje) }], boce: [{ vino: v.id, kolicina: bo, format: f }],
+    });
+    if (id) done();
+  });
+  return (
+    <div>
+      <h3 className="text-xl font-bold mb-1">Napuni boce iz {posudaIme(p)}</h3>
+      <p className="text-mute mb-4">{vinoIme(v)}, u posudi {L(p.litara)}. Boce idu na zalihu i vide se u Prodaji.</p>
+      <Field label="Veličina boce"><Seg value={fmt} onChange={setFmt} options={[["0.75", "0,75 L"], ["1.5", "1,5 L"], ["0.375", "0,375 L"]]} /></Field>
+      <Field label="Koliko boca?" htmlFor="n"><NumInput id="n" value={n} onChange={setN} unit="boca" /></Field>
+      <Field label="Gubitak pri punjenju (nije obavezno)" htmlFor="g"><NumInput id="g" value={g} onChange={setG} unit="L" placeholder="0" /></Field>
+      <DateField v={dat} set={setDat} />
+      {bo > 0 && <Summary><b>{num(bo)} boca</b> = {L(lit)}. U {posudaIme(p)} ostaje <b>{L(Math.max(0, ostaje))}</b>.</Summary>}
+      {s.err && <Notice tone="error">{s.err}</Notice>}
+      <Btn className="w-full" disabled={s.busy} onClick={save}>{s.busy ? "Spremam…" : `Spremi punjenje`}</Btn>
+    </div>
+  );
+}
+
+function NapuniBacve({ p, done }: { p: Posuda; done: () => void }) {
+  const { data, vino, op } = useStore();
+  const v = vino(p.vino_id)!;
+  const prazne = data.posude.filter((b) => b.aktivna && b.vrsta === "bacva" && !(b.litara || 0) && b.status !== "otpis" && b.litraza);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [dat, setDat] = useState(today());
+  const s = useSubmit();
+  const chosen = prazne.filter((b) => sel.has(b.id));
+  const need = chosen.reduce((x, b) => x + (b.litraza || 0), 0);
+  const ostaje = (p.litara || 0) - need;
+  const toggle = (id: string) => { const n = new Set(sel); n.has(id) ? n.delete(id) : n.add(id); setSel(n); };
+  const firstN = (k: number) => { let left = p.litara || 0; const n = new Set<string>(); for (const b of prazne) { if (n.size >= k || (b.litraza || 0) > left) break; n.add(b.id); left -= b.litraza || 0; } setSel(n); };
+  const save = () => s.run(async () => {
+    if (!chosen.length) return "Odaberi barem jednu bačvu.";
+    if (ostaje < 0) return `Za odabrane bačve treba ${L(need)}, a u ${posudaIme(p)} je ${L(p.litara)}.`;
+    const id = await op({
+      vrsta: "punjenje_bacava", opis: `${posudaIme(p)} → ${chosen.length} bačava (${chosen.map((b) => b.oznaka).join(", ")}): ${L(need)} ${vinoIme(v)}`, datum: dat, vino: v.id,
+      stavke: [{ posuda: p.id, vino: ostaje > 0 ? v.id : null, litara: ostaje }, ...chosen.map((b) => ({ posuda: b.id, vino: v.id, litara: b.litraza! }))],
+    });
+    if (id) done();
+  });
+  return (
+    <div>
+      <h3 className="text-xl font-bold mb-1">Napuni bačve iz {posudaIme(p)}</h3>
+      <p className="text-mute mb-4">Dodirni bačve koje puniš. Svaka se puni do vrha.</p>
+      {!prazne.length ? <Notice>Nema praznih bačava. Kad isprazniš neku, pojavit će se ovdje.</Notice> : (
+        <>
+          <div className="flex gap-2 mb-3 flex-wrap">
+            {[4, 10, 20].filter((k) => k <= prazne.length).map((k) => <button key={k} type="button" onClick={() => firstN(k)} className="rounded-lg bg-stone-100 px-3 h-10 font-semibold">Prvih {k}</button>)}
+            <button type="button" onClick={() => setSel(new Set())} className="rounded-lg bg-stone-100 px-3 h-10 font-semibold">Očisti</button>
+          </div>
+          <div className="grid gap-1.5 mb-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(52px, 1fr))" }}>
+            {prazne.map((b) => (
+              <button key={b.id} type="button" onClick={() => toggle(b.id)} aria-pressed={sel.has(b.id)} className={`flex flex-col items-center rounded-lg py-1.5 border-2 ${sel.has(b.id) ? "border-wine bg-wine/10" : "border-transparent"}`}>
+                <BarrelSvg p={{ ...b, litara: sel.has(b.id) ? 1 : 0 }} color={v.boja} />
+                <span className="font-cond font-semibold text-[14px]">{b.oznaka}</span>
+                <span className="text-[11px] text-mute">{num(b.litraza)} L</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <DateField v={dat} set={setDat} />
+      {chosen.length > 0 && <Summary><b>{chosen.length} bačava</b> = {L(need)}. U {posudaIme(p)} ostaje <b>{L(Math.max(0, ostaje))}</b>.</Summary>}
+      {s.err && <Notice tone="error">{s.err}</Notice>}
+      <Btn className="w-full" disabled={s.busy || !prazne.length} onClick={save}>{s.busy ? "Spremam…" : "Napuni odabrane bačve"}</Btn>
+    </div>
+  );
+}
+
+function Sredstvo({ p, done }: { p: Posuda; done: () => void }) {
+  const { data, vino, op, reload } = useStore();
+  const v = vino(p.vino_id)!;
+  const sr = data.sredstva.filter((x) => x.aktivno);
+  const [s1, setS1] = useState(sr[0]?.naziv || "__novo");
+  const [novo, setNovo] = useState("");
+  const [doza, setDoza] = useState("");
+  const [gr, setGr] = useState("");
+  const [dat, setDat] = useState(today());
+  const s = useSubmit();
+  const dz = parseNum(doza);
+  const auto = dz != null ? Math.round(((dz * (p.litara || 0)) / 100) * 10) / 10 : null;
+  const grama = parseNum(gr) ?? auto;
+  const save = () => s.run(async () => {
+    const ime = s1 === "__novo" ? novo.trim() : s1;
+    if (!ime) return "Odaberi ili upiši sredstvo.";
+    if (s1 === "__novo") { await sb.from("podrum_sredstva").insert({ vinarija_id: data.vinarija.id, naziv: ime }); await reload(); }
+    const id = await op({
+      vrsta: "sredstvo", opis: `${posudaIme(p)}: + ${ime}${dz != null ? ` ${num(dz)} g/hL` : ""}${grama != null ? ` (${num(grama)} g)` : ""}`, datum: dat, vino: v.id,
+      dodaci: [{ sredstvo: ime, doza: dz, grama }],
+    });
+    if (id) done();
+  });
+  return (
+    <div>
+      <h3 className="text-xl font-bold mb-1">Dodaj sredstvo u {posudaIme(p)}</h3>
+      <p className="text-mute mb-4">{vinoIme(v)}, {L(p.litara)}. Doza se upisuje u gramima po hektolitru (g/hL), a ukupni grami se izračunaju sami.</p>
+      <Field label="Sredstvo" htmlFor="sr">
+        <Select id="sr" value={s1} onChange={(e) => setS1(e.target.value)}>
+          {sr.map((x) => <option key={x.id}>{x.naziv}</option>)}
+          <option value="__novo">+ Novo sredstvo</option>
+        </Select>
+      </Field>
+      {s1 === "__novo" && <Field label="Naziv sredstva" htmlFor="srn"><Input id="srn" value={novo} onChange={(e) => setNovo(e.target.value)} placeholder="npr. Bentonit" /></Field>}
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Doza" htmlFor="dz"><NumInput id="dz" value={doza} onChange={setDoza} unit="g/hL" /></Field>
+        <Field label="Ukupno" htmlFor="gr"><NumInput id="gr" value={gr} onChange={setGr} unit="g" placeholder={auto != null ? num(auto) : ""} /></Field>
+      </div>
+      <DateField v={dat} set={setDat} />
+      {grama != null && <Summary>U <b>{posudaIme(p)}</b> ide <b>{num(grama)} g</b> sredstva {s1 === "__novo" ? novo : s1}.</Summary>}
+      {s.err && <Notice tone="error">{s.err}</Notice>}
+      <Btn className="w-full" disabled={s.busy} onClick={save}>{s.busy ? "Spremam…" : "Spremi"}</Btn>
+    </div>
+  );
+}
+
+const AN: [string, string, string][] = [["babo", "Šećer", "°Babo"], ["ostatak_secera", "Ostatak šećera", "g/L"], ["uk_kiselina", "Ukupna kiselina", "g/L"], ["ph", "pH", ""], ["yan", "YAN", "mg/L"]];
+const AN2: [string, string, string][] = [["alkohol", "Alkohol", "vol %"], ["hlapive", "Hlapive kiseline", "g/L"], ["so2_slobodni", "Slobodni SO₂", "mg/L"], ["so2_ukupni", "Ukupni SO₂", "mg/L"]];
+
+function AnalizaForm({ p, done }: { p: Posuda; done: () => void }) {
+  const { vino, op } = useStore();
+  const v = vino(p.vino_id)!;
+  const [izvor, setIzvor] = useState<"vlastito" | "laboratorij">("vlastito");
+  const [lab, setLab] = useState("");
+  const [val, setVal] = useState<Record<string, string>>({});
+  const [more, setMore] = useState(false);
+  const [nap, setNap] = useState("");
+  const [dat, setDat] = useState(today());
+  const s = useSubmit();
+  const save = () => s.run(async () => {
+    const a: Record<string, any> = { izvor, laboratorij: izvor === "laboratorij" ? lab : null, posuda: p.id, vino: v.id, napomena: nap || null };
+    let any = false;
+    [...AN, ...AN2].forEach(([k]) => { const n = parseNum(val[k] || ""); a[k] = n; if (n != null) any = true; });
+    if (!any) return "Upiši barem jednu vrijednost.";
+    const parts = [...AN, ...AN2].filter(([k]) => a[k] != null).map(([k, l, u]) => `${l} ${num(a[k])}${u ? " " + u : ""}`).join(", ");
+    const id = await op({ vrsta: "analiza", opis: `${posudaIme(p)}: analiza ${vinoIme(v)} (${izvor === "laboratorij" ? lab || "laboratorij" : "vlastita"}): ${parts}`, datum: dat, vino: v.id, analiza: a });
+    if (id) done();
+  });
+  const box = (list: [string, string, string][]) => (
+    <div className="grid grid-cols-2 gap-3">
+      {list.map(([k, l, u]) => <Field key={k} label={l} htmlFor={k}><NumInput id={k} value={val[k] || ""} onChange={(x) => setVal({ ...val, [k]: x })} unit={u} /></Field>)}
+    </div>
+  );
+  return (
+    <div>
+      <h3 className="text-xl font-bold mb-1">Analiza: {vinoIme(v)}</h3>
+      <p className="text-mute mb-4">Upiši samo ono što si mjerio. Prazna polja se preskaču.</p>
+      <Field label="Tko je mjerio?"><Seg value={izvor} onChange={setIzvor} options={[["vlastito", "Mi sami"], ["laboratorij", "Laboratorij"]]} /></Field>
+      {izvor === "laboratorij" && <Field label="Laboratorij i broj izvještaja" htmlFor="lab"><Input id="lab" value={lab} onChange={(e) => setLab(e.target.value)} placeholder="npr. HAPIH, br. 1234/26" /></Field>}
+      {box(AN)}
+      <button type="button" onClick={() => setMore(!more)} className="underline text-wine font-semibold mb-4">{more ? "Manje polja" : "Više polja (alkohol, hlapive, SO₂)"}</button>
+      {more && box(AN2)}
+      <Field label="Napomena" htmlFor="nap"><Input id="nap" value={nap} onChange={(e) => setNap(e.target.value)} placeholder="nije obavezno" /></Field>
+      <DateField v={dat} set={setDat} />
+      {s.err && <Notice tone="error">{s.err}</Notice>}
+      <Btn className="w-full" disabled={s.busy} onClick={save}>{s.busy ? "Spremam…" : "Spremi analizu"}</Btn>
+    </div>
+  );
+}
+
+function Rinfuza({ p, done }: { p: Posuda; done: () => void }) {
+  const { data, vino, op, reload } = useStore();
+  const v = vino(p.vino_id)!;
+  const [k, setK] = useState({ id: "", novi: "" });
+  const [l, setL] = useState("");
+  const [c, setC] = useState("");
+  const [dat, setDat] = useState(today());
+  const s = useSubmit();
+  const lit = parseNum(l) || 0, cij = parseNum(c);
+  const ostaje = (p.litara || 0) - lit;
+  const save = () => s.run(async () => {
+    if (lit <= 0) return "Upiši koliko litara prodaješ.";
+    if (ostaje < 0) return `U ${posudaIme(p)} je samo ${L(p.litara)}.`;
+    if (cij == null) return "Upiši cijenu po litri.";
+    const kr = await resolveKupac(k, data.vinarija.id, data.kupci);
+    if (kr.err) return kr.err;
+    if (k.id === "__novi") await reload();
+    const id = await op({
+      vrsta: "prodaja_rinfuze", opis: `${posudaIme(p)}: prodaja rinfuze ${L(lit)} ${vinoIme(v)}, ${kr.naziv}, ${eur(cij)}/L`, datum: dat, vino: v.id,
+      stavke: [{ posuda: p.id, vino: ostaje > 0 ? v.id : null, litara: ostaje }],
+      prodaja: { kupac_id: kr.id, kupac: kr.naziv, vino: v.id, kolicina: lit, jedinica: "L", cijena: cij },
+    });
+    if (id) done();
+  });
+  return (
+    <div>
+      <h3 className="text-xl font-bold mb-1">Prodaj rinfuzu iz {posudaIme(p)}</h3>
+      <p className="text-mute mb-4">{vinoIme(v)}, u posudi {L(p.litara)}.</p>
+      <KupacPicker value={k} onChange={setK} />
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Litara" htmlFor="l"><NumInput id="l" value={l} onChange={setL} unit="L" /></Field>
+        <Field label="Cijena po litri" htmlFor="c"><NumInput id="c" value={c} onChange={setC} unit="€/L" /></Field>
+      </div>
+      <DateField v={dat} set={setDat} />
+      <Notice>Ne zaboravi prateći dokument: zahtjev u AGRONET-u najkasnije 72 sata prije otpreme.</Notice>
+      {lit > 0 && cij != null && <Summary>Prodaješ <b>{L(lit)}</b> za <b>{eur(lit * cij)}</b>. U {posudaIme(p)} ostaje <b>{L(Math.max(0, ostaje))}</b>.</Summary>}
+      {s.err && <Notice tone="error">{s.err}</Notice>}
+      <Btn className="w-full" disabled={s.busy} onClick={save}>{s.busy ? "Spremam…" : "Spremi prodaju"}</Btn>
+    </div>
+  );
+}
+
+function Stanje({ p, done }: { p: Posuda; done: () => void }) {
+  const { data, vino, op } = useStore();
+  const [vs, setVs] = useState(emptyVino(p.vino_id || ""));
+  const [l, setL] = useState(p.litara == null ? "" : String(p.litara));
+  const [dat, setDat] = useState(today());
+  const s = useSubmit();
+  const lit = parseNum(l);
+  const save = () => s.run(async () => {
+    if (lit == null || lit < 0) return "Upiši koliko je litara u posudi (0 ako je prazna).";
+    if (p.litraza && lit > p.litraza) return `U ${posudaIme(p)} stane najviše ${L(p.litraza)}.`;
+    let vid: string | null = null;
+    if (lit > 0) { const r = await resolveVino(vs, data.vinarija.id, data.vina.length); if (r.err) return r.err; vid = r.id; }
+    const staro = p.litara == null ? "?" : L(p.litara);
+    const id = await op({
+      vrsta: "ispravak", opis: `${posudaIme(p)}: ispravak stanja, bilo ${staro}${p.vino_id ? " " + vinoIme(vino(p.vino_id)) : ""}, sada ${L(lit)}${vid ? " " + (vs.id === "__novo" ? vs.novi : vinoIme(vino(vid))) : ""}`,
+      datum: dat, vino: vid, stavke: [{ posuda: p.id, vino: vid, litara: lit }],
+    });
+    if (id) done();
+  });
+  return (
+    <div>
+      <h3 className="text-xl font-bold mb-1">{(p.litara || 0) > 0 ? "Ispravi stanje" : "Upiši stanje"}: {posudaIme(p)}</h3>
+      <p className="text-mute mb-4">Koristi kad stvarno stanje nije isto kao u aplikaciji, npr. nakon mjerenja ili kad prvi put upisuješ posudu. Za pretakanje koristi „Pretoči”.</p>
+      <Field label="Koliko je litara sada u posudi?" htmlFor="l"><NumInput id="l" value={l} onChange={setL} unit="L" /></Field>
+      {(lit || 0) > 0 && <VinoPicker value={vs} onChange={setVs} />}
+      <DateField v={dat} set={setDat} />
+      {s.err && <Notice tone="error">{s.err}</Notice>}
+      <Btn className="w-full" disabled={s.busy} onClick={save}>{s.busy ? "Spremam…" : "Spremi stanje"}</Btn>
+    </div>
+  );
+}
+
+function Biljeska({ p, done }: { p: Posuda; done: () => void }) {
+  const { op } = useStore();
+  const [t, setT] = useState("");
+  const [dat, setDat] = useState(today());
+  const s = useSubmit();
+  const save = () => s.run(async () => {
+    if (!t.trim()) return "Upiši bilješku.";
+    const id = await op({ vrsta: "biljeska", opis: `${posudaIme(p)}: ${t.trim()}`, datum: dat, vino: p.vino_id });
+    if (id) done();
+  });
+  return (
+    <div>
+      <h3 className="text-xl font-bold mb-1">Bilješka za {posudaIme(p)}</h3>
+      <p className="text-mute mb-4">Sve što želiš zapamtiti: kušanje, temperatura, dizanje s taloga…</p>
+      <Field label="Bilješka" htmlFor="t"><Textarea id="t" value={t} onChange={(e) => setT(e.target.value)} placeholder="npr. Temp. 16 °C, vrenje usporilo" /></Field>
+      <DateField v={dat} set={setDat} />
+      {s.err && <Notice tone="error">{s.err}</Notice>}
+      <Btn className="w-full" disabled={s.busy} onClick={save}>{s.busy ? "Spremam…" : "Spremi bilješku"}</Btn>
+    </div>
+  );
+}
+
+export function UrediPosudu({ p, done }: { p: Posuda; done: () => void }) {
+  const { data, reload, setToast, close } = useStore();
+  const [f, setF] = useState({
+    oznaka: p.oznaka, prostorija_id: p.prostorija_id || "", materijal: p.materijal, litraza: p.litraza == null ? "" : String(p.litraza), napomena: p.napomena || "",
+    proizvodjac: p.proizvodjac || "", model: p.model || "", paljenje: p.paljenje || "", hrast: p.hrast || "", godina: p.godina == null ? "" : String(p.godina),
+  });
+  const s = useSubmit();
+  const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value });
+  const save = () => s.run(async () => {
+    if (!f.oznaka.trim()) return "Upiši oznaku.";
+    const lz = parseNum(f.litraza);
+    if (lz != null && (p.litara || 0) > lz) return `U posudi je ${L(p.litara)}, litraža ne može biti manja.`;
+    const { error } = await sb.from("podrum_posude").update({
+      oznaka: f.oznaka.trim(), prostorija_id: f.prostorija_id || null, materijal: f.materijal, litraza: lz, napomena: f.napomena.trim() || null,
+      proizvodjac: f.proizvodjac || null, model: f.model || null, paljenje: f.paljenje || null, hrast: f.hrast || null, godina: f.godina ? Number(f.godina) : null,
+    }).eq("id", p.id);
+    if (error) return "Ne mogu spremiti promjene.";
+    await reload(); setToast({ text: `Spremljeno: ${posudaIme({ ...p, oznaka: f.oznaka })}` }); done();
+  });
+  const remove = () => s.run(async () => {
+    if ((p.litara || 0) > 0) return "Posuda nije prazna. Prvo pretoči ili ispravi stanje na 0.";
+    const { error } = await sb.from("podrum_posude").update({ aktivna: false }).eq("id", p.id);
+    if (error) return "Ne mogu maknuti posudu.";
+    await reload(); setToast({ text: `${posudaIme(p)} je maknuta s plana. Povijest ostaje u dnevniku.` }); close();
+  });
+  return (
+    <div>
+      <h3 className="text-xl font-bold mb-4">Uredi {posudaIme(p)}</h3>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Oznaka" htmlFor="oz"><Input id="oz" value={f.oznaka} onChange={set("oznaka")} /></Field>
+        <Field label="Litraža" htmlFor="lz"><NumInput id="lz" value={f.litraza} onChange={(x) => setF({ ...f, litraza: x })} unit="L" /></Field>
+      </div>
+      <Field label="Prostorija" htmlFor="pr"><Select id="pr" value={f.prostorija_id} onChange={set("prostorija_id")}>{data.prostorije.filter((r) => r.aktivna).map((r) => <option key={r.id} value={r.id}>{r.naziv}</option>)}</Select></Field>
+      <Field label="Materijal" htmlFor="mt"><Select id="mt" value={f.materijal} onChange={set("materijal")}>{MATERIJALI.map((m) => <option key={m}>{m}</option>)}</Select></Field>
+      {p.vrsta === "bacva" && (
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Proizvođač" htmlFor="pz"><Input id="pz" value={f.proizvodjac} onChange={set("proizvodjac")} /></Field>
+          <Field label="Model" htmlFor="md"><Input id="md" value={f.model} onChange={set("model")} /></Field>
+          <Field label="Paljenje" htmlFor="pl"><Input id="pl" value={f.paljenje} onChange={set("paljenje")} placeholder="M, MT, M+TH…" /></Field>
+          <Field label="Hrast" htmlFor="hr"><Input id="hr" value={f.hrast} onChange={set("hrast")} placeholder="F, S, A" /></Field>
+          <Field label="Godina bačve" htmlFor="gd"><Input id="gd" inputMode="numeric" value={f.godina} onChange={set("godina")} /></Field>
+        </div>
+      )}
+      <Field label="Napomena" htmlFor="np"><Textarea id="np" value={f.napomena} onChange={set("napomena")} /></Field>
+      {s.err && <Notice tone="error">{s.err}</Notice>}
+      <Btn className="w-full mb-3" disabled={s.busy} onClick={save}>Spremi promjene</Btn>
+      <Btn kind="danger" className="w-full" disabled={s.busy} onClick={remove}>Makni posudu s plana</Btn>
+    </div>
+  );
+}
+
+export function GrupaSheet({ vinoId }: { vinoId: string }) {
+  const { data, vino, posuda, op, close } = useStore();
+  const v = vino(vinoId);
+  const bs = useMemo(() => data.posude.filter((b) => b.aktivna && b.vrsta === "bacva" && b.vino_id === vinoId && (b.litara || 0) > 0), [data, vinoId]);
+  const sum = bs.reduce((s, b) => s + (b.litara || 0), 0);
+  const [to, setTo] = useState("");
+  const [g, setG] = useState("");
+  const [dat, setDat] = useState(today());
+  const s = useSubmit();
+  const d = posuda(to);
+  const gub = parseNum(g) || 0;
+  const novo = (d?.litara || 0) + sum - gub;
+  if (!v) return null;
+  const save = () => s.run(async () => {
+    if (!d) return "Odaberi tank.";
+    if (d.litraza && novo > d.litraza) return `U ${posudaIme(d)} stane još ${L(d.litraza - (d.litara || 0))}.`;
+    const id = await op({
+      vrsta: "praznjenje_bacava", opis: `${bs.length} bačava → ${posudaIme(d)}: ${L(sum - gub)} ${vinoIme(v)}${gub ? `, gubitak ${L(gub)}` : ""}`, datum: dat, vino: v.id,
+      stavke: [...bs.map((b) => ({ posuda: b.id, vino: null, litara: 0 })), { posuda: d.id, vino: v.id, litara: novo }],
+    });
+    if (id) close();
+  });
+  return (
+    <Sheet open onClose={close} title={<span className="inline-flex items-center gap-2"><Dot c={v.boja} /> {vinoIme(v)}</span>}>
+      <h3 className="text-xl font-bold mb-1">Pretoči sve bačve u tank</h3>
+      <p className="text-mute mb-4">{bs.length} bačava, ukupno {L(sum)}. Sve se isprazne jednim unosom.</p>
+      <Field label="U koji tank?" htmlFor="to">
+        <Select id="to" value={to} onChange={(e) => setTo(e.target.value)}>
+          <option value="">Odaberi tank…</option>
+          {destOptions(data.posude, data.prostorije, "", (id) => vinoIme(vino(id)), (p) => p.vrsta === "tank" && (!(p.litara || 0) || p.vino_id === vinoId))}
+        </Select>
+      </Field>
+      <Field label="Gubitak (talog, nije obavezno)" htmlFor="g"><NumInput id="g" value={g} onChange={setG} unit="L" placeholder="0" /></Field>
+      <DateField v={dat} set={setDat} />
+      {d && <Summary>{bs.length} bačava ide u <b>{posudaIme(d)}</b>, gdje će biti <b>{L(novo)}</b>.</Summary>}
+      {s.err && <Notice tone="error">{s.err}</Notice>}
+      <Btn className="w-full" disabled={s.busy} onClick={save}>{s.busy ? "Spremam…" : "Pretoči sve"}</Btn>
+    </Sheet>
+  );
+}
+
+export function NovaPosudaSheet() {
+  const { data, reload, setToast, close } = useStore();
+  const [vrsta, setVrsta] = useState<"tank" | "bacva">("tank");
+  const [f, setF] = useState({ oznaka: "", prostorija_id: data.prostorije.find((r) => r.aktivna)?.id || "", nova: "", materijal: "inox", litraza: "", broj: "1", proizvodjac: "", model: "", paljenje: "", hrast: "", godina: "" });
+  const s = useSubmit();
+  const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value });
+  const save = () => s.run(async () => {
+    const lz = parseNum(f.litraza);
+    if (!f.oznaka.trim()) return vrsta === "bacva" ? "Upiši broj bačve." : "Upiši oznaku tanka, npr. B15.";
+    if (!lz) return "Upiši litražu.";
+    let room = f.prostorija_id;
+    if (room === "__nova") {
+      if (!f.nova.trim()) return "Upiši naziv nove prostorije.";
+      const { data: r, error } = await sb.from("podrum_prostorije").insert({ vinarija_id: data.vinarija.id, naziv: f.nova.trim(), redoslijed: data.prostorije.length + 1 }).select("id").single();
+      if (error) return "Ne mogu spremiti prostoriju.";
+      room = r.id;
+    }
+    const n = Math.max(1, Math.min(200, Math.round(parseNum(f.broj) || 1)));
+    const start = parseInt(f.oznaka, 10);
+    const oznake = n > 1 && !Number.isNaN(start) && String(start) === f.oznaka.trim() ? Array.from({ length: n }, (_, i) => String(start + i)) : [f.oznaka.trim()];
+    const clash = oznake.filter((o) => data.posude.some((p) => p.aktivna && p.vrsta === vrsta && p.oznaka === o));
+    if (clash.length) return `Oznaka ${clash.join(", ")} već postoji.`;
+    const maxRed = Math.max(0, ...data.posude.filter((p) => p.prostorija_id === room).map((p) => p.redoslijed));
+    const rows = oznake.map((o, i) => ({
+      vinarija_id: data.vinarija.id, prostorija_id: room, oznaka: o, vrsta, materijal: vrsta === "bacva" ? (f.materijal === "inox" ? "barrique" : f.materijal) : f.materijal, litraza: lz,
+      proizvodjac: f.proizvodjac || null, model: f.model || null, paljenje: f.paljenje || null, hrast: f.hrast || null, godina: f.godina ? Number(f.godina) : null, redoslijed: maxRed + i + 1,
+    }));
+    const { error } = await sb.from("podrum_posude").insert(rows);
+    if (error) return "Ne mogu spremiti posudu.";
+    await reload(); setToast({ text: oznake.length > 1 ? `Dodano ${oznake.length} bačava (${oznake[0]}–${oznake.at(-1)})` : `Dodano: ${vrsta === "bacva" ? "bačva " : ""}${oznake[0]}` }); close();
+  });
+  return (
+    <Sheet open onClose={close} title="Nova posuda">
+      <p className="text-mute mb-4">Nova posuda je prazna. Kad je dodaš, otvori je i odaberi „Upiši stanje” ako već ima vina.</p>
+      <Field label="Što dodaješ?"><Seg value={vrsta} onChange={(v) => { setVrsta(v); setF({ ...f, materijal: v === "bacva" ? "barrique" : "inox", litraza: v === "bacva" ? "225" : f.litraza }); }} options={[["tank", "Tank"], ["bacva", "Bačvu"]]} /></Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={vrsta === "bacva" ? "Broj bačve" : "Oznaka"} htmlFor="oz"><Input id="oz" value={f.oznaka} onChange={set("oznaka")} placeholder={vrsta === "bacva" ? "npr. 80" : "npr. B15"} /></Field>
+        <Field label="Litraža" htmlFor="lz"><NumInput id="lz" value={f.litraza} onChange={(x) => setF({ ...f, litraza: x })} unit="L" /></Field>
+      </div>
+      {vrsta === "bacva" && <Field label="Koliko komada?" help="Za više istih bačava: upiši prvi broj gore, npr. 80, i ovdje 5, pa dobiješ 80–84." htmlFor="br"><NumInput id="br" value={f.broj} onChange={(x) => setF({ ...f, broj: x })} unit="kom" /></Field>}
+      <Field label="Prostorija" htmlFor="pr">
+        <Select id="pr" value={f.prostorija_id} onChange={set("prostorija_id")}>
+          {data.prostorije.filter((r) => r.aktivna).map((r) => <option key={r.id} value={r.id}>{r.naziv}</option>)}
+          <option value="__nova">+ Nova prostorija</option>
+        </Select>
+      </Field>
+      {f.prostorija_id === "__nova" && <Field label="Naziv prostorije" htmlFor="np"><Input id="np" value={f.nova} onChange={set("nova")} placeholder="npr. Stari podrum" /></Field>}
+      <Field label="Materijal" htmlFor="mt"><Select id="mt" value={f.materijal} onChange={set("materijal")}>{MATERIJALI.map((m) => <option key={m}>{m}</option>)}</Select></Field>
+      {vrsta === "bacva" && (
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Proizvođač" htmlFor="pz"><Input id="pz" value={f.proizvodjac} onChange={set("proizvodjac")} /></Field>
+          <Field label="Model" htmlFor="md"><Input id="md" value={f.model} onChange={set("model")} /></Field>
+          <Field label="Paljenje" htmlFor="pl"><Input id="pl" value={f.paljenje} onChange={set("paljenje")} /></Field>
+          <Field label="Hrast" htmlFor="hr"><Input id="hr" value={f.hrast} onChange={set("hrast")} placeholder="F, S, A" /></Field>
+          <Field label="Godina bačve" htmlFor="gd"><Input id="gd" inputMode="numeric" value={f.godina} onChange={set("godina")} /></Field>
+        </div>
+      )}
+      {s.err && <Notice tone="error">{s.err}</Notice>}
+      <Btn className="w-full" disabled={s.busy} onClick={save}>{s.busy ? "Spremam…" : "Dodaj"}</Btn>
+    </Sheet>
+  );
+}

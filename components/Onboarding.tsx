@@ -1,0 +1,52 @@
+"use client";
+import { useState } from "react";
+import { sb } from "@/lib/supabase";
+import { cleanErr } from "@/lib/store";
+import { Btn, Field, Input, Notice, Seg } from "./ui";
+
+export default function Onboarding({ onDone }: { onDone: (vid: string) => void }) {
+  const [mode, setMode] = useState<"join" | "new">("join");
+  const [ime, setIme] = useState("");
+  const [kod, setKod] = useState("");
+  const [naziv, setNaziv] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const go = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    if (!ime.trim()) return setErr("Upiši svoje ime. Ono se prikazuje uz svaki tvoj unos.");
+    setBusy(true);
+    const r = mode === "join"
+      ? await sb.rpc("podrum_pridruzi", { p_kod: kod, p_ime: ime })
+      : await sb.rpc("podrum_nova_vinarija", { p_naziv: naziv, p_ime: ime });
+    setBusy(false);
+    if (r.error) return setErr(cleanErr(r.error.message));
+    onDone(r.data as string);
+  };
+
+  return (
+    <main className="min-h-dvh bg-panel px-4 py-10">
+      <form onSubmit={go} className="max-w-md mx-auto bg-white rounded-3xl shadow-xl p-6">
+        <h1 className="text-3xl font-bold leading-tight mb-2">Dobro došao!</h1>
+        <p className="text-mute mb-5">Još samo dva koraka. Ako ti je netko iz vinarije dao kod, odaberi „Imam kod”.</p>
+        <Field label="Kako se zoveš?" help="Prikazuje se uz svaki tvoj unos, npr. „Ivan” ili „Ivan, podrumar”." htmlFor="ime">
+          <Input id="ime" value={ime} onChange={(e) => setIme(e.target.value)} autoFocus />
+        </Field>
+        <Seg value={mode} onChange={setMode} options={[["join", "Imam kod"], ["new", "Nova vinarija"]]} />
+        {mode === "join" ? (
+          <Field label="Kod vinarije" help="Kod od 8 znakova. Vlasnik ga vidi u Postavkama." htmlFor="kod">
+            <Input id="kod" value={kod} onChange={(e) => setKod(e.target.value.toUpperCase())} className="uppercase tracking-widest text-center text-xl font-semibold" placeholder="npr. AB12CD34" />
+          </Field>
+        ) : (
+          <Field label="Naziv vinarije" help="Prostorije, tankove i bačve dodaješ poslije u Postavkama." htmlFor="naz">
+            <Input id="naz" value={naziv} onChange={(e) => setNaziv(e.target.value)} placeholder="npr. Vinarija Primjer" />
+          </Field>
+        )}
+        {err && <Notice tone="error">{err}</Notice>}
+        <Btn className="w-full" disabled={busy}>{busy ? "Spremam…" : mode === "join" ? "Pridruži se" : "Napravi vinariju"}</Btn>
+        <button type="button" onClick={() => sb.auth.signOut()} className="block mx-auto mt-5 underline text-mute">Odjava</button>
+      </form>
+    </main>
+  );
+}

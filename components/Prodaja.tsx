@@ -1,0 +1,144 @@
+"use client";
+import { useState } from "react";
+import { sb } from "@/lib/supabase";
+import { bocaZaliha, useStore } from "@/lib/store";
+import { eur, fd, num, parseNum, today, vinoIme } from "@/lib/format";
+import { Btn, Dot, Field, Input, Notice, NumInput, Select, Sheet, Summary } from "./ui";
+import { KupacPicker, resolveKupac } from "./pickers";
+
+export default function ProdajaView() {
+  const { data, vino, undo } = useStore();
+  const [prodaj, setProdaj] = useState<string | null>(null);
+  const [kupci, setKupci] = useState(false);
+  const [filt, setFilt] = useState("");
+  const zal = bocaZaliha(data);
+  const stock = [...zal.entries()].filter(([, n]) => n > 0).map(([id, n]) => ({ v: vino(id)!, n })).filter((x) => x.v).sort((a, b) => vinoIme(a.v).localeCompare(vinoIme(b.v), "hr"));
+  const undone = new Set(data.operacije.filter((o) => o.ponistena_s).map((o) => o.id));
+  const sales = data.prodaje.filter((p) => !undone.has(p.operacija_id) && (!filt || p.kupac === filt));
+  const year = String(new Date().getFullYear());
+  const month = today().slice(0, 7);
+  const sum = (a: typeof sales) => a.reduce((s, p) => s + p.kolicina * p.cijena, 0);
+  const kupciNazivi = [...new Set(data.prodaje.map((p) => p.kupac))].sort((a, b) => a.localeCompare(b, "hr"));
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <h1 className="text-[32px] font-bold leading-tight flex-1">Prodaja</h1>
+        <Btn kind="ghost" onClick={() => setKupci(true)}>Kupci</Btn>
+      </div>
+      <div className="grid grid-cols-2 gap-3 mb-6">
+        <div className="rounded-2xl bg-panel px-4 py-3"><div className="font-cond font-bold text-[30px] leading-none tabular">{eur(sum(sales.filter((s) => s.datum.startsWith(month))))}</div><div className="text-mute text-sm mt-1">ovaj mjesec</div></div>
+        <div className="rounded-2xl bg-panel px-4 py-3"><div className="font-cond font-bold text-[30px] leading-none tabular">{eur(sum(sales.filter((s) => s.datum.startsWith(year))))}</div><div className="text-mute text-sm mt-1">ova godina</div></div>
+      </div>
+
+      <h2 className="text-xl font-bold mb-2">Boce na zalihi</h2>
+      {stock.length ? (
+        <div className="grid gap-2 mb-6">
+          {stock.map(({ v, n }) => (
+            <div key={v.id} className="rounded-2xl border border-line p-3 flex items-center gap-3">
+              <Dot c={v.boja} size={16} />
+              <div className="flex-1 min-w-0"><div className="font-semibold">{vinoIme(v)}</div><div className="text-sm text-mute tabular">{num(n, 0)} boca</div></div>
+              <Btn onClick={() => setProdaj(v.id)} className="shrink-0">Prodaj</Btn>
+            </div>
+          ))}
+        </div>
+      ) : <Notice>Još nema boca na zalihi. Boce se dodaju kad u Podrumu otvoriš tank i odabereš „Napuni boce”.</Notice>}
+
+      <div className="flex flex-wrap items-center gap-3 mb-2">
+        <h2 className="text-xl font-bold flex-1">Izlazi</h2>
+        {kupciNazivi.length > 1 && <Select value={filt} onChange={(e) => setFilt(e.target.value)} className="!w-auto" aria-label="Kupac"><option value="">Svi kupci</option>{kupciNazivi.map((k) => <option key={k}>{k}</option>)}</Select>}
+      </div>
+      {sales.length ? (
+        <div className="overflow-x-auto">
+          <table className="w-full text-[15px]">
+            <thead><tr className="text-left text-sm text-mute"><th className="py-2 pr-2">Datum</th><th className="pr-2">Kupac i vino</th><th className="text-right pr-2">Količina</th><th className="text-right">Iznos</th></tr></thead>
+            <tbody>
+              {sales.map((s) => {
+                const o = data.operacije.find((x) => x.id === s.operacija_id);
+                return (
+                  <tr key={s.id} className="border-t border-line align-top">
+                    <td className="py-2.5 pr-2 whitespace-nowrap">{fd(s.datum)}</td>
+                    <td className="py-2.5 pr-2"><div className="font-semibold">{s.kupac}</div><div className="text-sm text-mute">{vinoIme(vino(s.vino_id))} · {o?.ime || ""} {o?.user_id && <button onClick={() => undo(s.operacija_id)} className="underline text-wine ml-1">Poništi</button>}</div></td>
+                    <td className="py-2.5 pr-2 text-right tabular whitespace-nowrap">{num(s.kolicina)} {s.jedinica === "L" ? "L" : "boca"}<div className="text-sm text-mute">{eur(s.cijena)}/{s.jedinica === "L" ? "L" : "boca"}</div></td>
+                    <td className="py-2.5 text-right tabular font-semibold whitespace-nowrap">{eur(s.kolicina * s.cijena)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            <tfoot><tr className="border-t-2 border-ink"><td colSpan={3} className="py-2 font-bold">Ukupno{filt ? `: ${filt}` : ""}</td><td className="py-2 text-right font-bold tabular whitespace-nowrap">{eur(sum(sales))}</td></tr></tfoot>
+          </table>
+        </div>
+      ) : <p className="text-mute">Još nema prodaja. Rinfuza se prodaje iz kartice tanka, boce ovdje.</p>}
+      {prodaj && <ProdajBoce vinoId={prodaj} onClose={() => setProdaj(null)} />}
+      {kupci && <Kupci onClose={() => setKupci(false)} />}
+    </div>
+  );
+}
+
+function ProdajBoce({ vinoId, onClose }: { vinoId: string; onClose: () => void }) {
+  const { data, vino, op, reload } = useStore();
+  const v = vino(vinoId)!;
+  const stock = bocaZaliha(data).get(vinoId) || 0;
+  const [k, setK] = useState({ id: "", novi: "" });
+  const [n, setN] = useState("");
+  const [c, setC] = useState("");
+  const [dat, setDat] = useState(today());
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const kom = Math.round(parseNum(n) || 0), cij = parseNum(c);
+  const save = async () => {
+    setErr(null);
+    if (kom <= 0) return setErr("Upiši broj boca.");
+    if (kom > stock) return setErr(`Na zalihi je samo ${num(stock, 0)} boca.`);
+    if (cij == null) return setErr("Upiši cijenu po boci.");
+    setBusy(true);
+    const kr = await resolveKupac(k, data.vinarija.id, data.kupci);
+    if (kr.err) { setBusy(false); return setErr(kr.err); }
+    if (k.id === "__novi") await reload();
+    const id = await op({
+      vrsta: "prodaja_boca", opis: `Prodaja ${num(kom, 0)} boca ${vinoIme(v)}, ${kr.naziv}, ${eur(cij)}/boca`, datum: dat, vino: v.id,
+      boce: [{ vino: v.id, kolicina: -kom }], prodaja: { kupac_id: kr.id, kupac: kr.naziv, vino: v.id, kolicina: kom, jedinica: "boca", cijena: cij },
+    });
+    setBusy(false);
+    if (id) onClose();
+  };
+  return (
+    <Sheet open onClose={onClose} title={<span className="inline-flex items-center gap-2"><Dot c={v.boja} /> Prodaj {vinoIme(v)}</span>}>
+      <p className="text-mute mb-4">Na zalihi: {num(stock, 0)} boca.</p>
+      <KupacPicker value={k} onChange={setK} />
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Broj boca" htmlFor="n"><NumInput id="n" value={n} onChange={setN} unit="boca" /></Field>
+        <Field label="Cijena po boci" htmlFor="c"><NumInput id="c" value={c} onChange={setC} unit="€" /></Field>
+      </div>
+      <Field label="Datum" htmlFor="d"><Input id="d" type="date" value={dat} max={today()} onChange={(e) => setDat(e.target.value)} /></Field>
+      {kom > 0 && cij != null && <Summary><b>{num(kom, 0)} boca</b> za <b>{eur(kom * cij)}</b>. Na zalihi ostaje {num(stock - kom, 0)} boca.</Summary>}
+      {err && <Notice tone="error">{err}</Notice>}
+      <Btn className="w-full" disabled={busy} onClick={save}>{busy ? "Spremam…" : "Spremi prodaju"}</Btn>
+    </Sheet>
+  );
+}
+
+function Kupci({ onClose }: { onClose: () => void }) {
+  const { data, reload, setToast } = useStore();
+  const [naziv, setNaziv] = useState("");
+  const [tel, setTel] = useState("");
+  const add = async () => {
+    if (!naziv.trim()) return;
+    const { error } = await sb.from("podrum_kupci").insert({ vinarija_id: data.vinarija.id, naziv: naziv.trim(), telefon: tel.trim() || null });
+    if (error) return setToast({ text: "Ne mogu spremiti kupca.", error: true });
+    setNaziv(""); setTel(""); await reload();
+  };
+  const hide = async (id: string) => { await sb.from("podrum_kupci").update({ aktivan: false }).eq("id", id); await reload(); };
+  const k = data.kupci.filter((x) => x.aktivan);
+  return (
+    <Sheet open onClose={onClose} title="Stalni kupci">
+      <p className="text-mute mb-4">Kupci s ovog popisa nude se kod svake prodaje, pa ih ne treba tipkati.</p>
+      <div className="grid grid-cols-[1fr_auto] gap-2 mb-2"><Input value={naziv} onChange={(e) => setNaziv(e.target.value)} placeholder="Ime kupca" aria-label="Ime kupca" /><Btn onClick={add}>Dodaj</Btn></div>
+      <Input value={tel} onChange={(e) => setTel(e.target.value)} placeholder="Telefon (nije obavezno)" aria-label="Telefon" className="mb-4" />
+      <ul className="divide-y divide-line">
+        {k.map((x) => <li key={x.id} className="py-2.5 flex items-center gap-2"><div className="flex-1"><div className="font-semibold">{x.naziv}</div>{x.telefon && <div className="text-sm text-mute">{x.telefon}</div>}</div><button onClick={() => hide(x.id)} className="underline text-mute text-sm">Makni</button></li>)}
+        {!k.length && <li className="py-2 text-mute">Još nema kupaca.</li>}
+      </ul>
+    </Sheet>
+  );
+}

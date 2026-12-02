@@ -1,0 +1,73 @@
+"use client";
+import { useEffect, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { sb } from "@/lib/supabase";
+import { loadData, Store } from "@/lib/store";
+import type { Data } from "@/lib/types";
+import Login from "@/components/Login";
+import Onboarding from "@/components/Onboarding";
+import Main from "@/components/Main";
+
+type Clanstvo = { vinarija_id: string; ime: string; podrum_vinarije: { naziv: string } | null };
+
+export default function Page() {
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [clanstva, setClanstva] = useState<Clanstvo[] | null>(null);
+  const [vid, setVid] = useState<string | null>(null);
+  const [data, setData] = useState<Data | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    sb.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data: sub } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  const loadClanstva = async () => {
+    const { data, error } = await sb.from("podrum_clanovi").select("vinarija_id, ime, podrum_vinarije(naziv)").eq("user_id", session!.user.id);
+    if (error) return setErr("Ne mogu učitati podatke. Provjeri internet i osvježi stranicu.");
+    const list = (data || []) as unknown as Clanstvo[];
+    setClanstva(list);
+    let saved: string | null = null;
+    try { saved = localStorage.getItem("podrum-vinarija"); } catch {}
+    const pick = list.find((c) => c.vinarija_id === saved) || list[0];
+    setVid(pick ? pick.vinarija_id : null);
+  };
+
+  useEffect(() => {
+    if (session) loadClanstva();
+    else { setClanstva(null); setVid(null); setData(null); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.user.id]);
+
+  useEffect(() => {
+    if (!vid) return;
+    setData(null);
+    try { localStorage.setItem("podrum-vinarija", vid); } catch {}
+    loadData(vid).then(setData).catch(() => setErr("Ne mogu učitati podatke. Provjeri internet i osvježi stranicu."));
+  }, [vid]);
+
+  if (err) return <Center><p className="text-lg">{err}</p><button className="mt-4 underline" onClick={() => location.reload()}>Osvježi</button></Center>;
+  if (session === undefined) return <Center><Loading /></Center>;
+  if (!session) return <Login />;
+  if (clanstva === null) return <Center><Loading /></Center>;
+  if (!vid) return <Onboarding onDone={(id) => { loadClanstva().then(() => setVid(id)); }} />;
+  if (!data) return <Center><Loading text="Učitavam podrum…" /></Center>;
+  return (
+    <Store key={vid} vid={vid} userId={session.user.id} initial={data}>
+      <Main
+        email={session.user.email || ""}
+        vinarije={clanstva.map((c) => ({ id: c.vinarija_id, naziv: c.podrum_vinarije?.naziv || "Vinarija" }))}
+        onSwitch={(id) => setVid(id)}
+        onNew={() => setVid(null)}
+      />
+    </Store>
+  );
+}
+
+function Center({ children }: { children: React.ReactNode }) {
+  return <div className="min-h-dvh grid place-items-center p-6 text-center"><div>{children}</div></div>;
+}
+function Loading({ text = "Učitavam…" }: { text?: string }) {
+  return <div className="flex flex-col items-center gap-3 text-mute"><div className="w-10 h-10 rounded-full border-4 border-stone-200 border-t-wine animate-spin" />{text}</div>;
+}

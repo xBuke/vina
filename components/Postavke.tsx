@@ -1,0 +1,129 @@
+"use client";
+import { useState } from "react";
+import { sb } from "@/lib/supabase";
+import { useStore } from "@/lib/store";
+import { num, parseNum } from "@/lib/format";
+import { Btn, Field, Input, Notice, Select } from "./ui";
+
+function Box({ title, help, children }: { title: string; help?: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-line p-4 mb-4">
+      <h2 className="text-xl font-bold mb-1">{title}</h2>
+      {help && <p className="text-mute mb-3">{help}</p>}
+      {children}
+    </section>
+  );
+}
+
+export default function Postavke({ email, vinarije, onSwitch, onNew }: { email: string; vinarije: { id: string; naziv: string }[]; onSwitch: (id: string) => void; onNew: () => void }) {
+  const { data, userId, reload, setToast, open } = useStore();
+  const me = data.clanovi.find((c) => c.user_id === userId);
+  const [ime, setIme] = useState(me?.ime || "");
+  const [naziv, setNaziv] = useState(data.vinarija.naziv);
+  const [novaP, setNovaP] = useState("");
+  const [novoS, setNovoS] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [tabla, setTabla] = useState({ oznaka: "", sorta: "", ha: "", loze: "" });
+
+  const run = async (p: PromiseLike<{ error: any }>, ok: string) => {
+    const { error } = await p;
+    if (error) setToast({ text: "Ne mogu spremiti. Pokušaj ponovo.", error: true });
+    else { await reload(); setToast({ text: ok }); }
+  };
+  const poruka = `Pridruži se našem podrumu: otvori ${typeof window !== "undefined" ? window.location.origin : "podrum.mangai.hr"}, prijavi se svojim e-mailom i upiši kod ${data.vinarija.kod}`;
+  const copy = async () => { try { await navigator.clipboard.writeText(poruka); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { setCopied(false); } };
+  const pros = data.prostorije.filter((r) => r.aktivna);
+  const move = async (i: number, d: number) => {
+    const a = pros[i], b = pros[i + d];
+    if (!a || !b) return;
+    await sb.from("podrum_prostorije").update({ redoslijed: b.redoslijed }).eq("id", a.id);
+    await sb.from("podrum_prostorije").update({ redoslijed: a.redoslijed }).eq("id", b.id);
+    await reload();
+  };
+
+  return (
+    <div className="max-w-3xl">
+      <h1 className="text-[32px] font-bold leading-tight mb-4">Postavke</h1>
+
+      <Box title="Pozovi ljude" help="Enolog, podrumar ili bilo tko iz vinarije: pošalji im ovaj kod. Svatko se prijavljuje svojim e-mailom.">
+        <div className="rounded-xl bg-panel p-4 text-center mb-3">
+          <div className="text-sm text-mute">Kod vinarije</div>
+          <div className="font-cond font-bold text-[40px] tracking-[0.2em]">{data.vinarija.kod}</div>
+        </div>
+        <Btn className="w-full mb-4" onClick={copy}>{copied ? "Kopirano, zalijepi u poruku" : "Kopiraj poruku s uputom"}</Btn>
+        <div className="font-semibold mb-1">Tko ima pristup</div>
+        <ul className="divide-y divide-line">{data.clanovi.map((c) => <li key={c.user_id} className="py-2">{c.ime}{c.user_id === userId ? " (ti)" : ""} <span className="text-mute text-sm">{c.uloga === "vlasnik" ? "· otvorio vinariju" : ""}</span></li>)}</ul>
+      </Box>
+
+      <Box title="Moje ime" help={`Prijavljen si kao ${email}. Ime se prikazuje uz svaki tvoj unos.`}>
+        <div className="grid grid-cols-[1fr_auto] gap-2"><Input value={ime} onChange={(e) => setIme(e.target.value)} aria-label="Moje ime" />
+          <Btn onClick={() => ime.trim() && run(sb.from("podrum_clanovi").update({ ime: ime.trim() }).eq("vinarija_id", data.vinarija.id).eq("user_id", userId), "Ime je spremljeno.")}>Spremi</Btn></div>
+      </Box>
+
+      <Box title="Prostorije i posude" help="Prostorije su dijelovi podruma. Redoslijed ovdje je redoslijed na planu.">
+        <ul className="divide-y divide-line mb-3">
+          {pros.map((r, i) => {
+            const n = data.posude.filter((p) => p.aktivna && p.prostorija_id === r.id);
+            return (
+              <li key={r.id} className="py-2 grid grid-cols-[1fr_auto] gap-2 items-center">
+                <Input defaultValue={r.naziv} aria-label="Naziv prostorije" onBlur={(e) => e.target.value.trim() && e.target.value !== r.naziv && run(sb.from("podrum_prostorije").update({ naziv: e.target.value.trim() }).eq("id", r.id), "Prostorija preimenovana.")} />
+                <div className="flex gap-1 items-center">
+                  <span className="text-sm text-mute w-16 text-right">{n.length} posuda</span>
+                  <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="Gore" className="w-10 h-10 rounded-lg bg-stone-100 disabled:opacity-30">↑</button>
+                  <button onClick={() => move(i, 1)} disabled={i === pros.length - 1} aria-label="Dolje" className="w-10 h-10 rounded-lg bg-stone-100 disabled:opacity-30">↓</button>
+                  {!n.length && <button onClick={() => run(sb.from("podrum_prostorije").update({ aktivna: false }).eq("id", r.id), "Prostorija maknuta.")} aria-label="Makni" className="w-10 h-10 rounded-lg bg-stone-100">×</button>}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="grid grid-cols-[1fr_auto] gap-2 mb-3"><Input value={novaP} onChange={(e) => setNovaP(e.target.value)} placeholder="Nova prostorija, npr. Stari podrum" aria-label="Nova prostorija" />
+          <Btn kind="ghost" onClick={() => { if (novaP.trim()) { run(sb.from("podrum_prostorije").insert({ vinarija_id: data.vinarija.id, naziv: novaP.trim(), redoslijed: Math.max(0, ...data.prostorije.map((r) => r.redoslijed)) + 1 }), "Prostorija dodana."); setNovaP(""); } }}>Dodaj</Btn></div>
+        <Btn className="w-full" onClick={() => open({ kind: "nova-posuda" })}>+ Dodaj tank ili bačvu</Btn>
+        <p className="text-sm text-mute mt-2">Postojeću posudu uređuješ tako da je otvoriš na planu podruma pa odabereš „Uredi posudu”.</p>
+      </Box>
+
+      <Box title="Table (vinogradi)" help="Za berbu: svaka tabla sa sortom, površinom i brojem loza.">
+        <ul className="divide-y divide-line mb-3 max-h-80 overflow-y-auto">
+          {data.parcele.filter((p) => p.aktivna).map((p) => (
+            <li key={p.id} className="py-2 flex gap-2 items-center"><b className="w-14">{p.oznaka}</b><span className="flex-1">{p.sorta || "–"}</span><span className="text-sm text-mute tabular">{p.povrsina_ha != null ? `${num(p.povrsina_ha)} ha` : ""}{p.broj_loza ? ` · ${num(p.broj_loza, 0)} loza` : ""}</span>
+              <button onClick={() => run(sb.from("podrum_parcele").update({ aktivna: false }).eq("id", p.id), `Tabla ${p.oznaka} maknuta.`)} className="underline text-mute text-sm">Makni</button></li>
+          ))}
+        </ul>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <Input value={tabla.oznaka} onChange={(e) => setTabla({ ...tabla, oznaka: e.target.value })} placeholder="Oznaka" aria-label="Oznaka table" />
+          <Input value={tabla.sorta} onChange={(e) => setTabla({ ...tabla, sorta: e.target.value })} placeholder="Sorta" aria-label="Sorta" />
+          <Input value={tabla.ha} inputMode="decimal" onChange={(e) => setTabla({ ...tabla, ha: e.target.value })} placeholder="ha" aria-label="Površina u ha" />
+          <Input value={tabla.loze} inputMode="numeric" onChange={(e) => setTabla({ ...tabla, loze: e.target.value })} placeholder="Broj loza" aria-label="Broj loza" />
+        </div>
+        <Btn kind="ghost" className="w-full mt-2" onClick={() => { if (tabla.oznaka.trim()) { run(sb.from("podrum_parcele").insert({ vinarija_id: data.vinarija.id, oznaka: tabla.oznaka.trim(), sorta: tabla.sorta.trim() || null, povrsina_ha: parseNum(tabla.ha), broj_loza: parseNum(tabla.loze) }), "Tabla dodana."); setTabla({ oznaka: "", sorta: "", ha: "", loze: "" }); } }}>Dodaj tablu</Btn>
+      </Box>
+
+      <Box title="Enološka sredstva" help="Popis koji se nudi kod „Dodaj sredstvo”.">
+        <div className="flex flex-wrap gap-2 mb-3">
+          {data.sredstva.filter((s) => s.aktivno).map((s) => (
+            <span key={s.id} className="inline-flex items-center gap-1 rounded-full bg-stone-100 pl-3 pr-1 h-10">{s.naziv}
+              <button aria-label={`Makni ${s.naziv}`} onClick={() => run(sb.from("podrum_sredstva").update({ aktivno: false }).eq("id", s.id), `${s.naziv} maknuto s popisa.`)} className="w-8 h-8 rounded-full hover:bg-stone-200">×</button></span>
+          ))}
+        </div>
+        <div className="grid grid-cols-[1fr_auto] gap-2"><Input value={novoS} onChange={(e) => setNovoS(e.target.value)} placeholder="Novo sredstvo" aria-label="Novo sredstvo" />
+          <Btn kind="ghost" onClick={() => { if (novoS.trim()) { run(sb.from("podrum_sredstva").insert({ vinarija_id: data.vinarija.id, naziv: novoS.trim() }), "Sredstvo dodano."); setNovoS(""); } }}>Dodaj</Btn></div>
+      </Box>
+
+      <Box title="Vinarija">
+        <Field label="Naziv vinarije" htmlFor="nv"><div className="grid grid-cols-[1fr_auto] gap-2"><Input id="nv" value={naziv} onChange={(e) => setNaziv(e.target.value)} />
+          <Btn kind="ghost" onClick={() => naziv.trim() && run(sb.from("podrum_vinarije").update({ naziv: naziv.trim() }).eq("id", data.vinarija.id), "Naziv spremljen.")}>Spremi</Btn></div></Field>
+        {vinarije.length > 1 && (
+          <Field label="Prebaci na drugu vinariju" htmlFor="sw">
+            <Select id="sw" value={data.vinarija.id} onChange={(e) => onSwitch(e.target.value)}>{vinarije.map((v) => <option key={v.id} value={v.id}>{v.naziv}</option>)}</Select>
+          </Field>
+        )}
+        <div className="grid sm:grid-cols-2 gap-2">
+          <Btn kind="ghost" onClick={onNew}>Pridruži se ili otvori drugu vinariju</Btn>
+          <Btn kind="danger" onClick={() => sb.auth.signOut()}>Odjava</Btn>
+        </div>
+      </Box>
+      <Notice>Treba ti pomoć ili nova mogućnost? Javi se MangAI-ju.</Notice>
+    </div>
+  );
+}
