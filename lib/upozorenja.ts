@@ -1,3 +1,4 @@
+import { ndviIzSpremnika, zaostaju, type NdviTocka } from "./ndvi";
 import type { Data } from "./types";
 import { dana, fd, num, vinoIme } from "./format";
 import { zadnjaAnaliza } from "./analize";
@@ -55,6 +56,14 @@ export function svaUpozorenja(data: Data): Upozorenje[] {
     const p = pos(t.posuda)!;
     out.push({ k: "t" + t.posuda, tezina: 3, ikona: "temp", tekst: `${p.oznaka}: ${num(t.t, 1)} °C (granica ${t.min ?? "–"}–${t.max ?? "–"} °C)`, akcija: { kind: "posuda", id: p.id } });
   });
+
+  if (typeof window !== "undefined") {
+    const sGeom = data.parcele.filter((p) => p.aktivna && p.geom);
+    const m = new Map<string, NdviTocka[]>();
+    sGeom.forEach((p) => { const t = ndviIzSpremnika(p); if (t) m.set(p.id, t); });
+    const slabe = zaostaju(sGeom, m);
+    if (slabe.length) out.push({ k: "ndvi", tezina: 1, ikona: "vinograd", tekst: slabe.length === 1 ? `Tabla ${slabe[0].parcela.oznaka} je na satelitskoj snimci manje zelena od ostalih (NDVI ${num(slabe[0].v, 2)}, ostali oko ${num(slabe[0].prosjek, 2)}).` : `${slabe.length} table su na satelitskoj snimci manje zelene od ostalih: ${slabe.map((x) => x.parcela.oznaka).join(", ")}.`, ...(slabe.length === 1 ? { akcija: { kind: "parcela", id: slabe[0].parcela.id } } : { view: "vinograd" }) } as any);
+  }
 
   const danas = new Date().toISOString().slice(0, 10);
   data.zadaci.filter((z) => (z.status === "otvoren" || z.status === "u_tijeku") && z.rok && z.rok < danas).forEach((z) => {

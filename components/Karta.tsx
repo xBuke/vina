@@ -16,15 +16,15 @@ export function bojaSorte(s: string | null | undefined) {
   return PALETA[h % PALETA.length];
 }
 
-export default function Karta({ parcele, odabrana, mod, onParcela, onArkod, crtez, setCrtez, visina = "h-[420px] md:h-[560px]" }: {
-  parcele: Parcela[]; odabrana?: string | null; mod: Mod;
+export default function Karta({ parcele, odabrana, mod, onParcela, onArkod, crtez, setCrtez, satelit = null, visina = "h-[420px] md:h-[560px]" }: {
+  parcele: Parcela[]; odabrana?: string | null; mod: Mod; satelit?: { url: string; bbox: number[] } | null;
   onParcela: (id: string) => void; onArkod: (p: ArkodParcela | null, err?: string) => void;
   crtez: [number, number][]; setCrtez: (c: [number, number][]) => void; visina?: string;
 }) {
   const div = useRef<HTMLDivElement>(null);
   const st = useRef<any>({});
-  const cb = useRef({ onParcela, onArkod, mod, crtez, setCrtez });
-  cb.current = { onParcela, onArkod, mod, crtez, setCrtez };
+  const cb = useRef({ onParcela, onArkod, mod, crtez, setCrtez, satelit });
+  cb.current = { onParcela, onArkod, mod, crtez, setCrtez, satelit };
 
   // Inicijalizacija karte
   useEffect(() => {
@@ -42,7 +42,8 @@ export default function Karta({ parcele, odabrana, mod, onParcela, onArkod, crte
       const sloj = L.layerGroup().addTo(map);
       const kandidat = L.layerGroup().addTo(map);
       const crt = L.layerGroup().addTo(map);
-      st.current = { L, map, sloj, kandidat, crt, arkod, prvi: true };
+      const satS = L.layerGroup().addTo(map);
+      st.current = { L, map, sloj, kandidat, crt, arkod, sat: satS, prvi: true };
 
       map.on("click", async (e: any) => {
         const c = cb.current;
@@ -73,7 +74,8 @@ export default function Karta({ parcele, odabrana, mod, onParcela, onArkod, crte
     sa.forEach((p) => {
       const boja = bojaSorte(p.sorta);
       const on = p.id === odabrana;
-      const lyr = L.geoJSON(p.geom, { style: { color: on ? "#ffffff" : boja, weight: on ? 4 : 2, fillColor: boja, fillOpacity: on ? 0.55 : 0.35 } });
+      const ndvi = !!cb.current.satelit;
+      const lyr = L.geoJSON(p.geom, { style: { color: on ? "#ffffff" : ndvi ? "#ffffff" : boja, weight: on ? 4 : ndvi ? 1.5 : 2, fillColor: boja, fillOpacity: ndvi ? 0 : on ? 0.55 : 0.35 } });
       lyr.bindTooltip(`<b>${p.oznaka}</b>${p.sorta ? "<br>" + p.sorta : ""}`, { sticky: true });
       lyr.on("click", (e: any) => { if (cb.current.mod === "pregled") { L.DomEvent.stopPropagation(e); cb.current.onParcela(p.id); } });
       lyr.addTo(sloj);
@@ -85,7 +87,16 @@ export default function Karta({ parcele, odabrana, mod, onParcela, onArkod, crte
     }
   };
 
-  useEffect(() => { draw(); }, [parcele, odabrana]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { draw(); }, [parcele, odabrana, satelit]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const { L, sat } = st.current;
+    if (!L) return;
+    sat.clearLayers();
+    if (!satelit || satelit.bbox.length !== 4) return;
+    const [x0, y0, x1, y1] = satelit.bbox;
+    L.imageOverlay(satelit.url, [[y0, x0], [y1, x1]], { opacity: 0.9, interactive: false }).addTo(sat);
+  }, [satelit]);
 
   useEffect(() => {
     const { L, map, arkod, kandidat } = st.current;

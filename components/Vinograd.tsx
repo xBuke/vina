@@ -10,10 +10,12 @@ import { Btn, Field, Input, Notice, NumInput, Select, Seg, Sheet, Summary, Texta
 import Icon from "./Icon";
 import type { ArkodParcela, Mod } from "./Karta";
 import { bojaSorte } from "./Karta";
+import { NdviParcela, NdviTab } from "./Ndvi";
+import { ndviSlika } from "@/lib/ndvi";
 
 const Karta = dynamic(() => import("./Karta"), { ssr: false, loading: () => <div className="w-full h-[420px] md:h-[560px] rounded-2xl bg-stone-100 grid place-items-center text-mute">Učitavam kartu…</div> });
 
-type Tab = "karta" | "table" | "zastita" | "dozrijevanje";
+type Tab = "karta" | "table" | "zdravlje" | "zastita" | "dozrijevanje";
 
 export default function Vinograd() {
   const { data, open } = useStore();
@@ -37,12 +39,13 @@ export default function Vinograd() {
         <Btn className="!min-h-11" onClick={() => open({ kind: "zastita" })}><Icon n="sprej" size={18} />Prskanje</Btn>
       </div>
       <div role="tablist" aria-label="Vinograd" className="flex gap-1 rounded-xl bg-stone-200/70 p-1 mb-4 overflow-x-auto">
-        {([["karta", "Karta"], ["table", "Table"], ["zastita", "Zaštita i gnojidba"], ["dozrijevanje", "Dozrijevanje"]] as [Tab, string][]).map(([k, l]) => (
+        {([["karta", "Karta"], ["table", "Table"], ["zdravlje", "Satelit (NDVI)"], ["zastita", "Zaštita i gnojidba"], ["dozrijevanje", "Dozrijevanje"]] as [Tab, string][]).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`px-4 h-10 rounded-lg text-[15px] font-semibold whitespace-nowrap ${tab === k ? "bg-white shadow-sm" : "text-mute"}`}>{l}</button>
         ))}
       </div>
       {tab === "karta" && <KartaTab parcele={parcele} />}
       {tab === "table" && <TableTab parcele={parcele} />}
+      {tab === "zdravlje" && <NdviTab parcele={parcele} naKartu={() => setTab("karta")} />}
       {tab === "zastita" && <ZastitaTab />}
       {tab === "dozrijevanje" && <DozrijevanjeTab parcele={parcele} />}
     </div>
@@ -57,7 +60,15 @@ function KartaTab({ parcele }: { parcele: Parcela[] }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [crtez, setCrtez] = useState<[number, number][]>([]);
   const [odabrana, setOdabrana] = useState<string | null>(null);
+  const [sat, setSat] = useState<{ url: string; bbox: number[] } | null>(null);
+  const [satUcit, setSatUcit] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const prebaciSat = async () => {
+    if (sat) { URL.revokeObjectURL(sat.url); setSat(null); return; }
+    setSatUcit(true);
+    try { setSat(await ndviSlika(parcele)); } catch (e: any) { setToast({ text: e.message, error: true }); }
+    setSatUcit(false);
+  };
   const bez = parcele.filter((p) => !p.geom);
   const karence = aktivneKarence(data);
 
@@ -88,7 +99,7 @@ function KartaTab({ parcele }: { parcele: Parcela[] }) {
   return (
     <div className="grid lg:grid-cols-[1fr_320px] gap-4">
       <div className="relative">
-        <Karta parcele={parcele} odabrana={odabrana} mod={mod} crtez={crtez} setCrtez={setCrtez}
+        <Karta parcele={parcele} odabrana={odabrana} mod={mod} crtez={crtez} setCrtez={setCrtez} satelit={sat}
           onParcela={(id) => { setOdabrana(id); open({ kind: "parcela", id }); }}
           onArkod={(p, err) => { setKand(p); setMsg(err || null); }} />
         {mod !== "pregled" && (
@@ -140,6 +151,16 @@ function KartaTab({ parcele }: { parcele: Parcela[] }) {
           </div>
           {bez.length > 0 && <p className="text-[13px] text-mute mt-2">{mn(bez.length, ["tabla još nije", "table još nisu", "tabli još nije"])} na karti.</p>}
         </div>
+        {parcele.some((p) => p.geom) && (
+          <div className="rounded-2xl border border-line bg-white p-4">
+            <div className="flex items-center gap-2 mb-1"><Icon n="satelit" size={18} className="text-emerald-800" /><b className="flex-1">Satelitski NDVI</b>
+              <button role="switch" aria-checked={!!sat} onClick={prebaciSat} disabled={satUcit} className={`w-12 h-7 rounded-full relative transition ${sat ? "bg-emerald-700" : "bg-stone-300"}`}><span className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all ${sat ? "left-6" : "left-1"}`} /></button>
+            </div>
+            <p className="text-[13px] text-mute">{satUcit ? "Dohvaćam snimku…" : sat ? "Najjasnija snimka zadnjih 45 dana. Crveno je slabije, zeleno bujnije." : "Oboji table prema tome koliko su zelene na zadnjoj snimci."}</p>
+            {sat && <div className="mt-2 h-2.5 rounded-full" style={{ background: "linear-gradient(90deg,#d7301f,#fc8d59,#fdcc8a,#ffffbf,#d9ef8b,#91cf60,#1a9850,#006837)" }} />}
+            {sat && <div className="flex justify-between text-[11.5px] text-mute mt-0.5"><span>0,1</span><span>0,4</span><span>0,8</span></div>}
+          </div>
+        )}
         {karence.length > 0 && (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
             <div className="font-bold text-amber-900 mb-1 flex items-center gap-2"><Icon n="sprej" size={18} />Karenca traje</div>
@@ -354,6 +375,7 @@ export function ParcelaSheet({ id }: { id: string }) {
             ))}
             {!p.sorta && !p.povrsina_ha && <p className="py-3 text-mute">Još nema podataka. Dodirni „Uredi”.</p>}
           </dl>
+          <NdviParcela p={p} />
           <div className="grid grid-cols-2 gap-2 mb-4">
             <button onClick={() => open({ kind: "zastita", parcela: p.id })} className="text-left rounded-2xl bg-wine text-white px-3.5 py-2.5 min-h-14"><div className="font-bold">Prskanje</div><div className="text-[13px] text-white/80">zaštita ili gnojidba</div></button>
             <button onClick={() => open({ kind: "analiza-grozdja", parcela: p.id })} className="text-left rounded-2xl border border-line px-3.5 py-2.5 min-h-14"><div className="font-bold">Uzorak grožđa</div><div className="text-[13px] text-mute">Babo, kiseline, pH</div></button>
