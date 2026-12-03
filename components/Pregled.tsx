@@ -43,7 +43,7 @@ export default function Pregled({ go }: { go: (v: string) => void }) {
   const ime0 = mojeIme(data, userId).split(" ")[0];
   const ime = /\d|@|\./.test(ime0) ? "" : ime0.charAt(0).toUpperCase() + ime0.slice(1);
   const sat = d.getHours();
-  const pozdrav = sat < 11 ? "Dobro jutro" : sat < 18 ? "Dobar dan" : "Dobra večer";
+  const pozdrav = sat < 11 ? tr("Dobro jutro") : sat < 18 ? tr("Dobar dan") : tr("Dobra večer");
 
   const posude = data.posude.filter((p) => p.aktivna);
   const tanks = posude.filter((p) => p.vrsta === "tank");
@@ -178,7 +178,7 @@ export default function Pregled({ go }: { go: (v: string) => void }) {
                 {prog.dani[0].kisa < 1 && prog.dani[1]?.kisa >= 2 && <p className="text-[13px] text-sky-900 bg-sky-50 rounded-lg px-3 py-2 mt-3">Sutra kiša ({num(prog.dani[1].kisa, 0)} mm). Ako planiraš prskanje, danas je bolji dan.</p>}
                 <p className="text-[11px] text-mute mt-2">{tr("Prognoza: Open-Meteo")}</p>
               </>
-            ) : <p className="text-mute">{progErr ? "Prognoza trenutno nije dostupna." : "Učitavam prognozu…"}</p>}
+            ) : <p className="text-mute">{progErr ? tr("Prognoza trenutno nije dostupna.") : tr("Učitavam prognozu…")}</p>}
           </Kartica>
 
           <Kartica naslov={tr("Zadnje upisano")} desno={<button onClick={() => go("dnevnik")} className="text-wine font-semibold text-[15px] min-h-9">{tr("Dnevnik ›")}</button>}>
@@ -186,7 +186,7 @@ export default function Pregled({ go }: { go: (v: string) => void }) {
               <ul className="divide-y divide-line">
                 {zadnje.map((o) => (
                   <li key={o.id} className={`py-2 ${o.ponistena_s ? "opacity-50" : ""}`}>
-                    <span className={`inline-block rounded-md px-1.5 py-0.5 text-[11.5px] font-semibold mb-0.5 ${OP_BOJA[o.vrsta] || "bg-stone-100 text-stone-800"}`}>{OP_TIP[o.vrsta] || o.vrsta}</span>
+                    <span className={`inline-block rounded-md px-1.5 py-0.5 text-[11.5px] font-semibold mb-0.5 ${OP_BOJA[o.vrsta] || "bg-stone-100 text-stone-800"}`}>{tr(OP_TIP[o.vrsta] || o.vrsta)}</span>
                     <div className={`text-[14.5px] leading-snug ${o.ponistena_s ? "line-through" : ""}`}>{o.opis}</div>
                     <div className="text-[12.5px] text-mute">{o.ime || "?"} · {kadaTekst(o.kada)}</div>
                   </li>

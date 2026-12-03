@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useState } from "react";
 import { mojeIme, useStore } from "@/lib/store";
 import { kadaTekst, num, parseNum } from "@/lib/format";
@@ -10,7 +11,7 @@ const VRSTE: Record<Mjerenje["vrsta"], [string, string]> = { temp: ["Temperatura
 
 /** Graf mjerenja kroz vrijeme, s granicama. */
 export function GrafMjerenja({ m, min, max, jedinica = "°C", visina = 140 }: { m: Mjerenje[]; min?: number | null; max?: number | null; jedinica?: string; visina?: number }) {
-  if (m.length < 2) return <p className="text-mute text-[14px]">{m.length ? `Jedno mjerenje: ${num(m[0].vrijednost, 1)} ${jedinica}` : "Još nema mjerenja."}</p>;
+  if (m.length < 2) return <p className="text-mute text-[14px]">{m.length ? `Jedno mjerenje: ${num(m[0].vrijednost, 1)} ${jedinica}` : tr("Još nema mjerenja.")}</p>;
   const t = [...m].sort((a, b) => a.kada.localeCompare(b.kada));
   const W = 320, H = visina, pl = 30, pr = 8, pt = 10, pb = 18;
   const xs = t.map((x) => new Date(x.kada).getTime()), ys = t.map((x) => x.vrijednost);
@@ -50,8 +51,8 @@ export function TempOdjeljak({ posudaId }: { posudaId: string }) {
     <div className="rounded-2xl border border-line p-4 mb-3">
       <div className="flex items-center gap-2 mb-2">
         <Icon n="temp" size={18} className={izvan ? "text-red-600" : "text-mute"} />
-        <b className="flex-1">Temperatura{b.length ? " i fermentacija" : ""}</b>
-        <button onClick={() => open({ kind: "mjerenje", posuda: posudaId })} className="text-wine font-semibold text-[15px] min-h-9">Upiši / granice</button>
+        <b className="flex-1">{tr("Temperatura")}{b.length ? " i fermentacija" : ""}</b>
+        <button onClick={() => open({ kind: "mjerenje", posuda: posudaId })} className="text-wine font-semibold text-[15px] min-h-9">{tr("Upiši / granice")}</button>
       </div>
       {z && (
         <p className={`mb-2 ${izvan ? "text-red-700 font-semibold" : ""}`}>
@@ -61,7 +62,7 @@ export function TempOdjeljak({ posudaId }: { posudaId: string }) {
       )}
       {t.length > 0 && <GrafMjerenja m={t.slice(0, 500)} min={p.temp_min} max={p.temp_max} />}
       {b.length > 1 && <div className="mt-2"><div className="text-[13px] text-mute">Šećer (Babo)</div><GrafMjerenja m={b.slice(0, 200)} jedinica="°" visina={100} /></div>}
-      {(p.temp_min != null || p.temp_max != null) && <p className="text-[13px] text-mute mt-1">Granice: {p.temp_min ?? "–"} do {p.temp_max ?? "–"} °C</p>}
+      {(p.temp_min != null || p.temp_max != null) && <p className="text-[13px] text-mute mt-1">{tr("Granice:")}{" "}{p.temp_min ?? "–"} do {p.temp_max ?? "–"} °C</p>}
     </div>
   );
 }
@@ -90,15 +91,15 @@ export function MjerenjeSheet({ posuda: posudaId }: { posuda: string }) {
       <Seg value={vrsta} onChange={setVrsta} options={[["temp", "Temperatura"], ["babo", "Babo"], ["gustoca", "Gustoća"]]} />
       <Field label={`${VRSTE[vrsta][0]} sada`} htmlFor="mv"><NumInput id="mv" value={v} onChange={setV} unit={VRSTE[vrsta][1]} autoFocus /></Field>
       {err && <Notice tone="error">{err}</Notice>}
-      <Btn className="w-full mb-5" onClick={upisi}>Upiši mjerenje</Btn>
+      <Btn className="w-full mb-5" onClick={upisi}>{tr("Upiši mjerenje")}</Btn>
       <div className="rounded-2xl bg-panel p-4 mb-4">
-        <div className="font-semibold mb-1">Granice temperature</div>
-        <p className="text-[13.5px] text-mute mb-2">Za fermentaciju, npr. 14 do 18 °C. Kad mjerenje izađe iz granica, upozorenje se pojavi na Pregledu.</p>
+        <div className="font-semibold mb-1">{tr("Granice temperature")}</div>
+        <p className="text-[13.5px] text-mute mb-2">{tr("Za fermentaciju, npr. 14 do 18 °C. Kad mjerenje izađe iz granica, upozorenje se pojavi na Pregledu.")}</p>
         <div className="grid grid-cols-2 gap-2 mb-2">
           <NumInput value={min} onChange={setMin} unit="°C min" />
           <NumInput value={max} onChange={setMax} unit="°C max" />
         </div>
-        <Btn kind="ghost" className="w-full !min-h-11" onClick={granice}>Spremi granice</Btn>
+        <Btn kind="ghost" className="w-full !min-h-11" onClick={granice}>{tr("Spremi granice")}</Btn>
       </div>
       <GrafMjerenja m={m.filter((x) => x.vrsta === vrsta)} min={vrsta === "temp" ? p.temp_min : null} max={vrsta === "temp" ? p.temp_max : null} jedinica={VRSTE[vrsta][1]} />
       <ul className="mt-3 divide-y divide-line text-[14.5px]">

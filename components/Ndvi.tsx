@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import { fd, num } from "@/lib/format";
@@ -22,7 +23,7 @@ function prosjek(parcele: Parcela[], podaci: Map<string, NdviTocka[]>) {
 
 export function NdviGraf({ serije, istaknuta, visina = 220 }: { serije: { id: string; boja: string; tocke: NdviTocka[]; debljina?: number; crtkano?: boolean }[]; istaknuta?: string | null; visina?: number }) {
   const sve = serije.flatMap((s) => s.tocke);
-  if (!sve.length) return <div className="text-mute text-[14px] py-6 text-center">Još nema jasnih snimki.</div>;
+  if (!sve.length) return <div className="text-mute text-[14px] py-6 text-center">{tr("Još nema jasnih snimki.")}</div>;
   const W = 640, H = visina, L = 34, R = 10, T = 10, B = 24;
   const xs = sve.map((t) => new Date(t.d).getTime());
   const x0 = Math.min(...xs), x1 = Math.max(...xs, x0 + 864e5);
@@ -34,7 +35,7 @@ export function NdviGraf({ serije, istaknuta, visina = 220 }: { serije: { id: st
   while (c.getTime() <= x1) { mjeseci.push({ x: sx(c.toISOString().slice(0, 10)), l: MJ[c.getMonth()] }); c.setMonth(c.getMonth() + 1); }
   const pas = [[0, 0.2], [0.2, 0.35], [0.35, 0.5], [0.5, 0.65], [0.65, y1]].filter(([a]) => a < y1);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Krivulja NDVI kroz godinu">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={tr("Krivulja NDVI kroz godinu")}>
       {pas.map(([a, b]) => <rect key={a} x={L} width={W - L - R} y={sy(b)} height={sy(a) - sy(b)} fill={ndviBoja(a + 0.01)} opacity="0.12" />)}
       {[0, 0.2, 0.4, 0.6, 0.8].filter((v) => v <= y1).map((v) => (
         <g key={v}><line x1={L} x2={W - R} y1={sy(v)} y2={sy(v)} stroke="#e7e2dc" /><text x={L - 6} y={sy(v) + 4} textAnchor="end" fontSize="11" fill="#8a8178">{num(v, 1)}</text></g>
@@ -84,9 +85,9 @@ export function NdviTab({ parcele, naKartu }: { parcele: Parcela[]; naKartu: () 
     return (
       <div className="rounded-2xl border border-dashed border-line bg-white p-8 text-center max-w-xl mx-auto">
         <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-800 grid place-items-center mx-auto mb-3"><Icon n="satelit" size={24} /></div>
-        <h2 className="text-[19px] font-bold mb-1">Zdravlje vinograda sa satelita</h2>
-        <p className="text-mute mb-4">Europski satelit Sentinel-2 snima svaku tablu otprilike svakih 5 dana. Da bismo izračunali koliko je vinograd zelen i bujan, table moraju biti na karti.</p>
-        <Btn onClick={naKartu}><Icon n="karta" size={18} />Stavi table na kartu</Btn>
+        <h2 className="text-[19px] font-bold mb-1">{tr("Zdravlje vinograda sa satelita")}</h2>
+        <p className="text-mute mb-4">{tr("Europski satelit Sentinel-2 snima svaku tablu otprilike svakih 5 dana. Da bismo izračunali koliko je vinograd zelen i bujan, table moraju biti na karti.")}</p>
+        <Btn onClick={naKartu}><Icon n="karta" size={18} />{tr("Stavi table na kartu")}</Btn>
       </div>
     );
   }
@@ -102,14 +103,14 @@ export function NdviTab({ parcele, naKartu }: { parcele: Parcela[]; naKartu: () 
         <div className="rounded-2xl border border-line bg-white p-4">
           <div className="flex flex-wrap items-start gap-2 mb-2">
             <div className="flex-1 min-w-[200px]">
-              <h2 className="font-bold text-[17px]">Bujnost kroz zadnjih 12 mjeseci</h2>
-              <p className="text-[13.5px] text-mute">NDVI, prosjek tabli i {odabrana ? sGeom.find((p) => p.id === odabrana)?.oznaka : "sve table"}. Oblačni dani su preskočeni.</p>
+              <h2 className="font-bold text-[17px]">{tr("Bujnost kroz zadnjih 12 mjeseci")}</h2>
+              <p className="text-[13.5px] text-mute">{tr("NDVI, prosjek tabli i")}{" "}{odabrana ? sGeom.find((p) => p.id === odabrana)?.oznaka : "sve table"}{tr(". Oblačni dani su preskočeni.")}</p>
             </div>
-            <Btn kind="ghost" className="!min-h-10" onClick={() => ucitaj(true)} disabled={ucitava}>{ucitava ? "Učitavam…" : "Osvježi"}</Btn>
+            <Btn kind="ghost" className="!min-h-10" onClick={() => ucitaj(true)} disabled={ucitava}>{ucitava ? tr("Učitavam…") : tr("Osvježi")}</Btn>
           </div>
           {greska && <Notice tone="error">{greska}</Notice>}
           {ucitava && !podaci.size ? (
-            <div className="h-[220px] grid place-items-center text-mute">Dohvaćam satelitske snimke za {sGeom.length} tabli…</div>
+            <div className="h-[220px] grid place-items-center text-mute">{tr("Dohvaćam satelitske snimke za")}{" "}{sGeom.length}{" "}{tr("tabli…")}</div>
           ) : (
             <NdviGraf istaknuta={odabrana} serije={[
               ...sGeom.map((p) => ({ id: p.id, boja: bojaSorte(p.sorta), tocke: podaci.get(p.id) || [], debljina: 1.6 })),
@@ -117,13 +118,13 @@ export function NdviTab({ parcele, naKartu }: { parcele: Parcela[]; naKartu: () 
             ]} />
           )}
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-mute mt-1">
-            <span className="flex items-center gap-1.5"><span className="w-5 border-t-2 border-dashed border-stone-800" />prosjek vinograda</span>
-            {zadnjiDatum && <span>Zadnja jasna snimka: {fd(zadnjiDatum)}</span>}
+            <span className="flex items-center gap-1.5"><span className="w-5 border-t-2 border-dashed border-stone-800" />{tr("prosjek vinograda")}</span>
+            {zadnjiDatum && <span>{tr("Zadnja jasna snimka:")}{" "}{fd(zadnjiDatum)}</span>}
           </div>
         </div>
 
         <div className="rounded-2xl border border-line bg-white overflow-hidden">
-          <div className="px-4 pt-3 pb-2 font-bold text-[17px]">Table, od najslabije</div>
+          <div className="px-4 pt-3 pb-2 font-bold text-[17px]">{tr("Table, od najslabije")}</div>
           <ul>
             {redovi.map(({ p, t, z, tr }) => (
               <li key={p.id}>
@@ -144,8 +145,8 @@ export function NdviTab({ parcele, naKartu }: { parcele: Parcela[]; naKartu: () 
       <aside className="space-y-3">
         {slabe.length > 0 && (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-            <div className="font-bold text-amber-900 mb-1 flex items-center gap-2"><Icon n="upozorenje" size={18} />Zaostaju za ostalima</div>
-            <p className="text-[13.5px] text-amber-950 mb-2">Ove table su na zadnjoj snimci osjetno manje zelene od ostatka vinograda. Vrijedi ih obići: suša, bolest, oštećenje, ili samo ranija rezidba.</p>
+            <div className="font-bold text-amber-900 mb-1 flex items-center gap-2"><Icon n="upozorenje" size={18} />{tr("Zaostaju za ostalima")}</div>
+            <p className="text-[13.5px] text-amber-950 mb-2">{tr("Ove table su na zadnjoj snimci osjetno manje zelene od ostatka vinograda. Vrijedi ih obići: suša, bolest, oštećenje, ili samo ranija rezidba.")}</p>
             <ul className="space-y-1">
               {slabe.map((s) => (
                 <li key={s.parcela.id}><button className="underline text-[14.5px] text-amber-950" onClick={() => open({ kind: "parcela", id: s.parcela.id })}>{s.parcela.oznaka}</button> <span className="text-[14px] text-amber-900">{num(s.v, 2)} (ostali oko {num(s.prosjek, 2)})</span></li>
@@ -154,19 +155,19 @@ export function NdviTab({ parcele, naKartu }: { parcele: Parcela[]; naKartu: () 
           </div>
         )}
         <div className="rounded-2xl border border-line bg-white p-4 text-[14px]">
-          <div className="font-bold text-[15px] mb-2">Kako čitati NDVI</div>
-          <p className="text-mute mb-2">Broj od 0 do 1 koji pokazuje koliko živog, zelenog lišća satelit vidi na tabli.</p>
+          <div className="font-bold text-[15px] mb-2">{tr("Kako čitati NDVI")}</div>
+          <p className="text-mute mb-2">{tr("Broj od 0 do 1 koji pokazuje koliko živog, zelenog lišća satelit vidi na tabli.")}</p>
           <ul className="space-y-1.5">
             {([[0.1, "ispod 0,2", "golo tlo, zimsko mirovanje"], [0.3, "0,2 do 0,35", "slabo zeleno, početak listanja"], [0.42, "0,35 do 0,5", "umjereno"], [0.55, "0,5 do 0,65", "dobro razvijen list"], [0.75, "iznad 0,65", "bujno"]] as [number, string, string][]).map(([v, r, o]) => (
               <li key={r} className="flex items-center gap-2"><span className="w-4 h-4 rounded" style={{ background: ndviBoja(v) }} /><b className="w-24 tabular">{r}</b><span className="text-mute">{o}</span></li>
             ))}
           </ul>
-          <p className="text-mute mt-3 text-[13px]">Zimi je NDVI nizak jer loza nema lista, a trava između redova podiže vrijednost. Najkorisnije je uspoređivati table međusobno od svibnja do rujna.</p>
-          <p className="text-mute mt-2 text-[12px]">Podaci: Copernicus Sentinel-2, ESA. Snimka 10 × 10 m po pikselu.</p>
+          <p className="text-mute mt-3 text-[13px]">{tr("Zimi je NDVI nizak jer loza nema lista, a trava između redova podiže vrijednost. Najkorisnije je uspoređivati table međusobno od svibnja do rujna.")}</p>
+          <p className="text-mute mt-2 text-[12px]">{tr("Podaci: Copernicus Sentinel-2, ESA. Snimka 10 × 10 m po pikselu.")}</p>
         </div>
         {sGeom.length < parcele.length && (
           <button onClick={naKartu} className="w-full text-left rounded-2xl border border-line bg-white p-4 hover:bg-stone-50 text-[14px]">
-            <b>{parcele.length - sGeom.length} tabli nije na karti</b><br /><span className="text-mute">Za njih nema satelitskih podataka. Dodaj ih na kartu.</span>
+            <b>{parcele.length - sGeom.length}{" "}{tr("tabli nije na karti")}</b><br /><span className="text-mute">{tr("Za njih nema satelitskih podataka. Dodaj ih na kartu.")}</span>
           </button>
         )}
       </aside>
@@ -184,12 +185,12 @@ export function NdviParcela({ p }: { p: Parcela }) {
     <div className="rounded-2xl border border-line p-3.5 mb-4">
       <div className="flex items-center gap-2 mb-1">
         <Icon n="satelit" size={18} className="text-emerald-800" />
-        <b className="flex-1">Zdravlje sa satelita</b>
-        {z && <span className="rounded-lg px-2 py-0.5 font-cond font-bold" style={{ background: ndviBoja(z.v), color: z.v >= 0.6 ? "#fff" : "#1c1917" }}>NDVI {num(z.v, 2)}</span>}
+        <b className="flex-1">{tr("Zdravlje sa satelita")}</b>
+        {z && <span className="rounded-lg px-2 py-0.5 font-cond font-bold" style={{ background: ndviBoja(z.v), color: z.v >= 0.6 ? "#fff" : "#1c1917" }}>{tr("NDVI")}{" "}{num(z.v, 2)}</span>}
       </div>
-      {greska ? <p className="text-[13.5px] text-red-700">{greska}</p> : ucitava && !t.length ? <p className="text-[13.5px] text-mute">Dohvaćam snimke…</p> : (
+      {greska ? <p className="text-[13.5px] text-red-700">{greska}</p> : ucitava && !t.length ? <p className="text-[13.5px] text-mute">{tr("Dohvaćam snimke…")}</p> : (
         <>
-          <p className="text-[13.5px] text-mute mb-1">{z ? `${ndviOpis(z.v)}, snimka ${fd(z.d)}` : "Još nema jasne snimke."}</p>
+          <p className="text-[13.5px] text-mute mb-1">{z ? `${ndviOpis(z.v)}, snimka ${fd(z.d)}` : tr("Još nema jasne snimke.")}</p>
           {t.length > 1 && <NdviGraf serije={[{ id: p.id, boja: bojaSorte(p.sorta), tocke: t, debljina: 2.2 }]} istaknuta={p.id} visina={150} />}
         </>
       )}

@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useState } from "react";
 import { sb } from "@/lib/supabase";
 import { bocaOdlezavanje, bocaZalihaFmt, useStore } from "@/lib/store";
@@ -32,16 +33,16 @@ export default function ProdajaView() {
     <div>
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <div className="flex-1" />
-        <Btn kind="ghost" onClick={() => setKupci(true)}>Kupci</Btn>
+        <Btn kind="ghost" onClick={() => setKupci(true)}>{tr("Kupci")}</Btn>
       </div>
       <div className="grid grid-cols-2 gap-3 mb-6">
-        <div className="rounded-2xl bg-panel px-4 py-3"><div className="font-cond font-bold text-[30px] leading-none tabular">{eur(sum(sales.filter((s) => s.datum.startsWith(month))))}</div><div className="text-mute text-sm mt-1">ovaj mjesec</div></div>
-        <div className="rounded-2xl bg-panel px-4 py-3"><div className="font-cond font-bold text-[30px] leading-none tabular">{eur(sum(sales.filter((s) => s.datum.startsWith(year))))}</div><div className="text-mute text-sm mt-1">ova godina</div></div>
+        <div className="rounded-2xl bg-panel px-4 py-3"><div className="font-cond font-bold text-[30px] leading-none tabular">{eur(sum(sales.filter((s) => s.datum.startsWith(month))))}</div><div className="text-mute text-sm mt-1">{tr("ovaj mjesec")}</div></div>
+        <div className="rounded-2xl bg-panel px-4 py-3"><div className="font-cond font-bold text-[30px] leading-none tabular">{eur(sum(sales.filter((s) => s.datum.startsWith(year))))}</div><div className="text-mute text-sm mt-1">{tr("ova godina")}</div></div>
       </div>
 
-      <h2 className="text-xl font-bold mb-1">Boce na zalihi</h2>
-      {stock.length > 0 && <p className="text-mute text-[15px] mb-2">Ukupno {num(stock.reduce((x, r) => x + r.ukupno, 0), 0)} boca. Dio boca možeš prebaciti u arhivu.</p>}
-      {bocaOdlezavanje(data) > 0 && <p className="text-[15px] mb-2 rounded-xl bg-panel px-3 py-2">Još <b>{num(bocaOdlezavanje(data), 0)} boca</b> odležava i nije u prodaji. Vidi ih u <a href="#skladiste" className="underline font-semibold">Skladištu</a>.</p>}
+      <h2 className="text-xl font-bold mb-1">{tr("Boce na zalihi")}</h2>
+      {stock.length > 0 && <p className="text-mute text-[15px] mb-2">{tr("Ukupno")}{" "}{num(stock.reduce((x, r) => x + r.ukupno, 0), 0)}{" "}{tr("boca. Dio boca možeš prebaciti u arhivu.")}</p>}
+      {bocaOdlezavanje(data) > 0 && <p className="text-[15px] mb-2 rounded-xl bg-panel px-3 py-2">{tr("Još")}{" "}<b>{num(bocaOdlezavanje(data), 0)}{" "}{tr("boca")}</b>{" "}{tr("odležava i nije u prodaji. Vidi ih u")}{" "}<a href="#skladiste" className="underline font-semibold">{tr("Skladištu")}</a>.</p>}
       {stock.length ? (
         <div className="grid md:grid-cols-2 gap-2 mb-6">
           {stock.map(({ v, f }) => (
@@ -50,8 +51,8 @@ export default function ProdajaView() {
               {f.map(([fm, n]) => (
                 <div key={fm} className="flex items-center gap-2 py-1.5 border-t border-line">
                   <div className="flex-1 min-w-0"><span className="font-cond font-bold text-[20px] tabular">{num(n, 0)}</span> <span className="text-mute text-[15px]">× {fmtIme(fm)}</span></div>
-                  <Btn kind="ghost" className="shrink-0 !min-h-10 !px-3 !text-[15px]" onClick={() => open({ kind: "arhiva-nova", vino: v.id, format: fm })}>U arhivu</Btn>
-                  <Btn className="shrink-0 !min-h-10 !px-3 !text-[15px]" onClick={() => open({ kind: "prodaja-boca", vino: v.id, format: fm })}>Prodaj</Btn>
+                  <Btn kind="ghost" className="shrink-0 !min-h-10 !px-3 !text-[15px]" onClick={() => open({ kind: "arhiva-nova", vino: v.id, format: fm })}>{tr("U arhivu")}</Btn>
+                  <Btn className="shrink-0 !min-h-10 !px-3 !text-[15px]" onClick={() => open({ kind: "prodaja-boca", vino: v.id, format: fm })}>{tr("Prodaj")}</Btn>
                 </div>
               ))}
             </div>
@@ -60,13 +61,13 @@ export default function ProdajaView() {
       ) : <Notice>Još nema boca na zalihi. Boce se dodaju kad u Podrumu otvoriš tank i odabereš „Napuni boce”, a boce koje već imaš upišeš u Skladištu („Unesi postojeće boce”).</Notice>}
 
       <div className="flex flex-wrap items-center gap-3 mb-2">
-        <h2 className="text-xl font-bold flex-1">Izlazi</h2>
-        {kupciNazivi.length > 1 && <Select value={filt} onChange={(e) => setFilt(e.target.value)} className="!w-auto" aria-label="Kupac"><option value="">Svi kupci</option>{kupciNazivi.map((k) => <option key={k}>{k}</option>)}</Select>}
+        <h2 className="text-xl font-bold flex-1">{tr("Izlazi")}</h2>
+        {kupciNazivi.length > 1 && <Select value={filt} onChange={(e) => setFilt(e.target.value)} className="!w-auto" aria-label={tr("Kupac")}><option value="">{tr("Svi kupci")}</option>{kupciNazivi.map((k) => <option key={k}>{k}</option>)}</Select>}
       </div>
       {sales.length ? (
         <div className="overflow-x-auto">
           <table className="w-full text-[15px]">
-            <thead><tr className="text-left text-sm text-mute"><th className="py-2 pr-2">Datum</th><th className="pr-2">Kupac i vino</th><th className="text-right pr-2">Količina</th><th className="text-right">Iznos</th></tr></thead>
+            <thead><tr className="text-left text-sm text-mute"><th className="py-2 pr-2">{tr("Datum")}</th><th className="pr-2">{tr("Kupac i vino")}</th><th className="text-right pr-2">{tr("Količina")}</th><th className="text-right">{tr("Iznos")}</th></tr></thead>
             <tbody>
               {sales.map((s) => {
                 const o = data.operacije.find((x) => x.id === s.operacija_id);
@@ -80,10 +81,10 @@ export default function ProdajaView() {
                 );
               })}
             </tbody>
-            <tfoot><tr className="border-t-2 border-ink"><td colSpan={3} className="py-2 font-bold">Ukupno{filt ? `: ${filt}` : ""}</td><td className="py-2 text-right font-bold tabular whitespace-nowrap">{eur(sum(sales))}</td></tr></tfoot>
+            <tfoot><tr className="border-t-2 border-ink"><td colSpan={3} className="py-2 font-bold">{tr("Ukupno")}{filt ? `: ${filt}` : ""}</td><td className="py-2 text-right font-bold tabular whitespace-nowrap">{eur(sum(sales))}</td></tr></tfoot>
           </table>
         </div>
-      ) : <p className="text-mute">Još nema prodaja. Rinfuza se prodaje iz kartice tanka, boce ovdje.</p>}
+      ) : <p className="text-mute">{tr("Još nema prodaja. Rinfuza se prodaje iz kartice tanka, boce ovdje.")}</p>}
       {kupci && <Kupci onClose={() => setKupci(false)} />}
     </div>
   );
@@ -121,18 +122,18 @@ export function ProdajBoce({ vinoId, format, onClose }: { vinoId: string; format
     if (id) onClose();
   };
   return (
-    <Sheet open onClose={onClose} title={<span className="inline-flex items-center gap-2"><Dot c={v.boja} /> Prodaj {vinoIme(v)}</span>}>
+    <Sheet open onClose={onClose} title={<span className="inline-flex items-center gap-2"><Dot c={v.boja} />{" "}{tr("Prodaj")}{" "}{vinoIme(v)}</span>}>
       {dostupno.size > 1 || !dostupno.has(0.75) ? <FormatPicker value={fmt} onChange={setFmt} dostupno={dostupno} /> : null}
-      <p className="text-mute mb-4">Na zalihi: {num(stock, 0)} boca od {fmtL(fmt)}.</p>
+      <p className="text-mute mb-4">{tr("Na zalihi:")}{" "}{num(stock, 0)} boca od {fmtL(fmt)}.</p>
       <KupacPicker value={k} onChange={setK} />
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Broj boca" htmlFor="n"><NumInput id="n" value={n} onChange={setN} unit="boca" /></Field>
-        <Field label="Cijena po boci" htmlFor="c"><NumInput id="c" value={c} onChange={setC} unit={valuta()} /></Field>
+        <Field label={tr("Broj boca")} htmlFor="n"><NumInput id="n" value={n} onChange={setN} unit="boca" /></Field>
+        <Field label={tr("Cijena po boci")} htmlFor="c"><NumInput id="c" value={c} onChange={setC} unit={valuta()} /></Field>
       </div>
-      <Field label="Datum" htmlFor="d"><Input id="d" type="date" value={dat} max={today()} onChange={(e) => setDat(e.target.value)} /></Field>
-      {kom > 0 && cij != null && <Summary><b>{num(kom, 0)} boca</b> za <b>{eur(kom * cij)}</b>. Na zalihi ostaje {num(stock - kom, 0)} boca.</Summary>}
+      <Field label={tr("Datum")} htmlFor="d"><Input id="d" type="date" value={dat} max={today()} onChange={(e) => setDat(e.target.value)} /></Field>
+      {kom > 0 && cij != null && <Summary><b>{num(kom, 0)}{" "}{tr("boca")}</b> za <b>{eur(kom * cij)}</b>{tr(". Na zalihi ostaje")}{" "}{num(stock - kom, 0)}{" "}{tr("boca.")}</Summary>}
       {err && <Notice tone="error">{err}</Notice>}
-      <Btn className="w-full" disabled={busy} onClick={save}>{busy ? "Spremam…" : "Spremi prodaju"}</Btn>
+      <Btn className="w-full" disabled={busy} onClick={save}>{busy ? tr("Spremam…") : tr("Spremi prodaju")}</Btn>
     </Sheet>
   );
 }
@@ -144,19 +145,19 @@ function Kupci({ onClose }: { onClose: () => void }) {
   const add = async () => {
     if (!naziv.trim()) return;
     const { error } = await sb.from("podrum_kupci").insert({ vinarija_id: data.vinarija.id, naziv: naziv.trim(), telefon: tel.trim() || null });
-    if (error) return setToast({ text: "Ne mogu spremiti kupca.", error: true });
+    if (error) return setToast({ text: tr("Ne mogu spremiti kupca."), error: true });
     setNaziv(""); setTel(""); await reload();
   };
   const hide = async (id: string) => { await sb.from("podrum_kupci").update({ aktivan: false }).eq("id", id); await reload(); };
   const k = data.kupci.filter((x) => x.aktivan);
   return (
-    <Sheet open onClose={onClose} title="Stalni kupci">
-      <p className="text-mute mb-4">Kupci s ovog popisa nude se kod svake prodaje, pa ih ne treba tipkati.</p>
-      <div className="grid grid-cols-[1fr_auto] gap-2 mb-2"><Input value={naziv} onChange={(e) => setNaziv(e.target.value)} placeholder="Ime kupca" aria-label="Ime kupca" /><Btn onClick={add}>Dodaj</Btn></div>
-      <Input value={tel} onChange={(e) => setTel(e.target.value)} placeholder="Telefon (nije obavezno)" aria-label="Telefon" className="mb-4" />
+    <Sheet open onClose={onClose} title={tr("Stalni kupci")}>
+      <p className="text-mute mb-4">{tr("Kupci s ovog popisa nude se kod svake prodaje, pa ih ne treba tipkati.")}</p>
+      <div className="grid grid-cols-[1fr_auto] gap-2 mb-2"><Input value={naziv} onChange={(e) => setNaziv(e.target.value)} placeholder={tr("Ime kupca")} aria-label={tr("Ime kupca")} /><Btn onClick={add}>{tr("Dodaj")}</Btn></div>
+      <Input value={tel} onChange={(e) => setTel(e.target.value)} placeholder={tr("Telefon (nije obavezno)")} aria-label={tr("Telefon")} className="mb-4" />
       <ul className="divide-y divide-line">
-        {k.map((x) => <li key={x.id} className="py-2.5 flex items-center gap-2"><div className="flex-1"><div className="font-semibold">{x.naziv}</div>{x.telefon && <div className="text-sm text-mute">{x.telefon}</div>}</div><button onClick={() => hide(x.id)} className="underline text-mute text-sm">Makni</button></li>)}
-        {!k.length && <li className="py-2 text-mute">Još nema kupaca.</li>}
+        {k.map((x) => <li key={x.id} className="py-2.5 flex items-center gap-2"><div className="flex-1"><div className="font-semibold">{x.naziv}</div>{x.telefon && <div className="text-sm text-mute">{x.telefon}</div>}</div><button onClick={() => hide(x.id)} className="underline text-mute text-sm">{tr("Makni")}</button></li>)}
+        {!k.length && <li className="py-2 text-mute">{tr("Još nema kupaca.")}</li>}
       </ul>
     </Sheet>
   );

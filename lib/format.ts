@@ -1,4 +1,5 @@
 import type { Vino, Posuda } from "./types";
+import { oblikT } from "./i18n";
 
 export const num = (n: number | null | undefined, d = 2) =>
   n == null || Number.isNaN(n) ? "?" : Number(n).toLocaleString("hr-HR", { maximumFractionDigits: d });
@@ -36,6 +37,8 @@ export const MATERIJALI = ["inox", "beton", "beton epoxy", "jaje", "jaje smola",
 export const BOJE = ["#8e1b3a", "#6e2b60", "#b04ec0", "#2d5dab", "#8ccbe8", "#4f8a83", "#2f8c40", "#69b874", "#a6a565", "#d6ae3c", "#ead27e", "#f2d230", "#efe4bd", "#e2853f", "#c45d26", "#f4a98d", "#e895a8", "#86562a", "#9a9a9a"];
 
 export const mn = (n: number, f: [string, string, string]) => {
+  const t = oblikT(n, f); // na drugim jezicima oblik bira lib/i18n
+  if (t != null) return `${num(n, 0)} ${t}`;
   const d = n % 10, h = n % 100;
   return `${num(n, 0)} ${d === 1 && h !== 11 ? f[0] : d >= 2 && d <= 4 && (h < 12 || h > 14) ? f[1] : f[2]}`;
 };

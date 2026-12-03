@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { ls, lsSet } from "@/lib/format";
 
@@ -51,7 +52,7 @@ export function Seg<T extends string>({ value, onChange, options }: { value: T; 
     <div className="grid gap-2 mb-4" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0,1fr))` }} role="radiogroup">
       {options.map(([v, l]) => (
         <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)}
-          className={`min-h-12 rounded-xl border px-2 font-semibold ${value === v ? "border-wine bg-wine/10 text-wine" : "border-stone-300 bg-white"}`}>{l}</button>
+          className={`min-h-12 rounded-xl border px-2 font-semibold ${value === v ? "border-wine bg-wine/10 text-wine" : "border-stone-300 bg-white"}`}>{tr(l)}</button>
       ))}
     </div>
   );
@@ -82,7 +83,7 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
         className={`relative w-full ${wide ? "md:w-[560px]" : "md:w-[480px]"} max-h-[92dvh] md:max-h-none md:h-full overflow-y-auto bg-white rounded-t-3xl md:rounded-none shadow-2xl pb-[max(24px,env(safe-area-inset-bottom))]`}>
         <div className="sticky top-0 z-10 bg-white/95 backdrop-blur flex items-center gap-3 px-5 pt-4 pb-3 border-b border-line">
           <div className="flex-1 min-w-0 text-xl font-bold leading-tight">{title}</div>
-          <button onClick={onClose} aria-label="Zatvori" className="w-11 h-11 rounded-full bg-stone-100 text-2xl leading-none hover:bg-stone-200">×</button>
+          <button onClick={onClose} aria-label={tr("Zatvori")} className="w-11 h-11 rounded-full bg-stone-100 text-2xl leading-none hover:bg-stone-200">×</button>
         </div>
         <div className="px-5 pt-4">{children}</div>
       </div>

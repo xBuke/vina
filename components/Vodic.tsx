@@ -35,25 +35,25 @@ type Korak = {
 const vidljiv = (sel: string) => [...document.querySelectorAll(sel)].find((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }) || null;
 
 const koraci = (): Korak[] => [
-  { naslov: "Dobrodošao u Podrum", tekst: <>{tr("Ovo je tvoja kopija primjera vinarije sa stvarnim tankovima, bačvama i vinima. Probaj slobodno sve, ništa ne možeš pokvariti, a promjene vidiš samo ti. Za dvije minute proći ćemo sve glavne dijelove.")}</> },
-  { view: "pregled", naslov: "Pregled", tekst: <>{tr("Prvi ekran. Odmah vidiš koliko je vina u podrumu, boca na zalihi, berbu, prodaju i zadatke. Dodirni bilo koju brojku za detalje.")}</>, cilj: () => vidljiv("[data-vodic=kpi]") },
-  { view: "pregled", naslov: "Treba pažnju", tekst: <>{tr("Sve što traži reakciju na jednom mjestu: temperatura izvan granica, stare analize, rok karence, ambalaža pri kraju, boce spremne za prodaju. Dodirni stavku i otvara se točno ono što treba.")}</>, cilj: () => document.getElementById("paznja")?.closest("section") || null },
-  { naslov: "Novi unos", tekst: <>{tr("Prečac za sve radnje: pretakanje, punjenje boca, analiza, sredstvo, dovoz grožđa, prskanje, prodaja, zadatak. Na mobitelu je uvijek dolje desno.")}</>, cilj: () => vidljiv("[data-vodic=unos]") },
-  { view: "podrum", naslov: "Podrum", tekst: <>{tr("Prostorije s tankovima i bačvama, nacrtane prema veličini i obojane bojom vina. Gore je tražilica: upiši oznaku tanka ili ime vina.")}</>, cilj: () => document.getElementById("sadrzaj") },
+  { naslov: tr("Dobrodošao u Podrum"), tekst: <>{tr("Ovo je tvoja kopija primjera vinarije sa stvarnim tankovima, bačvama i vinima. Probaj slobodno sve, ništa ne možeš pokvariti, a promjene vidiš samo ti. Za dvije minute proći ćemo sve glavne dijelove.")}</> },
+  { view: "pregled", naslov: tr("Pregled"), tekst: <>{tr("Prvi ekran. Odmah vidiš koliko je vina u podrumu, boca na zalihi, berbu, prodaju i zadatke. Dodirni bilo koju brojku za detalje.")}</>, cilj: () => vidljiv("[data-vodic=kpi]") },
+  { view: "pregled", naslov: tr("Treba pažnju"), tekst: <>{tr("Sve što traži reakciju na jednom mjestu: temperatura izvan granica, stare analize, rok karence, ambalaža pri kraju, boce spremne za prodaju. Dodirni stavku i otvara se točno ono što treba.")}</>, cilj: () => document.getElementById("paznja")?.closest("section") || null },
+  { naslov: tr("Novi unos"), tekst: <>{tr("Prečac za sve radnje: pretakanje, punjenje boca, analiza, sredstvo, dovoz grožđa, prskanje, prodaja, zadatak. Na mobitelu je uvijek dolje desno.")}</>, cilj: () => vidljiv("[data-vodic=unos]") },
+  { view: "podrum", naslov: tr("Podrum"), tekst: <>{tr("Prostorije s tankovima i bačvama, nacrtane prema veličini i obojane bojom vina. Gore je tražilica: upiši oznaku tanka ili ime vina.")}</>, cilj: () => document.getElementById("sadrzaj") },
   {
-    view: "podrum", naslov: "Kartica posude", tekst: <>{tr("Dodirom na tank otvara se ovakva kartica: koliko je vina, zadnja analiza, temperatura i gumbi za sve radnje. Prije svakog spremanja vidiš rečenicu što će se dogoditi, a sve se može poništiti.")}</>,
+    view: "podrum", naslov: tr("Kartica posude"), tekst: <>{tr("Dodirom na tank otvara se ovakva kartica: koliko je vina, zadnja analiza, temperatura i gumbi za sve radnje. Prije svakog spremanja vidiš rečenicu što će se dogoditi, a sve se može poništiti.")}</>,
     priprema: ({ open, data }) => { const p = [...data.posude].filter((x) => x.aktivna && (x.litara || 0) > 0).sort((a, b) => (b.litara || 0) - (a.litara || 0))[0]; if (p) open({ kind: "posuda", id: p.id }); },
     cilj: () => document.querySelector("[role=dialog]"),
   },
-  { view: "vina", naslov: "Vina", tekst: <>{tr("Svako vino s ukupnom količinom, posudama u kojima je i svježinom analize. Kupaže i godišta se prate sama.")}</>, cilj: () => document.getElementById("sadrzaj") },
-  { view: "vinograd", naslov: "Vinograd", tekst: <>{tr("Table na satelitskoj karti. Dodaješ ih jednim klikom na ARKOD parcelu. Tu su i prskanja s karencom, uzorci grožđa i kartica „Satelit” koja pokazuje koliko je koja tabla zelena kroz godinu.")}</>, cilj: () => document.getElementById("sadrzaj") },
-  { view: "berba", naslov: "Berba i otkup", tekst: <>{tr("Svaki dovoz na vagu je jedan upis. Za otkup grožđa vodi se dobavljač, dug, isplate i otkupni list za ispis.")}</>, cilj: () => document.getElementById("sadrzaj") },
-  { view: "skladiste", naslov: "Skladište", tekst: <>{tr("Boce na odležavanju s datumom punjenja i planiranim izlaskom, i ambalaža koja se sama skida kod punjenja.")}</>, cilj: () => document.getElementById("sadrzaj") },
-  { view: "zadaci", naslov: "Zadaci", tekst: <>{tr("Enolog zada posao s rokom, podrumar ga na mobitelu označi gotovim. Svatko vidi samo svoje ili sve.")}</>, cilj: () => document.getElementById("sadrzaj") },
-  { view: "izvjestaji", naslov: "Izvještaji", tekst: <>{tr("Izjava o zalihama, berbi i proizvodnji složene kako ih traži AGRONET, i izvoz svega u Excel.")}</>, cilj: () => document.getElementById("sadrzaj") },
+  { view: "vina", naslov: tr("Vina"), tekst: <>{tr("Svako vino s ukupnom količinom, posudama u kojima je i svježinom analize. Kupaže i godišta se prate sama.")}</>, cilj: () => document.getElementById("sadrzaj") },
+  { view: "vinograd", naslov: tr("Vinograd"), tekst: <>{tr("Table na satelitskoj karti. Dodaješ ih jednim klikom na ARKOD parcelu. Tu su i prskanja s karencom, uzorci grožđa i kartica „Satelit” koja pokazuje koliko je koja tabla zelena kroz godinu.")}</>, cilj: () => document.getElementById("sadrzaj") },
+  { view: "berba", naslov: tr("Berba i otkup"), tekst: <>{tr("Svaki dovoz na vagu je jedan upis. Za otkup grožđa vodi se dobavljač, dug, isplate i otkupni list za ispis.")}</>, cilj: () => document.getElementById("sadrzaj") },
+  { view: "skladiste", naslov: tr("Skladište"), tekst: <>{tr("Boce na odležavanju s datumom punjenja i planiranim izlaskom, i ambalaža koja se sama skida kod punjenja.")}</>, cilj: () => document.getElementById("sadrzaj") },
+  { view: "zadaci", naslov: tr("Zadaci"), tekst: <>{tr("Enolog zada posao s rokom, podrumar ga na mobitelu označi gotovim. Svatko vidi samo svoje ili sve.")}</>, cilj: () => document.getElementById("sadrzaj") },
+  { view: "izvjestaji", naslov: tr("Izvještaji"), tekst: <>{tr("Izjava o zalihama, berbi i proizvodnji složene kako ih traži AGRONET, i izvoz svega u Excel.")}</>, cilj: () => document.getElementById("sadrzaj") },
   {
     view: "pregled",
-    naslov: "Mi unosimo podatke za vas",
+    naslov: tr("Mi unosimo podatke za vas"),
     tekst: (
       <>
         <p className="mb-2">Ne moraš sam upisivati tankove, vina, table i zalihe. Pošalji nam što imaš (Excel, bilježnicu, fotografije papira, ARKOD izvadak) i mi ćemo sve unijeti, pa odmah krećeš s radom.</p>
@@ -155,7 +155,7 @@ export default function Vodic({ setView }: { setView: (v: string) => void }) {
         <div className="text-[15px] leading-relaxed text-stone-700 mb-4">{k.tekst}</div>
         <div className="flex items-center gap-2">
           {i === 0 ? <button onClick={kraj} className="text-[14.5px] text-mute underline mr-auto">{tr("Preskoči")}</button> : <button onClick={natrag} className="rounded-xl border border-line px-4 h-11 font-semibold mr-auto">{tr("Natrag")}</button>}
-          <button autoFocus onClick={dalje} className="rounded-xl bg-wine text-white px-5 h-11 font-semibold">{i === 0 ? "Kreni" : zadnji ? "Gotovo, idem probati" : "Dalje"}</button>
+          <button autoFocus onClick={dalje} className="rounded-xl bg-wine text-white px-5 h-11 font-semibold">{i === 0 ? tr("Kreni") : zadnji ? tr("Gotovo, idem probati") : tr("Dalje")}</button>
         </div>
       </div>
     </div>

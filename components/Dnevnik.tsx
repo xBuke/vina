@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
 import { dana, danNaslov, kadaTekst, mn, OP_BOJA, OP_TIP, prije } from "@/lib/format";
@@ -47,13 +48,13 @@ export default function Dnevnik() {
   return (
     <div className="max-w-3xl">
       
-      <p className="text-mute mb-4">Sve što je itko upisao, po danima. Ništa se ne može obrisati: greška se ispravlja tipkom „Poništi”, a i to ostaje zapisano.</p>
+      <p className="text-mute mb-4">{tr("Sve što je itko upisao, po danima. Ništa se ne može obrisati: greška se ispravlja tipkom „Poništi”, a i to ostaje zapisano.")}</p>
       <div className="grid grid-cols-2 gap-2 mb-2">
-        <Select value={tko} onChange={(e) => setTko(e.target.value)} aria-label="Tko"><option value="">Svi ljudi</option>{ljudi.map((l) => <option key={l}>{l}</option>)}</Select>
-        <Select value={sto} onChange={(e) => setSto(e.target.value)} aria-label="Što">
-          <option value="">Sve radnje</option>
+        <Select value={tko} onChange={(e) => setTko(e.target.value)} aria-label={tr("Tko")}><option value="">{tr("Svi ljudi")}</option>{ljudi.map((l) => <option key={l}>{l}</option>)}</Select>
+        <Select value={sto} onChange={(e) => setSto(e.target.value)} aria-label={tr("Što")}>
+          <option value="">{tr("Sve radnje")}</option>
           {GRUPE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          <option value="postavke">Promjene postavki</option>
+          <option value="postavke">{tr("Promjene postavki")}</option>
         </Select>
       </div>
       <p className="text-sm text-mute mb-3">{mn(filtered.length, ["unos", "unosa", "unosa"])}</p>
@@ -67,13 +68,13 @@ export default function Dnevnik() {
             {list.map((i) => (
               <li key={i.k} className={`py-3 ${i.undone ? "opacity-50" : ""}`}>
                 <div className="flex items-start gap-2">
-                  <span className={`shrink-0 mt-0.5 rounded-md px-1.5 py-0.5 text-[12px] font-semibold ${i.vrsta === "postavke" ? "bg-stone-100 text-stone-700" : OP_BOJA[i.vrsta] || "bg-stone-100 text-stone-800"}`}>{i.vrsta === "postavke" ? "Postavke" : OP_TIP[i.vrsta] || i.vrsta}</span>
+                  <span className={`shrink-0 mt-0.5 rounded-md px-1.5 py-0.5 text-[12px] font-semibold ${i.vrsta === "postavke" ? "bg-stone-100 text-stone-700" : OP_BOJA[i.vrsta] || "bg-stone-100 text-stone-800"}`}>{i.vrsta === "postavke" ? tr("Postavke") : OP_TIP[i.vrsta] || i.vrsta}</span>
                   <span className={`text-[16px] leading-snug min-w-0 ${i.undone ? "line-through" : ""}`}>{i.text}</span>
                 </div>
                 <div className="text-sm text-mute flex flex-wrap gap-x-2 items-center mt-1">
                   <span className="font-semibold text-ink/80">{i.ime}</span>
-                  <span>· upisano {kadaTekst(i.kada)}</span>
-                  {i.undone && <span>· poništeno</span>}
+                  <span>{tr("· upisano")}{" "}{kadaTekst(i.kada)}</span>
+                  {i.undone && <span>{tr("· poništeno")}</span>}
                   {i.canUndo && <UndoBtn opId={i.opId!} className="ml-auto" />}
                 </div>
               </li>
@@ -81,8 +82,8 @@ export default function Dnevnik() {
           </ul>
         </section>
       ))}
-      {!filtered.length && <p className="text-mute py-8 text-center">Nema unosa za ovaj odabir.</p>}
-      {filtered.length > n && <button onClick={() => setN(n + 200)} className="w-full min-h-12 font-semibold text-wine">Prikaži starije</button>}
+      {!filtered.length && <p className="text-mute py-8 text-center">{tr("Nema unosa za ovaj odabir.")}</p>}
+      {filtered.length > n && <button onClick={() => setN(n + 200)} className="w-full min-h-12 font-semibold text-wine">{tr("Prikaži starije")}</button>}
     </div>
   );
 }

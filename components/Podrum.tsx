@@ -67,10 +67,10 @@ export default function Podrum({ onDnevnik }: { onDnevnik?: () => void }) {
     <div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 mb-4">
         {[
-          [num(sum(tanks), 0) + " L", "vina u tankovima"],
-          [num(sum(barrels), 0) + " L", `u ${mn(barrels.length, ["bačvi", "bačve", "bačava"])}`],
-          [num(slobodno, 0) + " L", `slobodno · ${mn(praznih, ["prazan tank", "prazna tanka", "praznih tankova"])}`],
-          [(tankKap ? Math.round((sum(tanks) / tankKap) * 100) : 0) + " %", "tankova je puno"],
+          [num(sum(tanks), 0) + " L", tr("vina u tankovima")],
+          [num(sum(barrels), 0) + " L", tr("u {0}", mn(barrels.length, ["bačvi", "bačve", "bačava"]))],
+          [num(slobodno, 0) + " L", `${tr("slobodno")} · ${mn(praznih, ["prazan tank", "prazna tanka", "praznih tankova"])}`],
+          [(tankKap ? Math.round((sum(tanks) / tankKap) * 100) : 0) + " %", tr("tankova je puno")],
         ].map(([a, b]) => (
           <div key={b} className="rounded-2xl bg-panel px-3 py-2 md:px-4 md:py-3">
             <div className="font-cond font-bold text-[24px] md:text-[30px] leading-none tabular whitespace-nowrap">{a}</div>
@@ -89,7 +89,7 @@ export default function Podrum({ onDnevnik }: { onDnevnik?: () => void }) {
             {zadnje.map((o) => (
               <li key={o.id} className={`py-2 ${o.ponistena_s ? "opacity-50" : ""}`}>
                 <div className="flex items-start gap-2">
-                  <span className={`shrink-0 mt-0.5 rounded-md px-1.5 py-0.5 text-[12px] font-semibold ${OP_BOJA[o.vrsta] || "bg-stone-100 text-stone-800"}`}>{OP_TIP[o.vrsta] || o.vrsta}</span>
+                  <span className={`shrink-0 mt-0.5 rounded-md px-1.5 py-0.5 text-[12px] font-semibold ${OP_BOJA[o.vrsta] || "bg-stone-100 text-stone-800"}`}>{tr(OP_TIP[o.vrsta] || o.vrsta)}</span>
                   <span className={`text-[15px] leading-snug min-w-0 ${o.ponistena_s ? "line-through" : ""}`}>{o.opis}</span>
                 </div>
                 <div className="text-[13px] text-mute mt-0.5">{o.ime || "?"} · {kadaTekst(o.kada)}{o.datum !== o.kada.slice(0, 10) ? ` · za ${fd(o.datum)}` : ""}</div>
@@ -112,7 +112,7 @@ export default function Podrum({ onDnevnik }: { onDnevnik?: () => void }) {
       {w.length > 0 && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 mb-3">
           <button onClick={() => setShowW(!showW)} className="w-full text-left px-4 min-h-12 font-semibold text-amber-900 flex items-center gap-2" aria-expanded={showW}>
-            <span className="text-lg">⚠</span> {w.length} {w.length === 1 ? "stvar" : "stvari"} za provjeru <span className="ml-auto text-sm font-normal underline">{showW ? "Sakrij" : "Prikaži"}</span>
+            <span className="text-lg">⚠</span> {w.length} {w.length === 1 ? "stvar" : "stvari"} za provjeru <span className="ml-auto text-sm font-normal underline">{showW ? tr("Sakrij") : tr("Prikaži")}</span>
           </button>
           {showW && (
             <ul className="px-4 pb-3 space-y-1">
@@ -129,11 +129,11 @@ export default function Podrum({ onDnevnik }: { onDnevnik?: () => void }) {
           <div role="radiogroup" aria-label={tr("Prikaz posuda")} className="flex rounded-xl bg-stone-200/70 p-1">
             {([["plan", "Plan"], ["popis", "Popis"]] as const).map(([k, t]) => (
               <button key={k} role="radio" aria-checked={prikaz === k} onClick={() => { setPrikaz(k); lsSet("podrum-prikaz", k); }}
-                className={`px-5 h-10 rounded-lg text-[15px] font-semibold ${prikaz === k ? "bg-white shadow-sm" : "text-mute"}`}>{t}</button>
+                className={`px-5 h-10 rounded-lg text-[15px] font-semibold ${prikaz === k ? "bg-white shadow-sm" : "text-mute"}`}>{tr(t)}</button>
             ))}
           </div>
           {!filtering && sobe.length > 1 && (
-            <button onClick={() => setSve(!sveOtv)} className="ml-auto text-[15px] font-semibold text-wine underline underline-offset-2 min-h-10 px-1">{sveOtv ? "Zatvori sve prostorije" : "Otvori sve prostorije"}</button>
+            <button onClick={() => setSve(!sveOtv)} className="ml-auto text-[15px] font-semibold text-wine underline underline-offset-2 min-h-10 px-1">{sveOtv ? tr("Zatvori sve prostorije") : tr("Otvori sve prostorije")}</button>
           )}
           {!filtering && <p className="basis-full text-mute text-[14px]">{tr("Dodirni prostoriju da je otvoriš, a posudu za detalje i radnje.")}</p>}
         </div>
@@ -198,7 +198,7 @@ function SobaTraka({ vs, cap, l, prazne }: { vs: Posuda[]; cap: number; l: numbe
         {segs.map(([id, x]) => <div key={id} style={{ width: `${(x / base) * 100}%`, background: vino(id)?.boja || "#999" }} />)}
       </div>
       <div className="text-[13px] text-mute mt-1">
-        {cap ? `${Math.round((l / cap) * 100)} % puno od ${num(cap, 0)} L` : "litraža nije upisana"}
+        {cap ? tr("{0} % puno od {1} L", Math.round((l / cap) * 100), num(cap, 0)) : tr("litraža nije upisana")}
         {prazne > 0 && ` · ${mn(prazne, ["prazna", "prazne", "praznih"])}`}
       </div>
     </div>
@@ -224,7 +224,7 @@ function PopisSobe({ ts, bs }: { ts: Posuda[]; bs: Posuda[] }) {
             <span className="min-w-0">
               <span className={`flex items-center gap-1.5 text-[15px] ${prazno ? "text-mute" : "font-semibold"}`}>
                 {v && !prazno && <Dot c={v.boja} size={11} />}<span className="leading-tight">{prazno ? "prazno" : v ? vinoIme(v) : "?"}</span>
-                {p.status !== "ok" && <span className="text-[12px] text-red-700 font-semibold">· {p.status === "brett" ? "Brett" : p.status === "otpis" ? "otpis" : "rep."}</span>}
+                {p.status !== "ok" && <span className="text-[12px] text-red-700 font-semibold">· {p.status === "brett" ? tr("Brett") : p.status === "otpis" ? "otpis" : "rep."}</span>}
               </span>
               <span className="block h-1.5 rounded-full bg-stone-200 mt-1 overflow-hidden"><span className="block h-full" style={{ width: pct + "%", background: v?.boja || "#999" }} /></span>
             </span>
@@ -242,7 +242,7 @@ function PopisSobe({ ts, bs }: { ts: Posuda[]; bs: Posuda[] }) {
           <div key={k || "prazne"} className="px-4 py-2.5 border-b border-line last:border-b-0">
             <div className="flex items-center gap-2 text-[15px]">
               {v ? <Dot c={v.boja} size={11} /> : null}
-              <b className={v ? "" : "text-mute"}>{v ? vinoIme(v) : "Prazne bačve"}</b>
+              <b className={v ? "" : "text-mute"}>{v ? vinoIme(v) : tr("Prazne bačve")}</b>
               <span className="text-mute text-[14px]">{mn(list.length, ["bačva", "bačve", "bačava"])}</span>
               {v && <span className="ml-auto tabular text-[16px] font-bold">{num(l, 0)} L</span>}
             </div>
@@ -289,7 +289,7 @@ function BarrelGroups({ bs }: { bs: Posuda[] }) {
   );
 }
 
-const VRSTE: Record<string, string> = { vino: "Vina", "mošt": "Mošt", "baza za pjenušac": "Baze za pjenušac", "prošek": "Prošek", "jako alkoholno piće": "Jaka alkoholna pića" };
+const VRSTE: Record<string, string> = { vino: tr("Vina"), "mošt": tr("Mošt"), "baza za pjenušac": tr("Baze za pjenušac"), "prošek": tr("Prošek"), "jako alkoholno piće": tr("Jaka alkoholna pića") };
 type Red = { v: Vino; l: number; t: number; b: number; tl: number; bl: number };
 type Nacin = "berba" | "vrsta" | "kolicina";
 
@@ -337,7 +337,7 @@ function VinaPregled({ posude, hl, setHl }: { posude: Posuda[]; hl: string | nul
       : (a, b) => Object.keys(VRSTE).indexOf(a) - Object.keys(VRSTE).indexOf(b));
     groups = keys.map((k) => ({
       key: nacin + k,
-      naslov: nacin === "berba" ? (k ? `Berba ${k}` : "Bez godine") : VRSTE[k] || k,
+      naslov: nacin === "berba" ? (k ? `Berba ${k}` : tr("Bez godine")) : VRSTE[k] || k,
       rows: g.get(k)!,
     }));
   }
@@ -372,7 +372,7 @@ function VinaPregled({ posude, hl, setHl }: { posude: Posuda[]; hl: string | nul
           <div role="radiogroup" aria-label={tr("Kako složiti vina")} className="flex rounded-xl bg-stone-200/70 p-1 mb-2">
             {([["berba", "Po berbi"], ["vrsta", "Po vrsti"], ["kolicina", "Po količini"]] as [Nacin, string][]).map(([k, t]) => (
               <button key={k} role="radio" aria-checked={nacin === k} onClick={() => promijeni(k)}
-                className={`flex-1 h-10 rounded-lg text-[15px] font-semibold ${nacin === k ? "bg-white shadow-sm" : "text-mute"}`}>{t}</button>
+                className={`flex-1 h-10 rounded-lg text-[15px] font-semibold ${nacin === k ? "bg-white shadow-sm" : "text-mute"}`}>{tr(t)}</button>
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-mute px-1 mb-2">
@@ -477,7 +477,7 @@ function Inventura({ onClose }: { onClose: () => void }) {
           </li>
         ))}
       </ul>
-      <Btn className="w-full" disabled={busy} onClick={spremi}>{busy ? "Spremam…" : promjene.length ? `Spremi ${promjene.length} ${promjene.length === 1 ? "ispravak" : "ispravka"}` : "Sve je točno, zatvori"}</Btn>
+      <Btn className="w-full" disabled={busy} onClick={spremi}>{busy ? tr("Spremam…") : promjene.length ? `Spremi ${promjene.length} ${promjene.length === 1 ? "ispravak" : "ispravka"}` : tr("Sve je točno, zatvori")}</Btn>
     </Sheet>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { arkodNaTocki } from "@/lib/arkod";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef } from "react";
@@ -34,7 +35,7 @@ export default function Karta({ parcele, odabrana, mod, onParcela, onArkod, crte
       const L = (await import("leaflet")).default;
       if (!alive || !div.current || st.current.map) return;
       const map = L.map(div.current, { zoomControl: true, preferCanvas: false }).setView([43.6, 16.4], 8);
-      const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Satelit: Esri, Maxar, Earthstar Geographics" });
+      const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: tr("Satelit: Esri, Maxar, Earthstar Geographics") });
       const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" });
       const arkod = L.tileLayer.wms("https://servisi.apprrr.hr/NIPP/wms", { layers: "NIPP:hr.land_parcels", format: "image/png", transparent: true, attribution: "ARKOD © APPRRR", minZoom: 13, opacity: 0.85 } as any);
       sat.addTo(map);
@@ -53,7 +54,7 @@ export default function Karta({ parcele, odabrana, mod, onParcela, onArkod, crte
         try {
           const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
           const f = await arkodNaTocki(e.latlng.lng, e.latlng.lat, ctl.signal); clearTimeout(t);
-          if (c.mod === "vise") return c.onArkod(f, f ? undefined : "Na tom mjestu nema ARKOD parcele.");
+          if (c.mod === "vise") return c.onArkod(f, f ? undefined : tr("Na tom mjestu nema ARKOD parcele."));
           kandidat.clearLayers();
           if (!f) return c.onArkod(null, "Na tom mjestu nema ARKOD parcele.");
           L.geoJSON(f.geom, { style: { color: "#ffd23f", weight: 3, dashArray: "6 4", fillOpacity: 0.25 } }).addTo(kandidat);

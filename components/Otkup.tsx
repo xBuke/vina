@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useState } from "react";
 import { mojeIme, useStore } from "@/lib/store";
 import { eur, valuta, fd, mn, num, parseNum, today } from "@/lib/format";
@@ -28,7 +29,7 @@ export function OtkupTab({ god }: { god: string }) {
           <div key={b} className="rounded-2xl bg-panel px-3 py-2"><div className="font-cond font-bold text-[24px] tabular leading-none">{a}</div><div className="text-[13px] text-mute mt-1">{b}</div></div>
         ))}
       </div>
-      <div className="flex justify-end mb-3"><Btn kind="ghost" className="!min-h-11" onClick={() => open({ kind: "dobavljac" })}><Icon n="plus" size={18} />Novi dobavljač</Btn></div>
+      <div className="flex justify-end mb-3"><Btn kind="ghost" className="!min-h-11" onClick={() => open({ kind: "dobavljac" })}><Icon n="plus" size={18} />{tr("Novi dobavljač")}</Btn></div>
       <ul className="rounded-2xl border border-line bg-white divide-y divide-line">
         {rows.map(({ d, kg, iznos, n, saldo }) => (
           <li key={d.id}>
@@ -38,7 +39,7 @@ export function OtkupTab({ god }: { god: string }) {
             </button>
           </li>
         ))}
-        {!rows.length && <li className="p-6 text-center text-mute">Još nema dobavljača. Dodaju se sami kad upišeš kupljeno grožđe, ili tipkom gore.</li>}
+        {!rows.length && <li className="p-6 text-center text-mute">{tr("Još nema dobavljača. Dodaju se sami kad upišeš kupljeno grožđe, ili tipkom gore.")}</li>}
       </ul>
       {bezVeze.length > 0 && <p className="text-[13px] text-mute mt-2">{mn(bezVeze.length, ["dovoz kupljenog grožđa nije", "dovoza kupljenog grožđa nisu", "dovoza kupljenog grožđa nije"])} povezan s dobavljačem (upisano samo ime: {[...new Set(bezVeze.map((b) => b.dobavljac || "?"))].slice(0, 4).join(", ")}). Otvori dovoz i spremi ga ponovo da se poveže.</p>}
     </div>
@@ -92,54 +93,54 @@ ${isplate.length ? `<p><b>Isplaćeno:</b> ${isplate.map((i) => `${fd(i.datum)} $
   };
 
   return (
-    <Sheet open onClose={close} title={d ? d.naziv : "Novi dobavljač"}>
+    <Sheet open onClose={close} title={d ? d.naziv : tr("Novi dobavljač")}>
       {ured ? (
         <>
-          <Field label="Ime i prezime ili naziv OPG-a" htmlFor="dn"><Input id="dn" value={f.naziv} onChange={(e) => setF({ ...f, naziv: e.target.value })} /></Field>
+          <Field label={tr("Ime i prezime ili naziv OPG-a")} htmlFor="dn"><Input id="dn" value={f.naziv} onChange={(e) => setF({ ...f, naziv: e.target.value })} /></Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="OIB" htmlFor="do"><Input id="do" inputMode="numeric" value={f.oib} onChange={(e) => setF({ ...f, oib: e.target.value })} /></Field>
-            <Field label="Telefon" htmlFor="dt"><Input id="dt" type="tel" value={f.telefon} onChange={(e) => setF({ ...f, telefon: e.target.value })} /></Field>
+            <Field label={tr("OIB")} htmlFor="do"><Input id="do" inputMode="numeric" value={f.oib} onChange={(e) => setF({ ...f, oib: e.target.value })} /></Field>
+            <Field label={tr("Telefon")} htmlFor="dt"><Input id="dt" type="tel" value={f.telefon} onChange={(e) => setF({ ...f, telefon: e.target.value })} /></Field>
           </div>
-          <Field label="Adresa" htmlFor="da"><Input id="da" value={f.adresa} onChange={(e) => setF({ ...f, adresa: e.target.value })} /></Field>
-          <Field label="IBAN (za isplatu)" htmlFor="di"><Input id="di" value={f.iban} onChange={(e) => setF({ ...f, iban: e.target.value })} placeholder="HR…" /></Field>
-          <Field label="Napomena" htmlFor="dnp"><Textarea id="dnp" value={f.napomena} onChange={(e) => setF({ ...f, napomena: e.target.value })} /></Field>
+          <Field label={tr("Adresa")} htmlFor="da"><Input id="da" value={f.adresa} onChange={(e) => setF({ ...f, adresa: e.target.value })} /></Field>
+          <Field label={tr("IBAN (za isplatu)")} htmlFor="di"><Input id="di" value={f.iban} onChange={(e) => setF({ ...f, iban: e.target.value })} placeholder={tr("HR…")} /></Field>
+          <Field label={tr("Napomena")} htmlFor="dnp"><Textarea id="dnp" value={f.napomena} onChange={(e) => setF({ ...f, napomena: e.target.value })} /></Field>
           {err && <Notice tone="error">{err}</Notice>}
-          <Btn className="w-full mb-2" onClick={spremi}>Spremi</Btn>
-          {d && <Btn kind="ghost" className="w-full" onClick={() => setUred(false)}>Odustani</Btn>}
+          <Btn className="w-full mb-2" onClick={spremi}>{tr("Spremi")}</Btn>
+          {d && <Btn kind="ghost" className="w-full" onClick={() => setUred(false)}>{tr("Odustani")}</Btn>}
         </>
       ) : d && (
         <>
           <div className="grid grid-cols-3 gap-2 mb-4">
-            <div className="rounded-xl bg-panel px-3 py-2"><div className="font-cond font-bold text-[22px] tabular">{num(r?.kg || 0, 0)}</div><div className="text-[12px] text-mute">kg ukupno</div></div>
-            <div className="rounded-xl bg-panel px-3 py-2"><div className="font-cond font-bold text-[22px] tabular">{eur(r?.iznos || 0)}</div><div className="text-[12px] text-mute">vrijednost</div></div>
-            <div className={`rounded-xl px-3 py-2 ${saldo > 0.5 ? "bg-amber-50" : "bg-emerald-50"}`}><div className="font-cond font-bold text-[22px] tabular">{eur(Math.max(0, saldo))}</div><div className="text-[12px] text-mute">za platiti</div></div>
+            <div className="rounded-xl bg-panel px-3 py-2"><div className="font-cond font-bold text-[22px] tabular">{num(r?.kg || 0, 0)}</div><div className="text-[12px] text-mute">{tr("kg ukupno")}</div></div>
+            <div className="rounded-xl bg-panel px-3 py-2"><div className="font-cond font-bold text-[22px] tabular">{eur(r?.iznos || 0)}</div><div className="text-[12px] text-mute">{tr("vrijednost")}</div></div>
+            <div className={`rounded-xl px-3 py-2 ${saldo > 0.5 ? "bg-amber-50" : "bg-emerald-50"}`}><div className="font-cond font-bold text-[22px] tabular">{eur(Math.max(0, saldo))}</div><div className="text-[12px] text-mute">{tr("za platiti")}</div></div>
           </div>
-          <div className="text-[14.5px] text-mute mb-4">{[d.oib && `OIB ${d.oib}`, d.telefon, d.adresa, d.iban].filter(Boolean).join(" · ") || "Nema upisanih podataka."} <button onClick={() => setUred(true)} className="text-wine font-semibold underline underline-offset-2">Uredi</button></div>
+          <div className="text-[14.5px] text-mute mb-4">{[d.oib && `OIB ${d.oib}`, d.telefon, d.adresa, d.iban].filter(Boolean).join(" · ") || tr("Nema upisanih podataka.")} <button onClick={() => setUred(true)} className="text-wine font-semibold underline underline-offset-2">{tr("Uredi")}</button></div>
           <div className="flex items-center gap-2 mb-2">
-            <b className="flex-1">Dovozi</b>
+            <b className="flex-1">{tr("Dovozi")}</b>
             {godine.length > 1 && <Select value={god} onChange={(e) => setGod(e.target.value)} className="!w-auto !min-h-10">{godine.map((g) => <option key={g}>{g}</option>)}</Select>}
-            <Btn kind="ghost" className="!min-h-10 !px-3 !text-[15px]" onClick={potvrda} disabled={!dovozi.length}><Icon n="ispis" size={17} />Otkupni list</Btn>
+            <Btn kind="ghost" className="!min-h-10 !px-3 !text-[15px]" onClick={potvrda} disabled={!dovozi.length}><Icon n="ispis" size={17} />{tr("Otkupni list")}</Btn>
           </div>
           <ul className="rounded-xl border border-line divide-y divide-line mb-4 text-[14.5px]">
             {dovozi.map((b) => <li key={b.id} className="px-3 py-2 flex gap-2"><span className="flex-1">{fd(b.datum)} · {b.sorta}{b.babo != null ? ` · ${num(Number(b.babo))}°` : ""}</span><span className="tabular">{num(Number(b.kg), 0)} kg × {b.cijena_kg != null ? eur(Number(b.cijena_kg)) : "?"}</span></li>)}
-            {!dovozi.length && <li className="px-3 py-2 text-mute">Nema dovoza {god}.</li>}
+            {!dovozi.length && <li className="px-3 py-2 text-mute">{tr("Nema dovoza")}{" "}{god}.</li>}
           </ul>
-          <b className="block mb-2">Isplate</b>
+          <b className="block mb-2">{tr("Isplate")}</b>
           <ul className="rounded-xl border border-line divide-y divide-line mb-3 text-[14.5px]">
-            {isplate.map((i) => <li key={i.id} className="px-3 py-2 flex gap-2"><span className="flex-1">{fd(i.datum)}{i.napomena ? ` · ${i.napomena}` : ""} <span className="text-mute">· {i.ime}</span></span><b className="tabular">{eur(Number(i.iznos))}</b><button onClick={() => save("podrum_isplate", { obrisano: true }, i.id, "Isplata obrisana (ostaje u Dnevniku).")} aria-label="Obriši isplatu" className="text-mute hover:text-red-700"><Icon n="x" size={16} /></button></li>)}
-            {!isplate.length && <li className="px-3 py-2 text-mute">Još nema isplata.</li>}
+            {isplate.map((i) => <li key={i.id} className="px-3 py-2 flex gap-2"><span className="flex-1">{fd(i.datum)}{i.napomena ? ` · ${i.napomena}` : ""} <span className="text-mute">· {i.ime}</span></span><b className="tabular">{eur(Number(i.iznos))}</b><button onClick={() => save("podrum_isplate", { obrisano: true }, i.id, "Isplata obrisana (ostaje u Dnevniku).")} aria-label={tr("Obriši isplatu")} className="text-mute hover:text-red-700"><Icon n="x" size={16} /></button></li>)}
+            {!isplate.length && <li className="px-3 py-2 text-mute">{tr("Još nema isplata.")}</li>}
           </ul>
           <div className="rounded-xl bg-panel p-3">
-            <div className="font-semibold mb-2">Upiši isplatu</div>
+            <div className="font-semibold mb-2">{tr("Upiši isplatu")}</div>
             <div className="grid grid-cols-2 gap-2 mb-2">
               <NumInput value={isp.iznos} onChange={(v) => setIsp({ ...isp, iznos: v })} unit={valuta()} placeholder={saldo > 0 ? num(saldo, 2) : ""} />
-              <Input type="date" value={isp.datum} onChange={(e) => setIsp({ ...isp, datum: e.target.value })} aria-label="Datum isplate" />
+              <Input type="date" value={isp.datum} onChange={(e) => setIsp({ ...isp, datum: e.target.value })} aria-label={tr("Datum isplate")} />
             </div>
-            <Input value={isp.napomena} onChange={(e) => setIsp({ ...isp, napomena: e.target.value })} placeholder="napomena, npr. predujam" aria-label="Napomena isplate" className="mb-2" />
+            <Input value={isp.napomena} onChange={(e) => setIsp({ ...isp, napomena: e.target.value })} placeholder={tr("napomena, npr. predujam")} aria-label={tr("Napomena isplate")} className="mb-2" />
             {err && <Notice tone="error">{err}</Notice>}
-            <Btn className="w-full !min-h-11" onClick={isplati}>Spremi isplatu</Btn>
+            <Btn className="w-full !min-h-11" onClick={isplati}>{tr("Spremi isplatu")}</Btn>
           </div>
-          <Btn kind="ghost" className="w-full mt-3" onClick={async () => { await save("podrum_dobavljaci", { aktivan: false }, d.id, "Dobavljač je arhiviran."); close(); }}>Arhiviraj dobavljača</Btn>
+          <Btn kind="ghost" className="w-full mt-3" onClick={async () => { await save("podrum_dobavljaci", { aktivan: false }, d.id, "Dobavljač je arhiviran."); close(); }}>{tr("Arhiviraj dobavljača")}</Btn>
         </>
       )}
     </Sheet>

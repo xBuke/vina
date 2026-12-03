@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
 import { fd, num, OP_TIP, vinoIme } from "@/lib/format";
@@ -97,18 +98,18 @@ export default function Izvjestaji() {
 
   return (
     <div className="space-y-4">
-      {!izjaveHR && <Notice>Nacionalne evidencije za državu {trz.naziv} su u pripremi. Hrvatske izjave (AGRONET) se za ovu državu ne prikazuju. Izvoz u Excel ispod radi za sve podatke.</Notice>}
+      {!izjaveHR && <Notice>{tr("Nacionalne evidencije za državu")}{" "}{trz.naziv} su u pripremi. Hrvatske izjave (AGRONET) se za ovu državu ne prikazuju. Izvoz u Excel ispod radi za sve podatke.</Notice>}
       {izjaveHR && <>
       <Notice>Ovo su izračuni iz tvojih upisa, složeni kako ih traže obrasci u AGRONET-u. Brojeve prepišeš u AGRONET. Vina bez upisanog tipa (bijelo, crno, ružičasto) treba dopuniti u kartici vina.</Notice>
 
-      <Kartica naslov="Izjava o zalihama" desno={<Btn kind="ghost" className="!min-h-10 !px-3 !text-[14px]" onClick={ispisZalihe}><Icon n="ispis" size={16} />Ispis</Btn>}>
-        <p className="text-[14px] text-mute mb-3">Stanje na 31. srpnja, predaje se do 10. rujna. Možeš izračunati i za bilo koji drugi dan.</p>
-        <div className="flex items-center gap-2 mb-3"><label htmlFor="dz" className="font-semibold">Stanje na dan</label><Input id="dz" type="date" value={dZal} onChange={(e) => setDZal(e.target.value)} className="!w-auto !min-h-11" /></div>
+      <Kartica naslov={tr("Izjava o zalihama")} desno={<Btn kind="ghost" className="!min-h-10 !px-3 !text-[14px]" onClick={ispisZalihe}><Icon n="ispis" size={16} />{tr("Ispis")}</Btn>}>
+        <p className="text-[14px] text-mute mb-3">{tr("Stanje na 31. srpnja, predaje se do 10. rujna. Možeš izračunati i za bilo koji drugi dan.")}</p>
+        <div className="flex items-center gap-2 mb-3"><label htmlFor="dz" className="font-semibold">{tr("Stanje na dan")}</label><Input id="dz" type="date" value={dZal} onChange={(e) => setDZal(e.target.value)} className="!w-auto !min-h-11" /></div>
         {prviDan && dZal < prviDan ? (
-          <Notice tone="warn">Evidencija u aplikaciji počinje {fd(prviDan)}, pa za {fd(dZal)} još nema podataka. <button className="underline font-semibold" onClick={() => setDZal(new Date().toISOString().slice(0, 10))}>Izračunaj za danas</button></Notice>
+          <Notice tone="warn">{tr("Evidencija u aplikaciji počinje")}{" "}{fd(prviDan)}, pa za {fd(dZal)} još nema podataka. <button className="underline font-semibold" onClick={() => setDZal(new Date().toISOString().slice(0, 10))}>{tr("Izračunaj za danas")}</button></Notice>
         ) : (
         <table className="w-full text-[15px]">
-          <thead><tr className="text-left text-mute text-[13px] border-b border-line"><th className="py-1.5 font-semibold">Kategorija</th><th className="font-semibold text-right">Rinfuza</th><th className="font-semibold text-right">Boce</th><th className="font-semibold text-right">Ukupno hL</th></tr></thead>
+          <thead><tr className="text-left text-mute text-[13px] border-b border-line"><th className="py-1.5 font-semibold">{tr("Kategorija")}</th><th className="font-semibold text-right">{tr("Rinfuza")}</th><th className="font-semibold text-right">{tr("Boce")}</th><th className="font-semibold text-right">{tr("Ukupno hL")}</th></tr></thead>
           <tbody>
             {(Object.keys(zal) as Kategorija[]).filter((k) => zal[k].rinfuza + zal[k].boce > 0).map((k) => (
               <tr key={k} className="border-b border-line"><td className="py-2">{KATEGORIJE[k]}</td><td className="text-right tabular">{hl(zal[k].rinfuza)}</td><td className="text-right tabular">{hl(zal[k].boce)}</td><td className="text-right tabular font-bold">{hl(zal[k].rinfuza + zal[k].boce)}</td></tr>
@@ -116,38 +117,38 @@ export default function Izvjestaji() {
           </tbody>
         </table>
         )}
-        {nepoznatih.length > 0 && <p className="text-[13.5px] text-amber-800 mt-2">Bez tipa: {nepoznatih.map((id) => vinoIme(vino(id)) || id.replace("arhiva:", "")).join(", ")}.</p>}
+        {nepoznatih.length > 0 && <p className="text-[13.5px] text-amber-800 mt-2">{tr("Bez tipa:")}{" "}{nepoznatih.map((id) => vinoIme(vino(id)) || id.replace("arhiva:", "")).join(", ")}.</p>}
       </Kartica>
 
-      <div className="flex items-center gap-2"><span className="font-semibold">Berba (vinska godina)</span><Select value={gBerba} onChange={(e) => setGBerba(e.target.value)} className="!w-auto !min-h-11">{[vg, vg - 1, vg - 2].map((g) => <option key={g}>{g}</option>)}</Select><span className="text-mute text-[14px]">Izjave o berbi i proizvodnji predaju se do 15. siječnja.</span></div>
+      <div className="flex items-center gap-2"><span className="font-semibold">Berba (vinska godina)</span><Select value={gBerba} onChange={(e) => setGBerba(e.target.value)} className="!w-auto !min-h-11">{[vg, vg - 1, vg - 2].map((g) => <option key={g}>{g}</option>)}</Select><span className="text-mute text-[14px]">{tr("Izjave o berbi i proizvodnji predaju se do 15. siječnja.")}</span></div>
 
       <div className="grid lg:grid-cols-2 gap-4">
-        <Kartica naslov={`Izjava o berbi ${gBerba}.`} desno={<Btn className="!min-h-10" onClick={() => open({ kind: "izjava-berba", godina: gBerba })}><Icon n="ispis" size={17} />Popuni obrazac</Btn>}>
+        <Kartica naslov={`Izjava o berbi ${gBerba}.`} desno={<Btn className="!min-h-10" onClick={() => open({ kind: "izjava-berba", godina: gBerba })}><Icon n="ispis" size={17} />{tr("Popuni obrazac")}</Btn>}>
           <table className="w-full text-[15px]">
-            <thead><tr className="text-left text-mute text-[13px] border-b border-line"><th className="py-1.5 font-semibold">Sorta</th><th className="font-semibold text-right">Vlastito kg</th><th className="font-semibold text-right">Kupljeno kg</th><th className="font-semibold text-right">ha</th></tr></thead>
+            <thead><tr className="text-left text-mute text-[13px] border-b border-line"><th className="py-1.5 font-semibold">{tr("Sorta")}</th><th className="font-semibold text-right">{tr("Vlastito kg")}</th><th className="font-semibold text-right">{tr("Kupljeno kg")}</th><th className="font-semibold text-right">ha</th></tr></thead>
             <tbody>
               {[...poSorti.entries()].sort((a, b) => b[1].vl + b[1].kup - a[1].vl - a[1].kup).map(([s, r]) => (
                 <tr key={s} className="border-b border-line"><td className="py-2">{s}</td><td className="text-right tabular">{num(r.vl, 0)}</td><td className="text-right tabular">{num(r.kup, 0)}</td><td className="text-right tabular text-mute">{num([...r.parcele].reduce((x, id) => x + Number(data.parcele.find((p) => p.id === id)?.povrsina_ha || 0), 0), 2)}</td></tr>
               ))}
-              {!poSorti.size && <tr><td colSpan={4} className="py-3 text-mute">Nema upisane berbe za {gBerba}.</td></tr>}
+              {!poSorti.size && <tr><td colSpan={4} className="py-3 text-mute">{tr("Nema upisane berbe za")}{" "}{gBerba}.</td></tr>}
             </tbody>
           </table>
         </Kartica>
         <Kartica naslov={`Izjava o proizvodnji ${gBerba}.`}>
-          <p className="text-[13.5px] text-mute mb-2">Procjena iz vina godišta {gBerba}: što je sad u posudama, plus napunjeno u boce, plus prodano u rinfuzi.</p>
+          <p className="text-[13.5px] text-mute mb-2">{tr("Procjena iz vina godišta")}{" "}{gBerba}{tr(": što je sad u posudama, plus napunjeno u boce, plus prodano u rinfuzi.")}</p>
           <table className="w-full text-[15px]">
             <tbody>
               {(Object.keys(proizvKat) as Kategorija[]).filter((k) => proizvKat[k] > 0).map((k) => <tr key={k} className="border-b border-line"><td className="py-2">{KATEGORIJE[k]}</td><td className="text-right tabular font-bold">{hl(proizvKat[k])} hL</td></tr>)}
-              {!proizv.length && <tr><td className="py-3 text-mute">Nema vina godišta {gBerba}.</td></tr>}
+              {!proizv.length && <tr><td className="py-3 text-mute">{tr("Nema vina godišta")}{" "}{gBerba}.</td></tr>}
             </tbody>
           </table>
-          {proizv.length > 0 && <details className="mt-2 text-[14px]"><summary className="cursor-pointer text-wine font-semibold min-h-9">Po vinu</summary><ul className="mt-1">{proizv.map((x) => <li key={x.v.id} className="flex py-1 border-b border-line"><span className="flex-1">{vinoIme(x.v)}</span><span className="tabular">{num(x.uk, 0)} L</span></li>)}</ul></details>}
+          {proizv.length > 0 && <details className="mt-2 text-[14px]"><summary className="cursor-pointer text-wine font-semibold min-h-9">{tr("Po vinu")}</summary><ul className="mt-1">{proizv.map((x) => <li key={x.v.id} className="flex py-1 border-b border-line"><span className="flex-1">{vinoIme(x.v)}</span><span className="tabular">{num(x.uk, 0)} L</span></li>)}</ul></details>}
         </Kartica>
       </div>
 
       </>}
 
-      <Kartica naslov="Izvoz u Excel">
+      <Kartica naslov={tr("Izvoz u Excel")}>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
           {([["podrum", "Stanje podruma", "sve posude i što je u njima"], ["evidencija", "Podrumska evidencija", "sve radnje kroz vrijeme"], ["berba", "Berba", "svi dovozi s cijenama"], ["prodaja", "Prodaja", "svi izlazi"], ["analize", "Analize", "vina i grožđa"], ["zastita", "Zaštita bilja", "evidencija prskanja"], ["skladiste", "Skladište", "boce na odležavanju i ambalaža"]] as [keyof typeof izvoz, string, string][]).map(([k, l, d]) => (
             <button key={k} onClick={() => izvoz[k]()} className="text-left rounded-xl border border-line px-3 py-2.5 hover:bg-stone-50 flex items-center gap-3">

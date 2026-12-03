@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
@@ -31,7 +32,7 @@ export default function BerbaView() {
   }, [list]);
   const byTabla = useMemo(() => {
     const m = new Map<string, typeof list>();
-    list.forEach((b) => { const k = b.parcela_id ? parc.get(b.parcela_id)?.oznaka || "?" : b.porijeklo === "kupljeno" ? "Kupljeno: " + (b.dobavljac || "?") : b.napomena || "Bez table"; m.set(k, [...(m.get(k) || []), b]); });
+    list.forEach((b) => { const k = b.parcela_id ? parc.get(b.parcela_id)?.oznaka || "?" : b.porijeklo === "kupljeno" ? "Kupljeno: " + (b.dobavljac || "?") : b.napomena || tr("Bez table"); m.set(k, [...(m.get(k) || []), b]); });
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], "hr", { numeric: true }));
   }, [list]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -59,9 +60,9 @@ export default function BerbaView() {
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <div className="flex-1" />
         {godine.length > 1 && <Select value={god} onChange={(e) => setGod(e.target.value)} className="!w-auto">{godine.map((g) => <option key={g}>{g}</option>)}</Select>}
-        <Btn onClick={() => open({ kind: "berba" })}>+ Upiši dovoz</Btn>
+        <Btn onClick={() => open({ kind: "berba" })}>{tr("+ Upiši dovoz")}</Btn>
       </div>
-      <div role="tablist" aria-label="Berba" className="flex gap-1 rounded-xl bg-stone-200/70 p-1 mb-4 w-fit">
+      <div role="tablist" aria-label={tr("Berba")} className="flex gap-1 rounded-xl bg-stone-200/70 p-1 mb-4 w-fit">
         {([["dovozi", "Dovozi grožđa"], ["otkup", "Otkup i dobavljači"]] as const).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`px-4 h-10 rounded-lg text-[15px] font-semibold ${tab === k ? "bg-white shadow-sm" : "text-mute"}`}>{l}</button>
         ))}
@@ -70,7 +71,7 @@ export default function BerbaView() {
       <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-6">
         <section className="rounded-2xl bg-panel p-4 self-start">
           <div className="font-cond font-bold text-[44px] leading-none tabular">{num(total, 0)} kg</div>
-          <div className="text-mute mb-4">ukupno u berbi {god}.{kupKg > 0 ? ` Od toga kupljeno ${num(kupKg, 0)} kg.` : ""}</div>
+          <div className="text-mute mb-4">{tr("ukupno u berbi")}{" "}{god}.{kupKg > 0 ? ` Od toga kupljeno ${num(kupKg, 0)} kg.` : ""}</div>
           <div className="space-y-2">
             {bySorta.map(([s, kg]) => (
               <div key={s}>
@@ -82,11 +83,11 @@ export default function BerbaView() {
         </section>
         <section>
           <Seg value={po} onChange={setPo} options={[["dan", "Po danima"], ["tabla", "Po tablama"]]} />
-          {!list.length && <p className="text-mute">Nema upisanih dovoza za {god}. Dodirni „Upiši dovoz”.</p>}
+          {!list.length && <p className="text-mute">{tr("Nema upisanih dovoza za")}{" "}{god}{tr(". Dodirni „Upiši dovoz”.")}</p>}
           {list.length > 0 && (
             <div className="flex items-center mb-2">
-              <span className="text-sm text-mute">{mn(grupe.length, po === "dan" ? ["dan", "dana", "dana"] : ["tabla", "table", "tabli"])} · dodirni za detalje</span>
-              <button onClick={() => setOtv(sveOtv ? {} : Object.fromEntries(grupe.map(([k]) => [po + k, true])))} className="ml-auto text-[15px] font-semibold text-wine underline underline-offset-2 min-h-10">{sveOtv ? "Zatvori sve" : "Otvori sve"}</button>
+              <span className="text-sm text-mute">{mn(grupe.length, po === "dan" ? ["dan", "dana", "dana"] : ["tabla", "table", "tabli"])}{" "}{tr("· dodirni za detalje")}</span>
+              <button onClick={() => setOtv(sveOtv ? {} : Object.fromEntries(grupe.map(([k]) => [po + k, true])))} className="ml-auto text-[15px] font-semibold text-wine underline underline-offset-2 min-h-10">{sveOtv ? tr("Zatvori sve") : tr("Otvori sve")}</button>
             </div>
           )}
           {grupe.map(([k, l], i) => {
@@ -138,46 +139,46 @@ export function BerbaSheet({ id }: { id?: string }) {
     const r = e ? await sb.from("podrum_berba").update(row).eq("id", e.id) : await sb.from("podrum_berba").insert({ ...row, ime: me?.ime || null, user_id: userId });
     setBusy(false);
     if (r.error) return setErr("Ne mogu spremiti.");
-    await reload(); setToast({ text: `${e ? "Ispravljeno" : "Upisano"}: ${num(kg, 0)} kg ${f.sorta}` }); close();
+    await reload(); setToast({ text: `${e ? tr("Ispravljeno") : tr("Upisano")}: ${num(kg, 0)} kg ${f.sorta}` }); close();
   };
   const remove = async () => {
     if (!e) return;
     const { error } = await sb.from("podrum_berba").update({ obrisano: true }).eq("id", e.id);
     if (error) return setErr("Ne mogu obrisati.");
-    await reload(); setToast({ text: "Dovoz je obrisan. Promjena ostaje zapisana u dnevniku." }); close();
+    await reload(); setToast({ text: tr("Dovoz je obrisan. Promjena ostaje zapisana u dnevniku.") }); close();
   };
 
   return (
-    <Sheet open onClose={close} title={e ? "Ispravi dovoz" : "Upiši dovoz grožđa"}>
-      <p className="text-mute mb-4">Svaki dovoz na vagu je jedan upis. Babo upiši ako si mjerio.</p>
-      <Field label="Datum" htmlFor="d"><Input id="d" type="date" value={f.datum || ""} onChange={(x) => setF({ ...f, datum: x.target.value })} /></Field>
-      <Field label="Čije je grožđe?"><Seg value={f.porijeklo} onChange={(v) => setF({ ...f, porijeklo: v })} options={[["vlastito", "Naše"], ["kupljeno", "Kupljeno"]]} /></Field>
+    <Sheet open onClose={close} title={e ? tr("Ispravi dovoz") : tr("Upiši dovoz grožđa")}>
+      <p className="text-mute mb-4">{tr("Svaki dovoz na vagu je jedan upis. Babo upiši ako si mjerio.")}</p>
+      <Field label={tr("Datum")} htmlFor="d"><Input id="d" type="date" value={f.datum || ""} onChange={(x) => setF({ ...f, datum: x.target.value })} /></Field>
+      <Field label={tr("Čije je grožđe?")}><Seg value={f.porijeklo} onChange={(v) => setF({ ...f, porijeklo: v })} options={[["vlastito", "Naše"], ["kupljeno", "Kupljeno"]]} /></Field>
       {f.porijeklo === "vlastito" ? (
-        <Field label="Tabla" help="Sorta se popuni sama." htmlFor="t">
+        <Field label={tr("Tabla")} help={tr("Sorta se popuni sama.")} htmlFor="t">
           <Select id="t" value={f.parcela_id} onChange={(x) => setP(x.target.value)}>
-            <option value="">Bez table</option>
+            <option value="">{tr("Bez table")}</option>
             {parc.map((p) => <option key={p.id} value={p.id}>{p.oznaka}{p.sorta ? ` · ${p.sorta}` : ""}</option>)}
           </Select>
         </Field>
       ) : (
         <div className="grid grid-cols-[1fr_8rem] gap-3">
-          <Field label="Od koga" htmlFor="dob"><Input id="dob" list="dobavljaci" value={f.dobavljac} onChange={(x) => { const v = x.target.value; const zadnji = data.berba.find((b) => !b.obrisano && b.dobavljac?.toLowerCase() === v.trim().toLowerCase() && b.cijena_kg != null); setF({ ...f, dobavljac: v, cijena: f.cijena || (zadnji ? String(zadnji.cijena_kg).replace(".", ",") : "") }); }} placeholder="ime vinogradara" /></Field>
+          <Field label={tr("Od koga")} htmlFor="dob"><Input id="dob" list="dobavljaci" value={f.dobavljac} onChange={(x) => { const v = x.target.value; const zadnji = data.berba.find((b) => !b.obrisano && b.dobavljac?.toLowerCase() === v.trim().toLowerCase() && b.cijena_kg != null); setF({ ...f, dobavljac: v, cijena: f.cijena || (zadnji ? String(zadnji.cijena_kg).replace(".", ",") : "") }); }} placeholder={tr("ime vinogradara")} /></Field>
           <datalist id="dobavljaci">{data.dobavljaci.filter((d) => d.aktivan).map((d) => <option key={d.id} value={d.naziv} />)}</datalist>
-          <Field label="Cijena" htmlFor="cj"><NumInput id="cj" value={f.cijena} onChange={(x) => setF({ ...f, cijena: x })} unit={valuta() + "/kg"} /></Field>
+          <Field label={tr("Cijena")} htmlFor="cj"><NumInput id="cj" value={f.cijena} onChange={(x) => setF({ ...f, cijena: x })} unit={valuta() + "/kg"} /></Field>
         </div>
       )}
-      <Field label="Sorta" htmlFor="s">
+      <Field label={tr("Sorta")} htmlFor="s">
         <Input id="s" list="sorte" value={f.sorta} onChange={(x) => setF({ ...f, sorta: x.target.value })} />
         <datalist id="sorte">{sorte.map((s) => <option key={s} value={s} />)}</datalist>
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Kilograma" htmlFor="kg"><NumInput id="kg" value={f.kg} onChange={(x) => setF({ ...f, kg: x })} unit="kg" /></Field>
-        <Field label="Šećer" htmlFor="b"><NumInput id="b" value={f.babo} onChange={(x) => setF({ ...f, babo: x })} unit="°Babo" /></Field>
+        <Field label={tr("Kilograma")} htmlFor="kg"><NumInput id="kg" value={f.kg} onChange={(x) => setF({ ...f, kg: x })} unit="kg" /></Field>
+        <Field label={tr("Šećer")} htmlFor="b"><NumInput id="b" value={f.babo} onChange={(x) => setF({ ...f, babo: x })} unit="°Babo" /></Field>
       </div>
-      <Field label="Napomena" htmlFor="n"><Input id="n" value={f.napomena} onChange={(x) => setF({ ...f, napomena: x.target.value })} placeholder="npr. krajevi, vrhovi, zdravo grožđe" /></Field>
+      <Field label={tr("Napomena")} htmlFor="n"><Input id="n" value={f.napomena} onChange={(x) => setF({ ...f, napomena: x.target.value })} placeholder={tr("npr. krajevi, vrhovi, zdravo grožđe")} /></Field>
       {err && <Notice tone="error">{err}</Notice>}
-      <Btn className="w-full mb-3" disabled={busy} onClick={save}>{busy ? "Spremam…" : e ? "Spremi ispravak" : "Spremi dovoz"}</Btn>
-      {e && <Btn kind="danger" className="w-full" onClick={remove}>Obriši ovaj dovoz</Btn>}
+      <Btn className="w-full mb-3" disabled={busy} onClick={save}>{busy ? tr("Spremam…") : e ? tr("Spremi ispravak") : tr("Spremi dovoz")}</Btn>
+      {e && <Btn kind="danger" className="w-full" onClick={remove}>{tr("Obriši ovaj dovoz")}</Btn>}
     </Sheet>
   );
 }

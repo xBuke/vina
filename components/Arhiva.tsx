@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useState } from "react";
 import { sb } from "@/lib/supabase";
 import { arhivaStanje, bocaZalihaFmt, useStore } from "@/lib/store";
@@ -27,7 +28,7 @@ function useArhiva() {
 }
 
 function DateField({ v, set }: { v: string; set: (s: string) => void }) {
-  return <Field label="Datum" htmlFor="dt"><Input id="dt" type="date" value={v} max={today()} onChange={(e) => set(e.target.value)} /></Field>;
+  return <Field label={tr("Datum")} htmlFor="dt"><Input id="dt" type="date" value={v} max={today()} onChange={(e) => set(e.target.value)} /></Field>;
 }
 
 export default function ArhivaView() {
@@ -48,7 +49,7 @@ export default function ArhivaView() {
   const godine = sve.filter((a) => (stanje.get(a.id) || 0) > 0 && a.godiste).map((a) => a.godiste!);
   const praznih = sve.filter((a) => !(stanje.get(a.id) || 0)).length;
 
-  const kljuc = (a: Arhiva) => (sl === "vino" ? a.naziv : sl === "godiste" ? (a.godiste ? String(a.godiste) : "Bez godišta") : a.mjesto?.trim() || "Bez mjesta");
+  const kljuc = (a: Arhiva) => (sl === "vino" ? a.naziv : sl === "godiste" ? (a.godiste ? String(a.godiste) : tr("Bez godišta")) : a.mjesto?.trim() || tr("Bez mjesta"));
   const g = new Map<string, typeof rows>();
   rows.forEach((r) => g.set(kljuc(r.a), [...(g.get(kljuc(r.a)) || []), r]));
   const keys = [...g.keys()].sort((x, y) =>
@@ -60,9 +61,9 @@ export default function ArhivaView() {
     <div>
       <div className="flex flex-wrap items-center gap-3 mb-1">
         <div className="flex-1" />
-        <Btn onClick={() => open({ kind: "arhiva-nova" })}>+ Dodaj u arhivu</Btn>
+        <Btn onClick={() => open({ kind: "arhiva-nova" })}>{tr("+ Dodaj u arhivu")}</Btn>
       </div>
-      <p className="text-mute mb-4">Boce koje čuvate. Možeš ih prebaciti iz zalihe nakon punjenja ili upisati stara godišta koja već stoje u arhivi.</p>
+      <p className="text-mute mb-4">{tr("Boce koje čuvate. Možeš ih prebaciti iz zalihe nakon punjenja ili upisati stara godišta koja već stoje u arhivi.")}</p>
 
       {sve.length > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 mb-4">
@@ -83,12 +84,12 @@ export default function ArhivaView() {
       {sve.length > 0 ? (
         <>
           <div className="relative mb-3">
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Traži vino, godište ili mjesto" aria-label="Traži u arhivi"
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Traži vino, godište ili mjesto")} aria-label={tr("Traži u arhivi")}
               className="w-full rounded-xl border border-stone-300 px-4 min-h-12 text-[17px] focus:outline-2 focus:outline-wine" />
-            {q && <button onClick={() => setQ("")} aria-label="Očisti" className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full hover:bg-stone-100 text-xl">×</button>}
+            {q && <button onClick={() => setQ("")} aria-label={tr("Očisti")} className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full hover:bg-stone-100 text-xl">×</button>}
           </div>
-          <div className="text-[15px] font-semibold mb-1.5">Složi po</div>
-          <div role="radiogroup" aria-label="Složi arhivu po" className="flex rounded-xl bg-stone-200/70 p-1 mb-2">
+          <div className="text-[15px] font-semibold mb-1.5">{tr("Složi po")}</div>
+          <div role="radiogroup" aria-label={tr("Složi arhivu po")} className="flex rounded-xl bg-stone-200/70 p-1 mb-2">
             {([["vino", "Vinu"], ["godiste", "Godištu"], ["mjesto", "Mjestu"]] as [Slaganje, string][]).map(([k, t]) => (
               <button key={k} role="radio" aria-checked={sl === k} onClick={() => { setSl(k); lsSet("podrum-arhiva-slozi", k); }}
                 className={`flex-1 h-10 rounded-lg text-[15px] font-semibold ${sl === k ? "bg-white shadow-sm" : "text-mute"}`}>{t}</button>
@@ -99,7 +100,7 @@ export default function ArhivaView() {
               <label className="inline-flex items-center gap-2 text-[15px]"><input type="checkbox" checked={prazne} onChange={(e) => setPrazne(e.target.checked)} className="w-5 h-5 accent-[#7a1f35]" /> Prikaži i potrošene ({praznih})</label>
             )}
             {keys.length > 1 && (
-              <button onClick={() => setOtv(Object.fromEntries(keys.map((k) => [sl + k, !sveOtv])))} className="ml-auto text-[15px] font-semibold text-wine underline underline-offset-2">{sveOtv ? "Zatvori sve" : "Otvori sve"}</button>
+              <button onClick={() => setOtv(Object.fromEntries(keys.map((k) => [sl + k, !sveOtv])))} className="ml-auto text-[15px] font-semibold text-wine underline underline-offset-2">{sveOtv ? tr("Zatvori sve") : tr("Otvori sve")}</button>
             )}
           </div>
           {keys.map((k) => {
@@ -110,7 +111,7 @@ export default function ArhivaView() {
               <Harmonika key={sl + k} open={o} onToggle={() => setOtv({ ...otv, [sl + k]: !o })}
                 className="rounded-2xl border border-line bg-panel mb-2 overflow-hidden" headClass="px-4 py-3"
                 naslov={k} meta={mn(list.length, ["stavka", "stavke", "stavki"])}
-                desno={<span className="font-cond font-bold text-[19px]">{num(n, 0)} boca</span>}
+                desno={<span className="font-cond font-bold text-[19px]">{num(n, 0)}{" "}{tr("boca")}</span>}
                 ispod={!o ? <span className="text-[13px] text-mute block truncate">{list.map((r) => (sl === "vino" ? r.a.godiste || "?" : imeStavke(r.a))).join(" · ")}</span> : undefined}>
                 <div className="border-t border-line bg-white">
                   {list.map(({ a, n: kom }) => {
@@ -122,7 +123,7 @@ export default function ArhivaView() {
                         <span className="min-w-0">
                           <span className="flex items-center gap-2 font-semibold text-[16px]">
                             {v && <Dot c={v.boja} size={11} />}
-                            <span className="leading-tight">{sl === "vino" ? (a.godiste ? `Godište ${a.godiste}` : "Bez godišta") : imeStavke(a)}</span>
+                            <span className="leading-tight">{sl === "vino" ? (a.godiste ? `Godište ${a.godiste}` : tr("Bez godišta")) : imeStavke(a)}</span>
                           </span>
                           <span className="block text-[13px] text-mute mt-0.5">
                             {[a.format !== 0.75 ? fmtIme(a.format) : "", sl !== "mjesto" ? a.mjesto || "" : "", oc ? `ocjena ${num(oc.ocjena)}` : "", a.cijena ? `${eur(a.cijena)}/boca` : ""].filter(Boolean).join(" · ") || "0,75 L"}
@@ -139,13 +140,13 @@ export default function ArhivaView() {
               </Harmonika>
             );
           })}
-          {!keys.length && <p className="text-mute text-center py-8">Ništa ne odgovara pretrazi.</p>}
+          {!keys.length && <p className="text-mute text-center py-8">{tr("Ništa ne odgovara pretrazi.")}</p>}
         </>
       ) : (
         <div className="rounded-2xl border border-dashed border-stone-300 p-6 text-center">
-          <p className="text-lg font-semibold mb-1">Arhiva je prazna</p>
+          <p className="text-lg font-semibold mb-1">{tr("Arhiva je prazna")}</p>
           <p className="text-mute mb-4">Dodaj prva arhivska vina. Mjesto (regal, polica, kutija…) upisuješ kako ti odgovara, a arhivu možeš složiti po vinu, godištu ili mjestu.</p>
-          <Btn onClick={() => open({ kind: "arhiva-nova" })}>+ Dodaj u arhivu</Btn>
+          <Btn onClick={() => open({ kind: "arhiva-nova" })}>{tr("+ Dodaj u arhivu")}</Btn>
         </div>
       )}
     </div>
@@ -215,13 +216,13 @@ export function ArhivaNova({ vino: vinoPre, format: fmtPre, onClose }: { vino?: 
   };
 
   return (
-    <Sheet open onClose={onClose} title="Dodaj u arhivu">
+    <Sheet open onClose={onClose} title={tr("Dodaj u arhivu")}>
       <Seg value={nacin} onChange={setNacin} options={[["zaliha", "Iz zalihe boca"], ["rucno", "Stara godišta"]]} />
       {nacin === "zaliha" ? (
         izZalihe.length ? (
           <>
-            <p className="text-mute mb-3">Boce se miču sa zalihe za prodaju i idu u arhivu.</p>
-            <div className="font-semibold mb-1.5">Koje vino?</div>
+            <p className="text-mute mb-3">{tr("Boce se miču sa zalihe za prodaju i idu u arhivu.")}</p>
+            <div className="font-semibold mb-1.5">{tr("Koje vino?")}</div>
             <div className="grid gap-2 mb-4" role="radiogroup">
               {izZalihe.map(({ v, f, n: kn }) => {
                 const k = `${v.id}|${f}`;
@@ -229,37 +230,37 @@ export function ArhivaNova({ vino: vinoPre, format: fmtPre, onClose }: { vino?: 
                   <button key={k} role="radio" aria-checked={odabir === k} onClick={() => setOdabir(k)}
                     className={`flex items-center gap-3 rounded-xl border px-3 min-h-12 text-left ${odabir === k ? "border-wine bg-wine/10 ring-1 ring-wine" : "border-line bg-white"}`}>
                     <Dot c={v.boja} /> <span className="font-semibold flex-1">{vinoIme(v)} <span className="font-normal text-mute">· {fmtL(f)}</span></span>
-                    <span className="text-mute tabular text-[15px]">{num(kn, 0)} na zalihi</span>
+                    <span className="text-mute tabular text-[15px]">{num(kn, 0)}{" "}{tr("na zalihi")}</span>
                   </button>
                 );
               })}
             </div>
           </>
-        ) : <Notice>Na zalihi nema boca. Prvo napuni boce iz tanka, ili odaberi „Stara godišta” za ručni upis.</Notice>
+        ) : <Notice>{tr("Na zalihi nema boca. Prvo napuni boce iz tanka, ili odaberi „Stara godišta” za ručni upis.")}</Notice>
       ) : (
         <>
-          <p className="text-mute mb-3">Za vina koja već stoje u arhivi. Upiši ih jednom, a dalje se samo bilježi što izlazi.</p>
+          <p className="text-mute mb-3">{tr("Za vina koja već stoje u arhivi. Upiši ih jednom, a dalje se samo bilježi što izlazi.")}</p>
           <div className="grid grid-cols-[1fr_110px] gap-3">
-            <Field label="Naziv vina" htmlFor="an"><Input id="an" list="arh-nazivi" value={naziv} onChange={(e) => setNaziv(e.target.value)} placeholder="npr. Plavac Mali" /></Field>
-            <Field label="Godište" htmlFor="ag"><NumInput id="ag" value={god} onChange={setGod} placeholder="2015" /></Field>
+            <Field label={tr("Naziv vina")} htmlFor="an"><Input id="an" list="arh-nazivi" value={naziv} onChange={(e) => setNaziv(e.target.value)} placeholder={tr("npr. Plavac Mali")} /></Field>
+            <Field label={tr("Godište")} htmlFor="ag"><NumInput id="ag" value={god} onChange={setGod} placeholder="2015" /></Field>
           </div>
           <Prijedlozi id="arh-nazivi" values={[...data.vina.map((v) => v.naziv), ...data.arhiva.map((a) => a.naziv)]} />
           <FormatPicker value={fmt} onChange={setFmt} />
         </>
       )}
-      <Field label="Broj boca" htmlFor="ak"><NumInput id="ak" value={n} onChange={setN} unit="boca" /></Field>
-      <Field label="Mjesto (nije obavezno)" help="Kako god vi to zovete: regal, polica, kutija… Isto mjesto se kasnije nudi samo." htmlFor="am">
-        <Input id="am" list="arh-mjesta" value={mjesto} onChange={(e) => setMjesto(e.target.value)} placeholder="npr. Regal A, polica 3" />
+      <Field label={tr("Broj boca")} htmlFor="ak"><NumInput id="ak" value={n} onChange={setN} unit="boca" /></Field>
+      <Field label={tr("Mjesto (nije obavezno)")} help={tr("Kako god vi to zovete: regal, polica, kutija… Isto mjesto se kasnije nudi samo.")} htmlFor="am">
+        <Input id="am" list="arh-mjesta" value={mjesto} onChange={(e) => setMjesto(e.target.value)} placeholder={tr("npr. Regal A, polica 3")} />
       </Field>
       <Prijedlozi id="arh-mjesta" values={mjesta} />
-      <Field label="Vrijednost po boci (nije obavezno)" htmlFor="ac"><NumInput id="ac" value={cijena} onChange={setCijena} unit={valuta()} /></Field>
-      {nacin === "rucno" && <Field label="Napomena (nije obavezno)" htmlFor="anp"><Input id="anp" value={nap} onChange={(e) => setNap(e.target.value)} placeholder="npr. nagrađeno zlatom 2018." /></Field>}
+      <Field label={tr("Vrijednost po boci (nije obavezno)")} htmlFor="ac"><NumInput id="ac" value={cijena} onChange={setCijena} unit={valuta()} /></Field>
+      {nacin === "rucno" && <Field label={tr("Napomena (nije obavezno)")} htmlFor="anp"><Input id="anp" value={nap} onChange={(e) => setNap(e.target.value)} placeholder={tr("npr. nagrađeno zlatom 2018.")} /></Field>}
       <DateField v={dat} set={setDat} />
       {kom > 0 && (nacin === "rucno" ? naziv.trim() : sel) && (
-        <Summary>U arhivu ide <b>{num(kom, 0)} boca</b> {nacin === "zaliha" && sel ? `${vinoIme(sel.v)} (${fmtL(sel.f)})` : `${naziv.trim()} ${god} (${fmtL(fmt)})`}{mjesto.trim() ? `, ${mjesto.trim()}` : ""}.</Summary>
+        <Summary>{tr("U arhivu ide")}{" "}<b>{num(kom, 0)}{" "}{tr("boca")}</b> {nacin === "zaliha" && sel ? `${vinoIme(sel.v)} (${fmtL(sel.f)})` : `${naziv.trim()} ${god} (${fmtL(fmt)})`}{mjesto.trim() ? `, ${mjesto.trim()}` : ""}.</Summary>
       )}
       {err && <Notice tone="error">{err}</Notice>}
-      <Btn className="w-full" disabled={busy} onClick={save}>{busy ? "Spremam…" : "Spremi u arhivu"}</Btn>
+      <Btn className="w-full" disabled={busy} onClick={save}>{busy ? tr("Spremam…") : tr("Spremi u arhivu")}</Btn>
     </Sheet>
   );
 }
@@ -289,13 +290,13 @@ export function ArhivaSheet({ id }: { id: string }) {
               <div className="font-cond font-bold text-[44px] leading-none tabular">{num(n, 0)}</div>
               <div className="text-mute">{n === 1 ? "boca" : n >= 2 && n <= 4 ? "boce" : "boca"} od {fmtIme(a.format)}</div>
             </div>
-            {a.cijena ? <div className="ml-auto text-right"><div className="font-cond font-bold text-[24px] tabular">{eur(n * a.cijena)}</div><div className="text-mute text-sm">{eur(a.cijena)}/boca</div></div> : null}
+            {a.cijena ? <div className="ml-auto text-right"><div className="font-cond font-bold text-[24px] tabular">{eur(n * a.cijena)}</div><div className="text-mute text-sm">{eur(a.cijena)}{tr("/boca")}</div></div> : null}
           </div>
           <dl className="rounded-2xl bg-panel px-4 py-1 mb-4">
             {([
-              ["Mjesto", a.mjesto || <span className="text-mute">nije upisano</span>],
-              ["Vino", v ? <button onClick={() => open({ kind: "vino", id: v.id })} className="inline-flex items-center gap-1.5 font-semibold underline underline-offset-2"><Dot c={v.boja} size={11} />{vinoIme(v)}</button> : <span className="text-mute">staro godište, upisano ručno</span>],
-              ["Zadnja ocjena", oc ? <span><b>{num(oc.ocjena)}</b> <span className="text-mute">· {fd(oc.datum)} · {prije(oc.datum)}</span></span> : <span className="text-mute">još nije kušano</span>],
+              ["Mjesto", a.mjesto || <span className="text-mute">{tr("nije upisano")}</span>],
+              ["Vino", v ? <button onClick={() => open({ kind: "vino", id: v.id })} className="inline-flex items-center gap-1.5 font-semibold underline underline-offset-2"><Dot c={v.boja} size={11} />{vinoIme(v)}</button> : <span className="text-mute">{tr("staro godište, upisano ručno")}</span>],
+              ["Zadnja ocjena", oc ? <span><b>{num(oc.ocjena)}</b> <span className="text-mute">· {fd(oc.datum)} · {prije(oc.datum)}</span></span> : <span className="text-mute">{tr("još nije kušano")}</span>],
               ...(a.napomena ? [["Napomena", a.napomena] as [string, React.ReactNode]] : []),
             ] as [string, React.ReactNode][]).map(([l, x]) => (
               <div key={l} className="grid grid-cols-[110px_1fr] gap-x-3 py-2 border-b border-line last:border-b-0">
@@ -304,7 +305,7 @@ export function ArhivaSheet({ id }: { id: string }) {
             ))}
           </dl>
 
-          <p className="font-bold text-lg mb-2">Što želiš napraviti?</p>
+          <p className="font-bold text-lg mb-2">{tr("Što želiš napraviti?")}</p>
           <div className="grid grid-cols-2 gap-2 mb-4">
             {([
               ["izvadi", "Izvadi boce", "prodaja, poklon, natjecanje…", n > 0],
@@ -321,7 +322,7 @@ export function ArhivaSheet({ id }: { id: string }) {
 
           {kusanja.length > 0 && (
             <div className="rounded-2xl border border-line mb-3 px-4 py-3">
-              <div className="font-bold text-[17px] mb-1">Kušanja</div>
+              <div className="font-bold text-[17px] mb-1">{tr("Kušanja")}</div>
               <ul className="divide-y divide-line">
                 {kusanja.map(({ k, o }) => (
                   <li key={k.id} className="py-2">
@@ -334,7 +335,7 @@ export function ArhivaSheet({ id }: { id: string }) {
           )}
 
           <div className="rounded-2xl border border-line mb-3">
-            <Harmonika open={povOtv} onToggle={() => setPovOtv(!povOtv)} naslov="Ulazi i izlazi" meta={mn(kr.length, ["unos", "unosa", "unosa"])}>
+            <Harmonika open={povOtv} onToggle={() => setPovOtv(!povOtv)} naslov={tr("Ulazi i izlazi")} meta={mn(kr.length, ["unos", "unosa", "unosa"])}>
               <ul className="divide-y divide-line px-4 pb-2">
                 {kr.map(({ k, o }) => (
                   <li key={k.id} className={`py-2.5 ${o?.ponistena_s ? "opacity-50" : ""}`}>
@@ -348,7 +349,7 @@ export function ArhivaSheet({ id }: { id: string }) {
                       {!o.ponistena_s && o.user_id && o.vrsta !== "ponistenje" && <UndoBtn opId={o.id} className="ml-auto" />}</div>}
                   </li>
                 ))}
-                {!kr.length && <li className="py-2 text-mute">Još ništa.</li>}
+                {!kr.length && <li className="py-2 text-mute">{tr("Još ništa.")}</li>}
               </ul>
             </Harmonika>
           </div>
@@ -398,29 +399,29 @@ function Izvadi({ a, n, done }: { a: Arhiva; n: number; done: () => void }) {
   };
   return (
     <div>
-      <h3 className="text-xl font-bold mb-1">Izvadi iz arhive</h3>
-      <p className="text-mute mb-4">{imeStavke(a)}, u arhivi {num(n, 0)} boca.</p>
-      <div className="font-semibold mb-1.5">Zašto?</div>
+      <h3 className="text-xl font-bold mb-1">{tr("Izvadi iz arhive")}</h3>
+      <p className="text-mute mb-4">{imeStavke(a)}, u arhivi {num(n, 0)}{" "}{tr("boca.")}</p>
+      <div className="font-semibold mb-1.5">{tr("Zašto?")}</div>
       <div className="grid grid-cols-3 gap-2 mb-4" role="radiogroup">
         {RAZLOZI_IZLAZA.map(([r, l]) => (
           <button key={r} role="radio" aria-checked={razlog === r} onClick={() => setRazlog(r)}
             className={`min-h-12 rounded-xl border px-2 font-semibold text-[15px] ${razlog === r ? "border-wine bg-wine/10 text-wine" : "border-stone-300 bg-white"}`}>{l}</button>
         ))}
       </div>
-      <Field label="Broj boca" htmlFor="ik"><NumInput id="ik" value={kom} onChange={setKom} unit="boca" /></Field>
+      <Field label={tr("Broj boca")} htmlFor="ik"><NumInput id="ik" value={kom} onChange={setKom} unit="boca" /></Field>
       {razlog === "prodaja" && (
         <>
           <KupacPicker value={k} onChange={setK} />
-          <Field label="Cijena po boci" htmlFor="ic"><NumInput id="ic" value={cijena} onChange={setCijena} unit={valuta()} /></Field>
+          <Field label={tr("Cijena po boci")} htmlFor="ic"><NumInput id="ic" value={cijena} onChange={setCijena} unit={valuta()} /></Field>
         </>
       )}
-      <Field label={razlog === "prodaja" ? "Napomena (nije obavezno)" : "Kome ili zašto (nije obavezno)"} htmlFor="ib">
+      <Field label={razlog === "prodaja" ? tr("Napomena (nije obavezno)") : tr("Kome ili zašto (nije obavezno)")} htmlFor="ib">
         <Input id="ib" value={bilj} onChange={(e) => setBilj(e.target.value)} placeholder={razlog === "natjecanje" ? "npr. Decanter 2027." : razlog === "poklon" ? "npr. gosti iz Zagreba" : ""} />
       </Field>
       <DateField v={dat} set={setDat} />
-      {b > 0 && <Summary>Iz arhive izlazi <b>{num(b, 0)} boca</b>{razlog === "prodaja" && cij != null ? <> za <b>{eur(b * cij)}</b>. Prodaja se vidi i u Prodaji</> : ""}. Ostaje {num(Math.max(0, n - b), 0)}.</Summary>}
+      {b > 0 && <Summary>{tr("Iz arhive izlazi")}{" "}<b>{num(b, 0)}{" "}{tr("boca")}</b>{razlog === "prodaja" && cij != null ? <> za <b>{eur(b * cij)}</b>{tr(". Prodaja se vidi i u Prodaji")}</> : ""}. Ostaje {num(Math.max(0, n - b), 0)}.</Summary>}
       {err && <Notice tone="error">{err}</Notice>}
-      <Btn className="w-full" disabled={busy} onClick={save}>{busy ? "Spremam…" : "Spremi izlaz"}</Btn>
+      <Btn className="w-full" disabled={busy} onClick={save}>{busy ? tr("Spremam…") : tr("Spremi izlaz")}</Btn>
     </div>
   );
 }
@@ -450,16 +451,16 @@ function Kusanje({ a, n, done }: { a: Arhiva; n: number; done: () => void }) {
   };
   return (
     <div>
-      <h3 className="text-xl font-bold mb-1">Kušanje: {imeStavke(a)}</h3>
-      <p className="text-mute mb-4">Zapiši kako se vino razvija. Ako je otvorena boca iz arhive, ona se skida sa stanja.</p>
+      <h3 className="text-xl font-bold mb-1">{tr("Kušanje:")}{" "}{imeStavke(a)}</h3>
+      <p className="text-mute mb-4">{tr("Zapiši kako se vino razvija. Ako je otvorena boca iz arhive, ona se skida sa stanja.")}</p>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Ocjena (0–100)" htmlFor="ko"><NumInput id="ko" value={ocjena} onChange={setOcjena} placeholder="npr. 91" /></Field>
-        <Field label="Otvoreno boca" htmlFor="kb"><NumInput id="kb" value={otv} onChange={setOtv} unit="boca" /></Field>
+        <Field label={tr("Ocjena (0–100)")} htmlFor="ko"><NumInput id="ko" value={ocjena} onChange={setOcjena} placeholder={tr("npr. 91")} /></Field>
+        <Field label={tr("Otvoreno boca")} htmlFor="kb"><NumInput id="kb" value={otv} onChange={setOtv} unit="boca" /></Field>
       </div>
-      <Field label="Bilješke kušanja" htmlFor="kbi"><Textarea id="kbi" value={bilj} onChange={(e) => setBilj(e.target.value)} placeholder="Boja, miris, okus, koliko još može stajati…" /></Field>
+      <Field label={tr("Bilješke kušanja")} htmlFor="kbi"><Textarea id="kbi" value={bilj} onChange={(e) => setBilj(e.target.value)} placeholder={tr("Boja, miris, okus, koliko još može stajati…")} /></Field>
       <DateField v={dat} set={setDat} />
       {err && <Notice tone="error">{err}</Notice>}
-      <Btn className="w-full" disabled={busy} onClick={save}>{busy ? "Spremam…" : "Spremi kušanje"}</Btn>
+      <Btn className="w-full" disabled={busy} onClick={save}>{busy ? tr("Spremam…") : tr("Spremi kušanje")}</Btn>
     </div>
   );
 }
@@ -489,12 +490,12 @@ function DodajBoce({ a, done }: { a: Arhiva; done: () => void }) {
   };
   return (
     <div>
-      <h3 className="text-xl font-bold mb-3">Dodaj boce: {imeStavke(a)}</h3>
+      <h3 className="text-xl font-bold mb-3">{tr("Dodaj boce:")}{" "}{imeStavke(a)}</h3>
       {naZalihi > 0 && <Seg value={nacin} onChange={setNacin} options={[["zaliha", `Iz zalihe (${num(naZalihi, 0)})`], ["rucno", "Ručni upis"]]} />}
-      <Field label="Broj boca" htmlFor="db"><NumInput id="db" value={kom} onChange={setKom} unit="boca" autoFocus /></Field>
+      <Field label={tr("Broj boca")} htmlFor="db"><NumInput id="db" value={kom} onChange={setKom} unit="boca" autoFocus /></Field>
       <DateField v={dat} set={setDat} />
       {err && <Notice tone="error">{err}</Notice>}
-      <Btn className="w-full" disabled={busy} onClick={save}>{busy ? "Spremam…" : "Dodaj u arhivu"}</Btn>
+      <Btn className="w-full" disabled={busy} onClick={save}>{busy ? tr("Spremam…") : tr("Dodaj u arhivu")}</Btn>
     </div>
   );
 }
@@ -505,7 +506,7 @@ function UrediArhivu({ a, n, done }: { a: Arhiva; n: number; done: () => void })
   const [stvarno, setStvarno] = useState("");
   const [busy, setBusy] = useState(false);
   const spremi = async () => {
-    if (!f.naziv.trim()) return setToast({ text: "Naziv ne smije biti prazan.", error: true });
+    if (!f.naziv.trim()) return setToast({ text: tr("Naziv ne smije biti prazan."), error: true });
     setBusy(true);
     const { error } = await sb.from("podrum_arhiva").update({
       naziv: f.naziv.trim(), godiste: f.god.trim() ? Math.round(parseNum(f.god) || 0) || null : null, mjesto: f.mjesto.trim() || null,
@@ -516,8 +517,8 @@ function UrediArhivu({ a, n, done }: { a: Arhiva; n: number; done: () => void })
       await op({ vrsta: "arhiva_ispravak", opis: `Arhiva: ispravak stanja ${imeStavke(a)} s ${num(n, 0)} na ${num(st, 0)} boca`, vino: a.vino_id, arhiva: [{ stavka: a.id, kolicina: st - n, razlog: "ispravak" }] });
     } else await reload();
     setBusy(false);
-    if (error) return setToast({ text: "Ne mogu spremiti.", error: true });
-    if (st == null || st === n) setToast({ text: "Spremljeno." });
+    if (error) return setToast({ text: tr("Ne mogu spremiti."), error: true });
+    if (st == null || st === n) setToast({ text: tr("Spremljeno.") });
     done();
   };
   const makni = async () => {
@@ -526,19 +527,19 @@ function UrediArhivu({ a, n, done }: { a: Arhiva; n: number; done: () => void })
   };
   return (
     <div>
-      <h3 className="text-xl font-bold mb-3">Uredi: {imeStavke(a)}</h3>
+      <h3 className="text-xl font-bold mb-3">{tr("Uredi:")}{" "}{imeStavke(a)}</h3>
       <div className="grid grid-cols-[1fr_110px] gap-3">
-        <Field label="Naziv vina" htmlFor="un"><Input id="un" value={f.naziv} onChange={(e) => setF({ ...f, naziv: e.target.value })} /></Field>
-        <Field label="Godište" htmlFor="ug"><NumInput id="ug" value={f.god} onChange={(x) => setF({ ...f, god: x })} /></Field>
+        <Field label={tr("Naziv vina")} htmlFor="un"><Input id="un" value={f.naziv} onChange={(e) => setF({ ...f, naziv: e.target.value })} /></Field>
+        <Field label={tr("Godište")} htmlFor="ug"><NumInput id="ug" value={f.god} onChange={(x) => setF({ ...f, god: x })} /></Field>
       </div>
-      <Field label="Mjesto" htmlFor="um"><Input id="um" list="arh-mjesta2" value={f.mjesto} onChange={(e) => setF({ ...f, mjesto: e.target.value })} placeholder="npr. Regal A, polica 3" /></Field>
+      <Field label={tr("Mjesto")} htmlFor="um"><Input id="um" list="arh-mjesta2" value={f.mjesto} onChange={(e) => setF({ ...f, mjesto: e.target.value })} placeholder={tr("npr. Regal A, polica 3")} /></Field>
       <Prijedlozi id="arh-mjesta2" values={data.arhiva.map((x) => x.mjesto || "")} />
-      <Field label="Vrijednost po boci" htmlFor="uc"><NumInput id="uc" value={f.cijena} onChange={(x) => setF({ ...f, cijena: x })} unit={valuta()} /></Field>
-      <Field label="Napomena" htmlFor="unp"><Input id="unp" value={f.nap} onChange={(e) => setF({ ...f, nap: e.target.value })} /></Field>
-      <Field label="Stvarni broj boca (samo ako se ne slaže)" help={`Prema evidenciji ih je ${num(n, 0)}. Ispravak se zapisuje u dnevnik.`} htmlFor="us">
+      <Field label={tr("Vrijednost po boci")} htmlFor="uc"><NumInput id="uc" value={f.cijena} onChange={(x) => setF({ ...f, cijena: x })} unit={valuta()} /></Field>
+      <Field label={tr("Napomena")} htmlFor="unp"><Input id="unp" value={f.nap} onChange={(e) => setF({ ...f, nap: e.target.value })} /></Field>
+      <Field label={tr("Stvarni broj boca (samo ako se ne slaže)")} help={`Prema evidenciji ih je ${num(n, 0)}. Ispravak se zapisuje u dnevnik.`} htmlFor="us">
         <NumInput id="us" value={stvarno} onChange={setStvarno} unit="boca" placeholder={String(n)} />
       </Field>
-      <Btn className="w-full mb-3" disabled={busy} onClick={spremi}>{busy ? "Spremam…" : "Spremi"}</Btn>
+      <Btn className="w-full mb-3" disabled={busy} onClick={spremi}>{busy ? tr("Spremam…") : tr("Spremi")}</Btn>
       {n <= 0 && <Btn kind="danger" className="w-full" onClick={makni}>Makni iz arhive (nema više boca)</Btn>}
     </div>
   );

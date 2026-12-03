@@ -17,13 +17,14 @@ export function tr(hr: string, ...a: (string | number)[]): string {
   return s;
 }
 
-/** Broj s imenicom u pravom obliku za jezik, npr. brojT(3, "posuda"). Ključ je iz MNOZINE. */
-export function brojT(n: number, kljuc: keyof typeof MNOZINE): string {
-  const f = MNOZINE[kljuc][JEZIK];
-  const d = n % 10, h = n % 100;
-  let i: number;
-  if (JEZIK === "hr" || JEZIK === "sr") i = d === 1 && h !== 11 ? 0 : d >= 2 && d <= 4 && (h < 12 || h > 14) ? 1 : 2;
-  else if (JEZIK === "sl") i = h === 1 ? 0 : h === 2 ? 1 : h === 3 || h === 4 ? 2 : 3;
-  else i = n === 1 ? 0 : 1;
-  return `${n.toLocaleString("hr-HR")} ${f[Math.min(i, f.length - 1)]}`;
+/** Oblik imenice uz broj na odabranom jeziku; null ako prijevoda nema (tada vrijedi hrvatski). */
+export function oblikT(n: number, hr: [string, string, string]): string | null {
+  if (JEZIK === "hr") return null;
+  const f = MNOZINE[hr.join("|")]?.[JEZIK];
+  if (!f) return null;
+  const h = Math.abs(n) % 100, d = h % 10;
+  const i = JEZIK === "sr" ? (d === 1 && h !== 11 ? 0 : d >= 2 && d <= 4 && (h < 12 || h > 14) ? 1 : 2)
+    : JEZIK === "sl" ? (h === 1 ? 0 : h === 2 ? 1 : h === 3 || h === 4 ? 2 : 3)
+    : n === 1 ? 0 : 1;
+  return f[Math.min(i, f.length - 1)];
 }

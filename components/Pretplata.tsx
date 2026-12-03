@@ -76,8 +76,8 @@ export default function Pretplata({ v, email, druge, onSwitch, onOtvoreno }: { v
           </div>
         ) : (
           <>
-            <h1 className="text-[28px] md:text-[34px] font-bold leading-tight mb-2">{istekla ? "Pretplata je istekla" : "Još samo pretplata i krećeš"}</h1>
-            <p className="text-[17px] text-stone-700 mb-6 max-w-xl">{istekla ? "Svi podaci su sačuvani i čekaju te. Čim obnoviš pretplatu, vinarija se otvara točno kako si je ostavio." : "Vinarija je napravljena. Odaberi plaćanje mjesečno ili godišnje i odmah ulaziš. Otkazati možeš kad god želiš."}</p>
+            <h1 className="text-[28px] md:text-[34px] font-bold leading-tight mb-2">{istekla ? tr("Pretplata je istekla") : tr("Još samo pretplata i krećeš")}</h1>
+            <p className="text-[17px] text-stone-700 mb-6 max-w-xl">{istekla ? tr("Svi podaci su sačuvani i čekaju te. Čim obnoviš pretplatu, vinarija se otvara točno kako si je ostavio.") : tr("Vinarija je napravljena. Odaberi plaćanje mjesečno ili godišnje i odmah ulaziš. Otkazati možeš kad god želiš.")}</p>
             {isteklo && <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 mb-5 text-amber-950">{tr("Plaćanje još nije stiglo do nas. Ako je kartica terećena, osvježi stranicu za minutu ili nam se javi.")}{" "}<button className="underline font-semibold" onClick={() => location.reload()}>{tr("Osvježi")}</button></div>}
 
             <div className="grid md:grid-cols-2 gap-4 mb-6">

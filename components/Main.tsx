@@ -34,30 +34,30 @@ import SkladisteView, { MaterijalSheet, NabavaSheet, SerijaSheet, UnosBocaSheet 
 
 type Item = { k: string; l: string; d: string };
 const GRUPE: { g: string; items: Item[] }[] = [
-  { g: "", items: [{ k: "pregled", l: "Pregled", d: "Sve važno na jednom mjestu" }] },
-  { g: "Proizvodnja", items: [
-    { k: "podrum", l: "Podrum", d: "Tankovi, bačve i što je u njima" },
-    { k: "vina", l: "Vina", d: "Sva vina, analize i povijest" },
-    { k: "vinograd", l: "Vinograd", d: "Karta, prskanja, dozrijevanje" },
-    { k: "berba", l: "Berba i otkup", d: "Dovozi grožđa, dobavljači, obračun" },
+  { g: "", items: [{ k: "pregled", l: tr("Pregled"), d: tr("Sve važno na jednom mjestu") }] },
+  { g: tr("Proizvodnja"), items: [
+    { k: "podrum", l: tr("Podrum"), d: tr("Tankovi, bačve i što je u njima") },
+    { k: "vina", l: tr("Vina"), d: tr("Sva vina, analize i povijest") },
+    { k: "vinograd", l: tr("Vinograd"), d: tr("Karta, prskanja, dozrijevanje") },
+    { k: "berba", l: tr("Berba i otkup"), d: tr("Dovozi grožđa, dobavljači, obračun") },
   ] },
-  { g: "Prodaja", items: [
-    { k: "prodaja", l: "Prodaja", d: "Zaliha boca, izlazi, kupci" },
-    { k: "skladiste", l: "Skladište", d: "Boce na odležavanju i ambalaža" },
-    { k: "arhiva", l: "Arhiva", d: "Arhivska vina i kušanja" },
-    { k: "etikete", l: "E-etikete", d: "QR sa sastojcima za boce" },
+  { g: tr("Prodaja"), items: [
+    { k: "prodaja", l: tr("Prodaja"), d: tr("Zaliha boca, izlazi, kupci") },
+    { k: "skladiste", l: tr("Skladište"), d: tr("Boce na odležavanju i ambalaža") },
+    { k: "arhiva", l: tr("Arhiva"), d: tr("Arhivska vina i kušanja") },
+    { k: "etikete", l: tr("E-etikete"), d: tr("QR sa sastojcima za boce") },
   ] },
   { g: "Rad", items: [
-    { k: "zadaci", l: "Zadaci", d: "Radni nalozi za podrum i vinograd" },
-    { k: "izvjestaji", l: "Izvještaji", d: "AGRONET izjave i izvoz u Excel" },
-    { k: "dnevnik", l: "Dnevnik", d: "Tko je što i kada upisao" },
+    { k: "zadaci", l: tr("Zadaci"), d: tr("Radni nalozi za podrum i vinograd") },
+    { k: "izvjestaji", l: tr("Izvještaji"), d: tr("AGRONET izjave i izvoz u Excel") },
+    { k: "dnevnik", l: tr("Dnevnik"), d: tr("Tko je što i kada upisao") },
   ] },
 ];
 const DNO: Item[] = [
-  { k: "postavke", l: "Postavke", d: "Prostorije, posude, članovi" },
-  { k: "pomoc", l: "Pomoć", d: "Kratke upute" },
+  { k: "postavke", l: tr("Postavke"), d: tr("Prostorije, posude, članovi") },
+  { k: "pomoc", l: tr("Pomoć"), d: tr("Kratke upute") },
 ];
-const SVE = [...GRUPE.flatMap((g) => g.items), ...DNO, { k: "slozi", l: "Složi podrum", d: "" }, { k: "vise", l: "Više", d: "" }];
+const SVE = [...GRUPE.flatMap((g) => g.items), ...DNO, { k: "slozi", l: tr("Složi podrum"), d: "" }, { k: "vise", l: tr("Više"), d: "" }];
 const MOB = ["pregled", "podrum", "vinograd", "zadaci", "vise"];
 
 export default function Main({ email, vinarije, onSwitch, onNew, onReload, jezik, setJezik, gost, onKupi, onIzlaz }: { jezik: Jezik; setJezik: (j: Jezik) => void; gost?: boolean; onKupi?: (plan: "mjesecno" | "godisnje") => void; onIzlaz?: () => void; email: string; vinarije: { id: string; naziv: string }[]; onSwitch: (id: string) => void; onNew: () => void; onReload: (id: string) => void }) {
@@ -172,7 +172,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload, jezik
             </select>
             <button onClick={() => go("pomoc")} aria-label={tr("Pomoć")} className="md:hidden w-10 h-10 rounded-full border border-line grid place-items-center text-mute"><Icon n="pomoc" /></button>
             <button data-vodic="unos" onClick={() => open({ kind: "unos" })} className="hidden md:inline-flex items-center gap-2 rounded-xl bg-wine text-white px-4 h-10 font-semibold hover:bg-wine-dark shadow-sm">
-              <Icon n="plus" size={18} /> Novi unos
+              <Icon n="plus" size={18} /> {tr("Novi unos")}
             </button>
           </div>
         </header>
@@ -247,7 +247,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload, jezik
 
       {!panel && !toast && view !== "slozi" && (
         <button data-vodic="unos" onClick={() => open({ kind: "unos" })} className="md:hidden fixed z-30 right-4 bottom-20 rounded-full bg-wine text-white shadow-xl px-5 h-14 font-bold text-[17px] flex items-center gap-2 active:scale-95" aria-label={tr("Novi unos")}>
-          <Icon n="plus" size={22} /> Novi unos
+          <Icon n="plus" size={22} /> {tr("Novi unos")}
         </button>
       )}
       <nav aria-label={tr("Glavni izbornik")} className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-line grid grid-cols-5 pb-[env(safe-area-inset-bottom)]">

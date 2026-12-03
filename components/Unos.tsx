@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { bocaZaliha, useStore } from "@/lib/store";
 import { num, vinoIme } from "@/lib/format";
@@ -7,24 +8,24 @@ import { Dot, Notice, Sheet } from "./ui";
 
 type Need = "pun" | "pun-tank" | "any" | "none" | "boce";
 const AKCIJE: { k: string; t: string; d: string; need: Need; pitanje?: string }[] = [
-  { k: "pretoci", t: "Pretakanje", d: "Vino iz jedne posude u drugu", need: "pun", pitanje: "Iz koje posude pretačeš?" },
-  { k: "boce", t: "Punjenje boca", d: "Iz tanka u boce, ide na zalihu", need: "pun-tank", pitanje: "Iz kojeg tanka puniš boce?" },
-  { k: "bacve", t: "Punjenje bačava", d: "Iz tanka u više bačava odjednom", need: "pun-tank", pitanje: "Iz kojeg tanka puniš bačve?" },
-  { k: "analiza", t: "Analiza", d: "Babo, pH, kiseline, YAN…", need: "pun", pitanje: "Koju posudu si mjerio?" },
-  { k: "sredstvo", t: "Dodavanje sredstva", d: "Kvasac, SO₂, bentonit, hranjiva…", need: "pun", pitanje: "U koju posudu dodaješ?" },
-  { k: "dovoz", t: "Dovoz grožđa", d: "Berba: kilogrami, tabla, Babo", need: "none" },
-  { k: "prodaja-boca", t: "Prodaja boca", d: "Boce kupcu, s cijenom", need: "boce" },
-  { k: "arhiva", t: "U arhivu", d: "Boce sa zalihe ili stara godišta", need: "none" },
-  { k: "boce-unos", t: "Unos postojećih boca", d: "Već bocirana vina, i na odležavanju", need: "none" },
-  { k: "nabava", t: "Nabava ambalaže", d: "Boce, čepovi, kapice, etikete, kartoni", need: "none" },
-  { k: "masovno", t: "Sredstvo u više posuda", d: "npr. SO₂ u sve bačve odjednom", need: "none" },
-  { k: "zastita", t: "Prskanje vinograda", d: "Zaštita ili gnojidba, s karencom", need: "none" },
-  { k: "uzorak", t: "Uzorak grožđa", d: "Dozrijevanje: Babo, kiseline, pH", need: "none" },
-  { k: "mjerenje", t: "Temperatura tanka", d: "Ručno mjerenje ili granice", need: "pun-tank", pitanje: "Koji tank?" },
-  { k: "zadatak", t: "Zadatak", d: "Posao za nekoga, s rokom", need: "none" },
-  { k: "rinfuza", t: "Prodaja rinfuze", d: "Litre iz tanka kupcu, s cijenom", need: "pun-tank", pitanje: "Iz kojeg tanka prodaješ?" },
-  { k: "stanje", t: "Ispravak stanja", d: "Kad litre u aplikaciji nisu točne", need: "any", pitanje: "Koju posudu ispravljaš?" },
-  { k: "biljeska", t: "Bilješka", d: "Kušanje, temperatura, napomena", need: "any", pitanje: "Za koju posudu je bilješka?" },
+  { k: "pretoci", t: tr("Pretakanje"), d: tr("Vino iz jedne posude u drugu"), need: "pun", pitanje: tr("Iz koje posude pretačeš?") },
+  { k: "boce", t: tr("Punjenje boca"), d: tr("Iz tanka u boce, ide na zalihu"), need: "pun-tank", pitanje: tr("Iz kojeg tanka puniš boce?") },
+  { k: "bacve", t: tr("Punjenje bačava"), d: tr("Iz tanka u više bačava odjednom"), need: "pun-tank", pitanje: tr("Iz kojeg tanka puniš bačve?") },
+  { k: "analiza", t: tr("Analiza"), d: tr("Babo, pH, kiseline, YAN…"), need: "pun", pitanje: tr("Koju posudu si mjerio?") },
+  { k: "sredstvo", t: tr("Dodavanje sredstva"), d: tr("Kvasac, SO₂, bentonit, hranjiva…"), need: "pun", pitanje: tr("U koju posudu dodaješ?") },
+  { k: "dovoz", t: tr("Dovoz grožđa"), d: tr("Berba: kilogrami, tabla, Babo"), need: "none" },
+  { k: "prodaja-boca", t: tr("Prodaja boca"), d: tr("Boce kupcu, s cijenom"), need: "boce" },
+  { k: "arhiva", t: tr("U arhivu"), d: tr("Boce sa zalihe ili stara godišta"), need: "none" },
+  { k: "boce-unos", t: tr("Unos postojećih boca"), d: tr("Već bocirana vina, i na odležavanju"), need: "none" },
+  { k: "nabava", t: tr("Nabava ambalaže"), d: tr("Boce, čepovi, kapice, etikete, kartoni"), need: "none" },
+  { k: "masovno", t: tr("Sredstvo u više posuda"), d: "npr. SO₂ u sve bačve odjednom", need: "none" },
+  { k: "zastita", t: tr("Prskanje vinograda"), d: tr("Zaštita ili gnojidba, s karencom"), need: "none" },
+  { k: "uzorak", t: tr("Uzorak grožđa"), d: tr("Dozrijevanje: Babo, kiseline, pH"), need: "none" },
+  { k: "mjerenje", t: tr("Temperatura tanka"), d: tr("Ručno mjerenje ili granice"), need: "pun-tank", pitanje: tr("Koji tank?") },
+  { k: "zadatak", t: tr("Zadatak"), d: tr("Posao za nekoga, s rokom"), need: "none" },
+  { k: "rinfuza", t: tr("Prodaja rinfuze"), d: tr("Litre iz tanka kupcu, s cijenom"), need: "pun-tank", pitanje: tr("Iz kojeg tanka prodaješ?") },
+  { k: "stanje", t: tr("Ispravak stanja"), d: tr("Kad litre u aplikaciji nisu točne"), need: "any", pitanje: tr("Koju posudu ispravljaš?") },
+  { k: "biljeska", t: tr("Bilješka"), d: tr("Kušanje, temperatura, napomena"), need: "any", pitanje: tr("Za koju posudu je bilješka?") },
 ];
 
 export function UnosSheet() {
@@ -44,15 +45,15 @@ export function UnosSheet() {
   };
 
   return (
-    <Sheet open onClose={close} wide title={a ? <button onClick={() => setA(null)} className="text-left">‹ {a.t}</button> : "Novi unos"}>
+    <Sheet open onClose={close} wide title={a ? <button onClick={() => setA(null)} className="text-left">‹ {tr(a.t)}</button> : tr("Novi unos")}>
       {!a ? (
         <>
-          <p className="text-mute mb-4">Što želiš upisati? Odaberi, a aplikacija te dalje vodi korak po korak.</p>
+          <p className="text-mute mb-4">{tr("Što želiš upisati? Odaberi, a aplikacija te dalje vodi korak po korak.")}</p>
           <div className="grid grid-cols-2 gap-2 pb-2">
             {AKCIJE.map((x) => (
               <button key={x.k} onClick={() => pick(x)} className="text-left rounded-2xl border border-line bg-white px-4 py-3 min-h-20 hover:border-wine hover:bg-wine/5 focus-visible:outline-2 focus-visible:outline-wine">
-                <div className="font-bold text-[17px] leading-tight">{x.t}</div>
-                <div className="text-[14px] text-mute leading-snug mt-0.5">{x.d}</div>
+                <div className="font-bold text-[17px] leading-tight">{tr(x.t)}</div>
+                <div className="text-[14px] text-mute leading-snug mt-0.5">{tr(x.d)}</div>
               </button>
             ))}
           </div>
@@ -60,7 +61,7 @@ export function UnosSheet() {
       ) : a.need === "boce" ? (
         <BocePicker />
       ) : (
-        <PosudaPicker akcija={a.k} need={a.need} pitanje={a.pitanje || "Koja posuda?"} />
+        <PosudaPicker akcija={a.k} need={a.need} pitanje={tr(a.pitanje || tr("Koja posuda?"))} />
       )}
     </Sheet>
   );
@@ -69,14 +70,14 @@ export function UnosSheet() {
 function BocePicker() {
   const { data, vino, open } = useStore();
   const zal = [...bocaZaliha(data).entries()].filter(([, n]) => n > 0).map(([id, n]) => ({ v: vino(id)!, n })).filter((x) => x.v);
-  if (!zal.length) return <Notice>Još nema boca na zalihi. Prvo upiši „Punjenje boca” iz tanka, pa će se boce pojaviti ovdje.</Notice>;
+  if (!zal.length) return <Notice>{tr("Još nema boca na zalihi. Prvo upiši „Punjenje boca” iz tanka, pa će se boce pojaviti ovdje.")}</Notice>;
   return (
     <>
-      <p className="text-lg font-semibold mb-3">Koje vino prodaješ?</p>
+      <p className="text-lg font-semibold mb-3">{tr("Koje vino prodaješ?")}</p>
       <div className="grid gap-2">
         {zal.map(({ v, n }) => (
           <button key={v.id} onClick={() => open({ kind: "prodaja-boca", vino: v.id })} className="flex items-center gap-3 rounded-2xl border border-line px-4 min-h-16 text-left hover:border-wine">
-            <Dot c={v.boja} size={18} /><span className="flex-1 font-semibold">{vinoIme(v)}</span><span className="text-mute tabular">{num(n, 0)} boca</span>
+            <Dot c={v.boja} size={18} /><span className="flex-1 font-semibold">{vinoIme(v)}</span><span className="text-mute tabular">{num(n, 0)}{" "}{tr("boca")}</span>
           </button>
         ))}
       </div>
@@ -105,9 +106,9 @@ function PosudaPicker({ akcija, need, pitanje }: { akcija: string; need: Need; p
   return (
     <>
       <p className="text-lg font-semibold mb-2">{pitanje}</p>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Traži: oznaka ili vino" aria-label="Traži posudu" autoFocus={false}
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Traži: oznaka ili vino")} aria-label={tr("Traži posudu")} autoFocus={false}
         className="w-full rounded-xl border border-stone-300 px-4 min-h-12 text-[17px] mb-4 focus:outline-2 focus:outline-wine" />
-      {!posude.length && <Notice>{need === "any" ? "Nema posuda." : "Nema posuda s vinom koje odgovaraju. Prazne posude se ovdje ne prikazuju."}</Notice>}
+      {!posude.length && <Notice>{need === "any" ? tr("Nema posuda.") : tr("Nema posuda s vinom koje odgovaraju. Prazne posude se ovdje ne prikazuju.")}</Notice>}
       {data.prostorije.filter((r) => r.aktivna).map((r) => {
         const list = posude.filter((p) => p.prostorija_id === r.id);
         if (!list.length) return null;
@@ -141,15 +142,15 @@ function PosudaPicker({ akcija, need, pitanje }: { akcija: string; need: Need; p
               return (
                 <div key={key} className="rounded-xl border border-line mb-2">
                   <button onClick={() => setOtvorena(otvorena === key ? null : key)} className="w-full flex items-center gap-3 px-3 min-h-14 text-left" aria-expanded={otvorena === key}>
-                    <Dot c={v?.boja || "#ddd"} /><span className="flex-1"><b>{v ? vinoIme(v) : "Prazne bačve"}</b> <span className="text-mute text-sm">{l.length} bačava · {num(sum, 0)} L</span></span>
+                    <Dot c={v?.boja || "#ddd"} /><span className="flex-1"><b>{v ? vinoIme(v) : tr("Prazne bačve")}</b> <span className="text-mute text-sm">{l.length} bačava · {num(sum, 0)} L</span></span>
                     <span className="text-mute">{otvorena === key ? "▲" : "▼"}</span>
                   </button>
                   {otvorena === key && (
                     <div className="px-3 pb-3">
                       {akcija === "pretoci" && v && (
-                        <button onClick={() => open({ kind: "grupa", vino: k })} className="w-full rounded-xl bg-wine text-white font-semibold min-h-12 mb-2">Sve ove bačve odjednom</button>
+                        <button onClick={() => open({ kind: "grupa", vino: k })} className="w-full rounded-xl bg-wine text-white font-semibold min-h-12 mb-2">{tr("Sve ove bačve odjednom")}</button>
                       )}
-                      <p className="text-sm text-mute mb-1">ili odaberi jednu bačvu:</p>
+                      <p className="text-sm text-mute mb-1">{tr("ili odaberi jednu bačvu:")}</p>
                       <div className="grid gap-1.5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(52px, 1fr))" }}>
                         {l.map((b) => <button key={b.id} onClick={() => go(b)} className="rounded-lg border border-line min-h-11 font-cond font-bold text-[17px] hover:border-wine">{b.oznaka}</button>)}
                       </div>

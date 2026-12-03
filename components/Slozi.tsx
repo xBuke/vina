@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
@@ -15,13 +16,13 @@ export default function Slozi({ onDone }: { onDone: () => void }) {
   const bac = data.posude.filter((p) => p.aktivna && p.vrsta === "bacva").length;
   return (
     <div className="max-w-3xl">
-      <h1 className="text-[32px] font-bold leading-tight mb-1">Složi svoj podrum</h1>
-      <p className="text-mute mb-4">Pet kratkih koraka. Sve se sprema odmah, a kasnije možeš dodavati i mijenjati u Postavkama.</p>
+      <h1 className="text-[32px] font-bold leading-tight mb-1">{tr("Složi svoj podrum")}</h1>
+      <p className="text-mute mb-4">{tr("Pet kratkih koraka. Sve se sprema odmah, a kasnije možeš dodavati i mijenjati u Postavkama.")}</p>
       <ol className="flex gap-1 mb-6 overflow-x-auto -mx-4 px-4">
         {KORACI.map((n, i) => (
           <li key={n} className="flex-1 min-w-[96px]">
             <button onClick={() => setK(i)} className={`w-full text-left rounded-xl px-3 py-2 border ${i === k ? "border-wine bg-wine text-white" : i < k ? "border-wine/30 bg-wine/5" : "border-line"}`}>
-              <div className={`text-xs whitespace-nowrap ${i === k ? "text-white/80" : "text-mute"}`}>Korak {i + 1}</div>
+              <div className={`text-xs whitespace-nowrap ${i === k ? "text-white/80" : "text-mute"}`}>{tr("Korak")}{" "}{i + 1}</div>
               <div className="font-semibold text-[15px] whitespace-nowrap">{n}</div>
             </button>
           </li>
@@ -33,11 +34,11 @@ export default function Slozi({ onDone }: { onDone: () => void }) {
       {k === 3 && <Vina />}
       {k === 4 && <Stanje onDone={onDone} />}
       <div className="flex gap-2 mt-6 pt-4 border-t border-line">
-        {k > 0 && <Btn kind="ghost" onClick={() => setK(k - 1)}>‹ Natrag</Btn>}
+        {k > 0 && <Btn kind="ghost" onClick={() => setK(k - 1)}>{tr("‹ Natrag")}</Btn>}
         <div className="flex-1" />
-        {k < 4 ? <Btn onClick={() => setK(k + 1)}>{k === 2 && !bac ? "Nemam bačava, dalje ›" : "Dalje ›"}</Btn> : null}
+        {k < 4 ? <Btn onClick={() => setK(k + 1)}>{k === 2 && !bac ? tr("Nemam bačava, dalje ›") : tr("Dalje ›")}</Btn> : null}
       </div>
-      {k > 0 && k < 4 && <p className="text-sm text-mute">Do sada: {tanks} tankova, {bac} bačava, {data.vina.filter((v) => v.aktivno).length} vina.</p>}
+      {k > 0 && k < 4 && <p className="text-sm text-mute">{tr("Do sada:")}{" "}{tanks} tankova, {bac} bačava, {data.vina.filter((v) => v.aktivno).length}{" "}{tr("vina.")}</p>}
     </div>
   );
 }
@@ -49,18 +50,18 @@ function Prostorije() {
   const add = async (naziv: string) => {
     if (!naziv.trim()) return;
     const { error } = await sb.from("podrum_prostorije").insert({ vinarija_id: data.vinarija.id, naziv: naziv.trim(), redoslijed: Math.max(0, ...data.prostorije.map((r) => r.redoslijed)) + 1 });
-    if (error) return setToast({ text: "Ne mogu spremiti prostoriju.", error: true });
+    if (error) return setToast({ text: tr("Ne mogu spremiti prostoriju."), error: true });
     setN(""); await reload();
   };
   const rename = async (id: string, naziv: string) => { if (naziv.trim()) { await sb.from("podrum_prostorije").update({ naziv: naziv.trim() }).eq("id", id); await reload(); } };
   return (
     <section>
-      <h2 className="text-2xl font-bold mb-1">Koje prostorije imaš?</h2>
-      <p className="text-mute mb-4">Dijelovi podruma ili skupine posuda, onako kako ih zoveš: npr. „Inox hala”, „Barrique podrum”, „Stari podrum”. Ako je sve na jednom mjestu, dovoljna je jedna.</p>
+      <h2 className="text-2xl font-bold mb-1">{tr("Koje prostorije imaš?")}</h2>
+      <p className="text-mute mb-4">{tr("Dijelovi podruma ili skupine posuda, onako kako ih zoveš: npr. „Inox hala”, „Barrique podrum”, „Stari podrum”. Ako je sve na jednom mjestu, dovoljna je jedna.")}</p>
       <ul className="space-y-2 mb-4">
-        {list.map((r) => <li key={r.id}><Input defaultValue={r.naziv} onBlur={(e) => e.target.value !== r.naziv && rename(r.id, e.target.value)} aria-label="Naziv prostorije" /></li>)}
+        {list.map((r) => <li key={r.id}><Input defaultValue={r.naziv} onBlur={(e) => e.target.value !== r.naziv && rename(r.id, e.target.value)} aria-label={tr("Naziv prostorije")} /></li>)}
       </ul>
-      <div className="grid grid-cols-[1fr_auto] gap-2 mb-3"><Input value={n} onChange={(e) => setN(e.target.value)} placeholder="Nova prostorija" aria-label="Nova prostorija" onKeyDown={(e) => e.key === "Enter" && add(n)} /><Btn onClick={() => add(n)}>Dodaj</Btn></div>
+      <div className="grid grid-cols-[1fr_auto] gap-2 mb-3"><Input value={n} onChange={(e) => setN(e.target.value)} placeholder={tr("Nova prostorija")} aria-label={tr("Nova prostorija")} onKeyDown={(e) => e.key === "Enter" && add(n)} /><Btn onClick={() => add(n)}>{tr("Dodaj")}</Btn></div>
       <div className="flex flex-wrap gap-2">
         {["Inox hala", "Barrique podrum", "Stari podrum", "Betonski tankovi"].filter((x) => !list.some((r) => r.naziv === x)).map((x) => (
           <button key={x} onClick={() => add(x)} className="rounded-full bg-stone-100 px-3 h-10 font-semibold">+ {x}</button>
@@ -90,7 +91,7 @@ function Posude({ vrsta }: { vrsta: "tank" | "bacva" }) {
 
   const add = async () => {
     setErr(null);
-    if (!oznake.length) return setErr(isB ? "Upiši od kojeg do kojeg broja." : "Upiši oznaku, npr. slovo A i brojeve od 1 do 7.");
+    if (!oznake.length) return setErr(isB ? tr("Upiši od kojeg do kojeg broja.") : tr("Upiši oznaku, npr. slovo A i brojeve od 1 do 7."));
     if (!lz) return setErr("Upiši litražu.");
     if (!f.room) return setErr("Prvo dodaj barem jednu prostoriju (korak 1).");
     const clash = oznake.filter((o) => postoje.some((p) => p.oznaka === o));
@@ -110,25 +111,25 @@ function Posude({ vrsta }: { vrsta: "tank" | "bacva" }) {
 
   return (
     <section>
-      <h2 className="text-2xl font-bold mb-1">{isB ? "Koje bačve imaš?" : "Koje tankove imaš?"}</h2>
+      <h2 className="text-2xl font-bold mb-1">{isB ? tr("Koje bačve imaš?") : tr("Koje tankove imaš?")}</h2>
       <p className="text-mute mb-4">{isB
-        ? "Bačve se dodaju u skupinama. Npr. od broja 1 do 40, 225 L. Za bačve druge veličine dodaj još jednu skupinu. Proizvođača, paljenje i hrast možeš upisati kasnije na kartici bačve."
-        : "Tankove iste veličine dodaješ odjednom. Npr. slovo A, od 1 do 7, 10.200 L, inox, pa dobiješ A1 do A7. Za drugu veličinu ili prostoriju ponovi."}</p>
+        ? tr("Bačve se dodaju u skupinama. Npr. od broja 1 do 40, 225 L. Za bačve druge veličine dodaj još jednu skupinu. Proizvođača, paljenje i hrast možeš upisati kasnije na kartici bačve.")
+        : tr("Tankove iste veličine dodaješ odjednom. Npr. slovo A, od 1 do 7, 10.200 L, inox, pa dobiješ A1 do A7. Za drugu veličinu ili prostoriju ponovi.")}</p>
       <div className="rounded-2xl border border-line p-4 mb-4">
         <div className={`grid gap-3 ${isB ? "grid-cols-2" : "grid-cols-3"}`}>
-          {!isB && <Field label="Slovo" htmlFor="px"><Input id="px" value={f.prefix} onChange={(e) => setF({ ...f, prefix: e.target.value.toUpperCase() })} placeholder="npr. A" /></Field>}
-          <Field label={isB ? "Od broja" : "Od"} htmlFor="od"><Input id="od" inputMode="numeric" value={f.od} onChange={(e) => setF({ ...f, od: e.target.value.replace(/\D/g, "") })} /></Field>
-          <Field label={isB ? "Do broja" : "Do"} htmlFor="do"><Input id="do" inputMode="numeric" value={f.do} onChange={(e) => setF({ ...f, do: e.target.value.replace(/\D/g, "") })} placeholder={isB ? "npr. 40" : "npr. 7"} /></Field>
+          {!isB && <Field label={tr("Slovo")} htmlFor="px"><Input id="px" value={f.prefix} onChange={(e) => setF({ ...f, prefix: e.target.value.toUpperCase() })} placeholder={tr("npr. A")} /></Field>}
+          <Field label={isB ? tr("Od broja") : "Od"} htmlFor="od"><Input id="od" inputMode="numeric" value={f.od} onChange={(e) => setF({ ...f, od: e.target.value.replace(/\D/g, "") })} /></Field>
+          <Field label={isB ? tr("Do broja") : "Do"} htmlFor="do"><Input id="do" inputMode="numeric" value={f.do} onChange={(e) => setF({ ...f, do: e.target.value.replace(/\D/g, "") })} placeholder={isB ? "npr. 40" : "npr. 7"} /></Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Litraža svake" htmlFor="lz"><NumInput id="lz" value={f.litraza} onChange={(x) => setF({ ...f, litraza: x })} unit="L" /></Field>
-          <Field label="Materijal" htmlFor="mt"><Select id="mt" value={f.materijal} onChange={(e) => setF({ ...f, materijal: e.target.value })}>{MATERIJALI.map((m) => <option key={m}>{m}</option>)}</Select></Field>
+          <Field label={tr("Litraža svake")} htmlFor="lz"><NumInput id="lz" value={f.litraza} onChange={(x) => setF({ ...f, litraza: x })} unit="L" /></Field>
+          <Field label={tr("Materijal")} htmlFor="mt"><Select id="mt" value={f.materijal} onChange={(e) => setF({ ...f, materijal: e.target.value })}>{MATERIJALI.map((m) => <option key={m}>{m}</option>)}</Select></Field>
         </div>
-        <Field label="Prostorija" htmlFor="rm"><Select id="rm" value={f.room} onChange={(e) => setF({ ...f, room: e.target.value })}>{rooms.map((r) => <option key={r.id} value={r.id}>{r.naziv}</option>)}</Select></Field>
-        {isB && <Field label="Proizvođač (nije obavezno)" htmlFor="pz"><Input id="pz" value={f.proizvodjac} onChange={(e) => setF({ ...f, proizvodjac: e.target.value })} /></Field>}
-        {oznake.length > 0 && lz ? <Notice tone="ok">Dodat ćeš {oznake.length === 1 ? (isB ? "bačvu " : "tank ") + oznake[0] : `${oznake.length} ${isB ? "bačava" : "tankova"}: ${oznake[0]} do ${oznake.at(-1)}`}, svaki po {num(lz)} L.</Notice> : null}
+        <Field label={tr("Prostorija")} htmlFor="rm"><Select id="rm" value={f.room} onChange={(e) => setF({ ...f, room: e.target.value })}>{rooms.map((r) => <option key={r.id} value={r.id}>{r.naziv}</option>)}</Select></Field>
+        {isB && <Field label={tr("Proizvođač (nije obavezno)")} htmlFor="pz"><Input id="pz" value={f.proizvodjac} onChange={(e) => setF({ ...f, proizvodjac: e.target.value })} /></Field>}
+        {oznake.length > 0 && lz ? <Notice tone="ok">{tr("Dodat ćeš")}{" "}{oznake.length === 1 ? (isB ? "bačvu " : "tank ") + oznake[0] : `${oznake.length} ${isB ? "bačava" : "tankova"}: ${oznake[0]} do ${oznake.at(-1)}`}, svaki po {num(lz)} L.</Notice> : null}
         {err && <Notice tone="error">{err}</Notice>}
-        <Btn className="w-full" disabled={busy} onClick={add}>{busy ? "Spremam…" : "Dodaj"}</Btn>
+        <Btn className="w-full" disabled={busy} onClick={add}>{busy ? tr("Spremam…") : tr("Dodaj")}</Btn>
       </div>
       {postoje.length > 0 && (
         <>
@@ -163,21 +164,21 @@ function Vina() {
   const add = async () => {
     if (!n.trim()) return;
     const { error } = await sb.from("podrum_vina").insert({ vinarija_id: data.vinarija.id, naziv: n.trim(), godiste: g ? Number(g) : null, boja: BOJE[data.vina.length % BOJE.length] });
-    if (error) return setToast({ text: "Ne mogu spremiti vino.", error: true });
+    if (error) return setToast({ text: tr("Ne mogu spremiti vino."), error: true });
     setN(""); await reload();
   };
   return (
     <section>
-      <h2 className="text-2xl font-bold mb-1">Koja vina sada imaš u podrumu?</h2>
-      <p className="text-mute mb-4">Svako vino s godištem berbe, npr. „Plavac Mali 2025” i „Plavac Mali 2026” su dva vina. U sljedećem koraku upisuješ u kojoj su posudi.</p>
+      <h2 className="text-2xl font-bold mb-1">{tr("Koja vina sada imaš u podrumu?")}</h2>
+      <p className="text-mute mb-4">{tr("Svako vino s godištem berbe, npr. „Plavac Mali 2025” i „Plavac Mali 2026” su dva vina. U sljedećem koraku upisuješ u kojoj su posudi.")}</p>
       <div className="grid grid-cols-[1fr_6.5rem_auto] gap-2 mb-4">
-        <Input value={n} onChange={(e) => setN(e.target.value)} placeholder="Naziv vina" aria-label="Naziv vina" onKeyDown={(e) => e.key === "Enter" && add()} />
-        <Input value={g} inputMode="numeric" onChange={(e) => setG(e.target.value.replace(/\D/g, "").slice(0, 4))} aria-label="Godište" />
-        <Btn onClick={add}>Dodaj</Btn>
+        <Input value={n} onChange={(e) => setN(e.target.value)} placeholder={tr("Naziv vina")} aria-label={tr("Naziv vina")} onKeyDown={(e) => e.key === "Enter" && add()} />
+        <Input value={g} inputMode="numeric" onChange={(e) => setG(e.target.value.replace(/\D/g, "").slice(0, 4))} aria-label={tr("Godište")} />
+        <Btn onClick={add}>{tr("Dodaj")}</Btn>
       </div>
       <div className="flex flex-wrap gap-2">
         {vina.map((v) => <span key={v.id} className="inline-flex items-center gap-2 rounded-full border border-line px-3 h-10"><Dot c={v.boja} /> {vinoIme(v)}</span>)}
-        {!vina.length && <p className="text-mute">Još nema vina.</p>}
+        {!vina.length && <p className="text-mute">{tr("Još nema vina.")}</p>}
       </div>
     </section>
   );
@@ -230,37 +231,37 @@ function Stanje({ onDone }: { onDone: () => void }) {
     <div key={p.id} className="grid grid-cols-[3.5rem_1fr_7.5rem] gap-2 items-center py-1.5 border-t border-line">
       <div><div className="font-cond font-bold text-[18px] leading-none">{p.oznaka}</div><div className="text-[12px] text-mute">{num(p.litraza, 0)} L</div></div>
       <Select value={rows[p.id]?.vino || ""} onChange={(e) => set(p.id, { vino: e.target.value })} aria-label={`Vino u ${p.oznaka}`} className="!min-h-11 !text-[15px]">
-        <option value="">prazno</option>
+        <option value="">{tr("prazno")}</option>
         {vina.map((v) => <option key={v.id} value={v.id}>{vinoIme(v)}</option>)}
       </Select>
       <div className="flex gap-1">
         <input inputMode="decimal" value={rows[p.id]?.l || ""} onChange={(e) => set(p.id, { l: e.target.value })} placeholder="L" aria-label={`Litara u ${p.oznaka}`} className="w-full rounded-xl border border-stone-300 px-2 min-h-11 text-[15px] tabular text-right" />
-        {p.litraza && <button type="button" onClick={() => set(p.id, { l: String(p.litraza) })} className="shrink-0 rounded-lg bg-stone-100 px-2 text-sm font-semibold" title="Puno">Pun</button>}
+        {p.litraza && <button type="button" onClick={() => set(p.id, { l: String(p.litraza) })} className="shrink-0 rounded-lg bg-stone-100 px-2 text-sm font-semibold" title={tr("Puno")}>{tr("Pun")}</button>}
       </div>
     </div>
   );
 
   return (
     <section>
-      <h2 className="text-2xl font-bold mb-1">Što je danas u kojoj posudi?</h2>
-      <p className="text-mute mb-4">Za svaku posudu odaberi vino i upiši litre. „Pun” upiše litražu posude. Prazne ostavi kako jesu. Ako vina nema na popisu, vrati se korak natrag.</p>
-      {!vina.length && <Notice tone="warn">Prvo dodaj vina u koraku 4.</Notice>}
+      <h2 className="text-2xl font-bold mb-1">{tr("Što je danas u kojoj posudi?")}</h2>
+      <p className="text-mute mb-4">{tr("Za svaku posudu odaberi vino i upiši litre. „Pun” upiše litražu posude. Prazne ostavi kako jesu. Ako vina nema na popisu, vrati se korak natrag.")}</p>
+      {!vina.length && <Notice tone="warn">{tr("Prvo dodaj vina u koraku 4.")}</Notice>}
       {bacve.length > 0 && vina.length > 0 && (
         <div className="rounded-2xl bg-panel p-4 mb-4">
-          <div className="font-semibold mb-2">Brzo: skupina bačava punih istim vinom</div>
+          <div className="font-semibold mb-2">{tr("Brzo: skupina bačava punih istim vinom")}</div>
           <div className="grid grid-cols-[5rem_5rem_1fr] gap-2 mb-2">
-            <Input inputMode="numeric" value={grp.od} onChange={(e) => setGrp({ ...grp, od: e.target.value.replace(/\D/g, "") })} placeholder="od" aria-label="Od bačve" />
-            <Input inputMode="numeric" value={grp.do} onChange={(e) => setGrp({ ...grp, do: e.target.value.replace(/\D/g, "") })} placeholder="do" aria-label="Do bačve" />
-            <Select value={grp.vino} onChange={(e) => setGrp({ ...grp, vino: e.target.value })} aria-label="Vino"><option value="">vino…</option>{vina.map((v) => <option key={v.id} value={v.id}>{vinoIme(v)}</option>)}</Select>
+            <Input inputMode="numeric" value={grp.od} onChange={(e) => setGrp({ ...grp, od: e.target.value.replace(/\D/g, "") })} placeholder={tr("od")} aria-label={tr("Od bačve")} />
+            <Input inputMode="numeric" value={grp.do} onChange={(e) => setGrp({ ...grp, do: e.target.value.replace(/\D/g, "") })} placeholder={tr("do")} aria-label={tr("Do bačve")} />
+            <Select value={grp.vino} onChange={(e) => setGrp({ ...grp, vino: e.target.value })} aria-label={tr("Vino")}><option value="">{tr("vino…")}</option>{vina.map((v) => <option key={v.id} value={v.id}>{vinoIme(v)}</option>)}</Select>
           </div>
-          <Btn kind="ghost" className="w-full" onClick={fillGroup}>Označi te bačve kao pune</Btn>
+          <Btn kind="ghost" className="w-full" onClick={fillGroup}>{tr("Označi te bačve kao pune")}</Btn>
         </div>
       )}
-      {tanks.length > 0 && <><h3 className="font-bold text-lg mt-2">Tankovi</h3>{tanks.map(row)}</>}
-      {bacve.length > 0 && <><h3 className="font-bold text-lg mt-4">Bačve</h3>{bacve.map(row)}</>}
-      {!posude.length && <Notice tone="warn">Još nema posuda. Dodaj ih u koracima 2 i 3.</Notice>}
+      {tanks.length > 0 && <><h3 className="font-bold text-lg mt-2">{tr("Tankovi")}</h3>{tanks.map(row)}</>}
+      {bacve.length > 0 && <><h3 className="font-bold text-lg mt-4">{tr("Bačve")}</h3>{bacve.map(row)}</>}
+      {!posude.length && <Notice tone="warn">{tr("Još nema posuda. Dodaj ih u koracima 2 i 3.")}</Notice>}
       {err && <div className="mt-4"><Notice tone="error">{err}</Notice></div>}
-      <Btn className="w-full mt-4" disabled={busy} onClick={save}>{busy ? "Spremam…" : changed.length ? `Spremi stanje (${changed.length} posuda) i otvori podrum` : "Gotovo, otvori podrum"}</Btn>
+      <Btn className="w-full mt-4" disabled={busy} onClick={save}>{busy ? tr("Spremam…") : changed.length ? `Spremi stanje (${changed.length} posuda) i otvori podrum` : tr("Gotovo, otvori podrum")}</Btn>
     </section>
   );
 }
