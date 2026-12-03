@@ -1,4 +1,5 @@
 "use client";
+import { PRAVNO_OBJAVLJENO } from "@/lib/tvrtka";
 import { useEffect, useMemo, useState } from "react";
 import { JEZICI, T, type Jezik } from "@/lib/jezici";
 import { TRZISTA, trziste as profil, znakValute, type Trziste } from "@/lib/trzista";
@@ -23,6 +24,12 @@ type Props = {
 
 const W = "max-w-[1120px] mx-auto px-4 md:px-8";
 const izbornik = "bg-white border border-line rounded-lg min-h-11 px-2 text-[15px] text-ink max-sm:flex-1 max-sm:min-w-0";
+
+/** Nazivi pravnih stranica u podnožju. Sami dokumenti su zasad na hrvatskom. */
+const PRAVNO: Record<string, [string, string]> = {
+  hr: ["Uvjeti korištenja", "Pravila privatnosti"], en: ["Terms of use (Croatian)", "Privacy policy (Croatian)"], sl: ["Pogoji uporabe (v hrvaščini)", "Pravilnik o zasebnosti (v hrvaščini)"],
+  sr: ["Uslovi korišćenja (na hrvatskom)", "Pravila privatnosti (na hrvatskom)"], mk: ["Услови за користење (на хрватски)", "Правила за приватност (на хрватски)"], sq: ["Kushtet e përdorimit (në kroatisht)", "Rregullat e privatësisë (në kroatisht)"],
+};
 
 export default function Landing({ jezik, setJezik, trziste, setTrziste, prijedlog, odbaciPrijedlog, pitajDrzavu, onDemo, onPrijava, onPlan }: Props) {
   const uzak = useUzak();
@@ -215,7 +222,10 @@ export default function Landing({ jezik, setJezik, trziste, setTrziste, prijedlo
       </div>
 
       <footer className="border-t border-line">
-        <div className={`${W} py-8 text-sm text-mute`}>{t.podnozje}</div>
+        <div className={`${W} py-8 text-sm text-mute flex flex-wrap gap-x-4 gap-y-1`}>
+          <span>{t.podnozje}</span>
+          {PRAVNO_OBJAVLJENO && <><a className="underline" href="/uvjeti">{PRAVNO[jezik]?.[0] || PRAVNO.en[0]}</a><a className="underline" href="/privatnost">{PRAVNO[jezik]?.[1] || PRAVNO.en[1]}</a></>}
+        </div>
       </footer>
     </main>
   );

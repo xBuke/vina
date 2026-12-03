@@ -102,7 +102,7 @@ const hr: Tekst = {
   uvoz: {
     naslov: "Kako počinješ sa svojim podacima",
     usluga: ["Mi unesemo umjesto tebe", "Pošalji Excel, bilježnicu ili fotografije papira s popisom tankova, vina i stanja. Unesemo ih, a ti provjeriš. To je usluga pri uvođenju i uključena je u pretplatu."],
-    sam: ["Ili složiš sam", "Vodič u pet koraka: prostorije, tankovi, bačve, vina, stanje. Samostalni uvoz Excel datoteke aplikacija još nema. Izvoz u Excel ima."],
+    sam: ["Ili složiš sam", "Vodič u pet koraka: prostorije, tankovi, bačve, vina, stanje. Ili učitaj svoju Excel tablicu s posudama, vinima i stanjem: prije spremanja vidiš što će se dodati. Izvoz u Excel isto postoji."],
   },
   drzava: {
     naslov: (d) => `Što je spremno za državu ${d}`,
@@ -170,7 +170,7 @@ const en: Tekst = {
   uvoz: {
     naslov: "Starting with your own data",
     usluga: ["We enter it for you", "Send your Excel file, notebook or photos of paper lists of tanks, wines and volumes. We enter them and you check. This is an onboarding service included in the subscription."],
-    sam: ["Or set it up yourself", "A five-step guide: rooms, tanks, barrels, wines, volumes. The app does not yet import Excel files on its own. It does export to Excel."],
+    sam: ["Or set it up yourself", "A five-step guide: rooms, tanks, barrels, wines, volumes. Or load your own Excel sheet with vessels, wines and volumes: you see what will be added before saving. Export to Excel is there too."],
   },
   drzava: {
     naslov: (d) => `What is ready for ${d}`,
@@ -234,11 +234,11 @@ const sl: Tekst = {
     jos: "V isti aplikaciji so tudi analize ob vsakem vinu, trgatev po dovozih, odkup grozdja, prodaja in dnevnik, ki se ne briše.",
     nadogradnje: "Aplikacijo nenehno nadgrajujemo. Nove možnosti dobiš takoj, ko izidejo, brez namestitve in brez doplačila.",
   },
-  ciklus: { naslov: "Leto vina, od rezi do steklenice", uvod: "Vsak letnik gre skozi isti krog, in medtem ko eden zori, drugi že raste. Podrum spremlja ves krog na enem mestu. Dotakni se koraka in poglej, kaj takrat vpisuješ.", krug: [["Rez", "zima", "Delo v vinogradu zadaš kot nalogo po parceli, z rokom in osebo. Parcele so vrisane na satelitski karti, s površino in številom trt."], ["Varstvo", "pomlad in poletje", "Vsako škropljenje s parcelo, sredstvom in odmerkom. Aplikacija šteje karenco in opozori, da se ne trga pred iztekom, evidenco pa izpišeš za inšpekcijo."], ["Dozorevanje", "julij in avgust", "Satelitski posnetek pokaže, kako zelena je katera parcela, in sporoči, ko katera zaostaja. Vzorci grozdja rišejo krivuljo sladkorja in kislin, z napovedjo za vinograd."], ["Trgatev in odkup", "avgust do oktober", "Vsak dovoz na tehtnico je en vpis: parcela, sorta, kilogrami in sladkor. Za kupljeno grozdje vodiš dobavitelja, ceno, dolg, izplačila in odkupni list."], ["Vrenje", "jesen", "Temperatura po tanku z mejami in opozorilom, sredstva z odmerkom, ki ga aplikacija preračuna v grame, analize mošta in mladega vina."], ["Pretoki in zorenje", "zima in naprej", "Pretoki in zvrsti v nekaj dotikih. Vsak sod ima kartico s hrastom, žganjem in opozorilom na Brett. Inventura kleti s telefonom."], ["Polnjenje", "ko je vino pripravljeno", "Polnjenje odpiše litre iz tanka ter steklenice, zamaške, kapice, etikete in kartone z zaloge. Vidiš inventuro embalaže in kaj je treba naročiti. Steklenice zorijo do datuma, ki ga določiš."], ["Prodaja", "vse leto", "Steklenice in odprto vino s cenami, kupci in promet po mesecih. Arhivska vina s pokušinami in e-etikete s kodo QR."]], opet: "V vinogradu pa je spet čas za rez." },
+  ciklus: { naslov: "Leto vina, od rezi do steklenice", uvod: "Vsak letnik gre skozi isti krog, in medtem ko eden zori, drugi že raste. Podrum spremlja ves krog na enem mestu. Dotakni se koraka in poglej, kaj takrat vpisuješ.", krug: [["Rez", "zima", "Delo v vinogradu zadaš kot nalogo po parceli, z rokom in osebo. Parcele so vrisane na satelitski karti, s površino in številom trt."], ["Varstvo", "pomlad in poletje", "Vsako škropljenje s parcelo, sredstvom in odmerkom. Aplikacija šteje karenco in opozori, da se ne trga pred iztekom, evidenco pa izpišeš za inšpekcijo."], ["Dozorevanje", "julij in avgust", "Satelitski posnetek pokaže, kako zelena je katera parcela, in sporoči, ko katera zaostaja. Vzorci grozdja rišejo krivuljo sladkorja in kislin, z napovedjo za vinograd."], ["Trgatev in odkup", "avgust do oktober", "Vsak dovoz na tehtnico je en vpis: parcela, sorta, kilogrami in sladkor. Za kupljeno grozdje vodiš dobavitelja, ceno, dolg, izplačila in odkupni list."], ["Vrenje", "jesen", "Temperatura po tanku z mejami in opozorilom, sredstva z odmerkom, ki ga aplikacija preračuna v grame, analize mošta in mladega vina."], ["Pretoki in zorenje", "zima in naprej", "Pretoki in zvrsti v nekaj dotikih. Vsak sod ima kartico s hrastom, ožganostjo in opozorilom na Brett. Inventura kleti s telefonom."], ["Polnjenje", "ko je vino pripravljeno", "Polnjenje odpiše litre iz tanka ter steklenice, zamaške, kapice, etikete in kartone z zaloge. Vidiš inventuro embalaže in kaj je treba naročiti. Steklenice zorijo do datuma, ki ga določiš."], ["Prodaja", "vse leto", "Steklenice in odprto vino s cenami, kupci in promet po mesecih. Arhivska vina s pokušinami in e-etikete s kodo QR."]], opet: "V vinogradu pa je spet čas za rez." },
   uvoz: {
     naslov: "Kako začneš s svojimi podatki",
     usluga: ["Vnesemo namesto tebe", "Pošlji Excel, zvezek ali fotografije seznamov tankov, vin in stanja. Vnesemo jih, ti pa preveriš. To je storitev ob uvedbi in je vključena v naročnino."],
-    sam: ["Ali postaviš sam", "Vodnik v petih korakih: prostori, tanki, sodi, vina, stanje. Samostojnega uvoza Excelove datoteke aplikacija še nima. Izvoz v Excel ima."],
+    sam: ["Ali postaviš sam", "Vodnik v petih korakih: prostori, tanki, sodi, vina, stanje. Ali naloži svojo Excelovo tabelo s posodami, vini in stanjem: pred shranjevanjem vidiš, kaj bo dodano. Na voljo je tudi izvoz v Excel."],
   },
   drzava: {
     naslov: (d) => `Kaj je pripravljeno za državo ${d}`,
@@ -306,7 +306,7 @@ const sr: Tekst = {
   uvoz: {
     naslov: "Kako počinješ sa svojim podacima",
     usluga: ["Mi unesemo umesto tebe", "Pošalji Excel, svesku ili fotografije spiskova tankova, vina i stanja. Unesemo ih, a ti proveriš. To je usluga pri uvođenju i uključena je u pretplatu."],
-    sam: ["Ili složiš sam", "Vodič u pet koraka: prostorije, tankovi, burad, vina, stanje. Samostalan uvoz Excel fajla aplikacija još nema. Izvoz u Excel ima."],
+    sam: ["Ili složiš sam", "Vodič u pet koraka: prostorije, tankovi, burad, vina, stanje. Ili učitaj svoju Excel tabelu sa sudovima, vinima i stanjem: pre čuvanja vidiš šta će se dodati. Izvoz u Excel takođe postoji."],
   },
   drzava: {
     naslov: (d) => `Šta je spremno za državu ${d}`,
@@ -374,7 +374,7 @@ const mk: Tekst = {
   uvoz: {
     naslov: "Како почнуваш со своите податоци",
     usluga: ["Ние внесуваме наместо тебе", "Испрати Excel, тетратка или фотографии од списоците со танкови, вина и состојба. Ги внесуваме, а ти проверуваш. Тоа е услуга при воведување и е вклучена во претплатата."],
-    sam: ["Или ја поставуваш сам", "Водич во пет чекори: простории, танкови, буриња, вина, состојба. Самостоен увоз на Excel датотека апликацијата сè уште нема. Извоз во Excel има."],
+    sam: ["Или ја поставуваш сам", "Водич во пет чекори: простории, танкови, буриња, вина, состојба. Или вчитај ја својата Excel табела со садови, вина и состојба: пред зачувување гледаш што ќе се додаде. Има и извоз во Excel."],
   },
   drzava: {
     naslov: (d) => `Што е подготвено за ${d}`,
@@ -442,7 +442,7 @@ const sq: Tekst = {
   uvoz: {
     naslov: "Si fillon me të dhënat e tua",
     usluga: ["I fusim ne për ty", "Dërgo Excel-in, fletoren ose foto të listave të rezervuarëve, verërave dhe gjendjes. Ne i fusim dhe ti i kontrollon. Ky është shërbim gjatë fillimit dhe përfshihet në abonim."],
-    sam: ["Ose e ndërton vetë", "Udhëzues me pesë hapa: dhomat, rezervuarët, fuçitë, verërat, gjendja. Aplikacioni ende nuk e importon vetë skedarin Excel. Eksportin në Excel e ka."],
+    sam: ["Ose e ndërton vetë", "Udhëzues me pesë hapa: dhomat, rezervuarët, fuçitë, verërat, gjendja. Ose ngarko tabelën tënde Excel me enët, verërat dhe gjendjen: para ruajtjes sheh çfarë do të shtohet. Ka edhe eksport në Excel."],
   },
   drzava: {
     naslov: (d) => `Çfarë është gati për ${d}`,

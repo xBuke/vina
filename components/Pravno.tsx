@@ -18,7 +18,7 @@ export function PravnaStranica({ naslov, children }: { naslov: string; children:
 export function Prodavatelj() {
   return (
     <p>
-      {TVRTKA.naziv}, vl. {TVRTKA.vlasnik}, {TVRTKA.adresa}{TVRTKA.oib ? `, OIB ${TVRTKA.oib}` : ""}. E-mail: <a href={`mailto:${TVRTKA.email}`}>{TVRTKA.email}</a>, telefon: {TVRTKA.telefon}.
+      {TVRTKA.naziv}, vl. {TVRTKA.vlasnik}, {TVRTKA.adresa}{TVRTKA.oib ? `, OIB ${TVRTKA.oib}` : ""}{TVRTKA.mbo ? `, MBO ${TVRTKA.mbo}` : ""}. E-mail: <a href={`mailto:${TVRTKA.email}`}>{TVRTKA.email}</a>, telefon: {TVRTKA.telefon}.
     </p>
   );
 }
