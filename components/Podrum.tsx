@@ -1,5 +1,5 @@
 "use client";
-import { KONTAKT_EMAIL } from "./Vodic";
+import { Kontakt } from "./Vodic";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
 import { num, vinoIme, posudaIme, mn, ls, lsSet, fd, kadaTekst, OP_TIP, OP_BOJA, parseNum } from "@/lib/format";
@@ -183,7 +183,8 @@ export default function Podrum({ onDnevnik }: { onDnevnik?: () => void }) {
         <div className="text-center py-12">
           <p className="text-lg mb-4">Još nema nijedne posude. Vodič „Složi podrum” u Više te provede kroz sve korake.</p>
           <Btn onClick={() => open({ kind: "nova-posuda" })}>Dodaj prvi tank ili bačvu</Btn>
-          <p className="mt-6 text-[15px] text-mute max-w-md mx-auto">Ne da ti se upisivati? Pošalji nam popis tankova, vina i tabli (Excel, papir, fotografije) na <a className="underline font-semibold text-ink" href={`mailto:${KONTAKT_EMAIL}?subject=${encodeURIComponent("Unos podataka u Podrum")}`}>{KONTAKT_EMAIL}</a> i mi ćemo sve unijeti.</p>
+          <p className="mt-6 text-[15px] text-mute max-w-md mx-auto mb-3">Ne da ti se upisivati? Pošalji nam popis tankova, vina i tabli (Excel, papir, fotografije) i mi ćemo sve unijeti.</p>
+          <Kontakt className="justify-center" />
         </div>
       )}
     </div>

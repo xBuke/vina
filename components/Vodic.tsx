@@ -5,6 +5,23 @@ import { ls, lsSet } from "@/lib/format";
 import Icon from "./Icon";
 
 export const KONTAKT_EMAIL = "marko@mangai.hr";
+export const WA_BROJ = "092 355 7476";
+const PORUKA = "Pozdrav! Zanima me Podrum, htio bih da nam unesete podatke.";
+export const WA_LINK = `https://wa.me/385923557476?text=${encodeURIComponent(PORUKA)}`;
+export const MAIL_LINK = `mailto:marko@mangai.hr?subject=${encodeURIComponent("Unos podataka u Podrum")}`;
+
+/** WhatsApp i e-mail, jedan uz drugi. */
+export function Kontakt({ className = "" }: { className?: string }) {
+  return (
+    <span className={`inline-flex flex-wrap gap-2 ${className}`}>
+      <a href={WA_LINK} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 rounded-lg bg-[#25D366] text-white px-3 h-9 font-semibold text-[14.5px] no-underline">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3z"/></svg>
+        WhatsApp {WA_BROJ}
+      </a>
+      <a href={MAIL_LINK} className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white text-ink px-3 h-9 font-semibold text-[14.5px] no-underline">{KONTAKT_EMAIL}</a>
+    </span>
+  );
+}
 
 type Korak = {
   view?: string;
@@ -34,11 +51,12 @@ const KORACI: Korak[] = [
   { view: "zadaci", naslov: "Zadaci", tekst: <>Enolog zada posao s rokom, podrumar ga na mobitelu označi gotovim. Svatko vidi samo svoje ili sve.</>, cilj: () => document.getElementById("sadrzaj") },
   { view: "izvjestaji", naslov: "Izvještaji", tekst: <>Izjava o zalihama, berbi i proizvodnji složene kako ih traži AGRONET, i izvoz svega u Excel.</>, cilj: () => document.getElementById("sadrzaj") },
   {
+    view: "pregled",
     naslov: "Mi unosimo podatke za vas",
     tekst: (
       <>
         <p className="mb-2">Ne moraš sam upisivati tankove, vina, table i zalihe. Pošalji nam što imaš (Excel, bilježnicu, fotografije papira, ARKOD izvadak) i mi ćemo sve unijeti, pa odmah krećeš s radom.</p>
-        <a className="inline-flex items-center gap-2 font-semibold underline" href={`mailto:${KONTAKT_EMAIL}?subject=${encodeURIComponent("Unos podataka u Podrum")}`}>{KONTAKT_EMAIL}</a>
+        <Kontakt />
         <p className="mt-2 text-[13.5px] text-mute">Vodič možeš ponovo pokrenuti iz Pomoći.</p>
       </>
     ),

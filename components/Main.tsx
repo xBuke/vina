@@ -24,7 +24,7 @@ import { UnosSheet } from "./Unos";
 import { ProdajBoce } from "./Prodaja";
 import ArhivaView, { ArhivaNova, ArhivaSheet } from "./Arhiva";
 import Icon from "./Icon";
-import Vodic, { KONTAKT_EMAIL, pokreniVodic } from "./Vodic";
+import Vodic, { MAIL_LINK, WA_BROJ, WA_LINK, pokreniVodic } from "./Vodic";
 import SkladisteView, { MaterijalSheet, NabavaSheet, SerijaSheet, UnosBocaSheet } from "./Skladiste";
 
 type Item = { k: string; l: string; d: string };
@@ -174,7 +174,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
         {v.je_demo && v.kopija_od && (
           <div className="bg-amber-50 text-amber-950 border-b border-amber-200">
             <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-2 text-[15px] md:flex md:items-center md:gap-4">
-              <p className="md:flex-1"><b>Demo.</b> Ovo je tvoja kopija primjera podruma. Slobodno isprobaj sve, promjene vidiš samo ti. <span className="block md:inline">Želiš svoje podatke? <a className="underline font-semibold" href={`mailto:${KONTAKT_EMAIL}?subject=${encodeURIComponent("Unos podataka u Podrum")}`}>Pošalji nam ih</a> i mi ćemo sve unijeti.</span></p>
+              <p className="md:flex-1"><b>Demo.</b> Ovo je tvoja kopija primjera podruma. Slobodno isprobaj sve, promjene vidiš samo ti. <span className="block md:inline">Želiš svoje podatke? Pošalji nam ih na <a className="underline font-semibold" href={WA_LINK} target="_blank" rel="noopener">WhatsApp {WA_BROJ}</a> ili <a className="underline font-semibold" href={MAIL_LINK}>mail</a> i mi ćemo sve unijeti.</span></p>
               <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 md:mt-0">
                 <button onClick={pokreniVodic} className="underline font-semibold min-h-9">Vodič</button>
                 <button onClick={ispocetka} className="underline font-semibold min-h-9">Vrati demo na početak</button>
