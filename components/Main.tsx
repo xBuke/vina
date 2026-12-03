@@ -24,6 +24,7 @@ import { UnosSheet } from "./Unos";
 import { ProdajBoce } from "./Prodaja";
 import ArhivaView, { ArhivaNova, ArhivaSheet } from "./Arhiva";
 import Icon from "./Icon";
+import Vodic, { KONTAKT_EMAIL, pokreniVodic } from "./Vodic";
 import SkladisteView, { MaterijalSheet, NabavaSheet, SerijaSheet, UnosBocaSheet } from "./Skladiste";
 
 type Item = { k: string; l: string; d: string };
@@ -158,7 +159,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
               <h1 className="hidden md:block text-[22px] font-bold leading-tight truncate">{naslov}</h1>
             </div>
             <button onClick={() => go("pomoc")} aria-label="Pomoć" className="md:hidden w-10 h-10 rounded-full border border-line grid place-items-center text-mute"><Icon n="pomoc" /></button>
-            <button onClick={() => open({ kind: "unos" })} className="hidden md:inline-flex items-center gap-2 rounded-xl bg-wine text-white px-4 h-10 font-semibold hover:bg-wine-dark shadow-sm">
+            <button data-vodic="unos" onClick={() => open({ kind: "unos" })} className="hidden md:inline-flex items-center gap-2 rounded-xl bg-wine text-white px-4 h-10 font-semibold hover:bg-wine-dark shadow-sm">
               <Icon n="plus" size={18} /> Novi unos
             </button>
           </div>
@@ -173,8 +174,9 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
         {v.je_demo && v.kopija_od && (
           <div className="bg-amber-50 text-amber-950 border-b border-amber-200">
             <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-2 text-[15px] md:flex md:items-center md:gap-4">
-              <p className="md:flex-1"><b>Demo.</b> Ovo je tvoja kopija primjera podruma. Slobodno isprobaj sve, promjene vidiš samo ti.</p>
+              <p className="md:flex-1"><b>Demo.</b> Ovo je tvoja kopija primjera podruma. Slobodno isprobaj sve, promjene vidiš samo ti. <span className="block md:inline">Želiš svoje podatke? <a className="underline font-semibold" href={`mailto:${KONTAKT_EMAIL}?subject=${encodeURIComponent("Unos podataka u Podrum")}`}>Pošalji nam ih</a> i mi ćemo sve unijeti.</span></p>
               <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 md:mt-0">
+                <button onClick={pokreniVodic} className="underline font-semibold min-h-9">Vodič</button>
                 <button onClick={ispocetka} className="underline font-semibold min-h-9">Vrati demo na početak</button>
                 <button onClick={onNew} className="underline font-semibold min-h-9">Napravi svoju vinariju</button>
               </div>
@@ -222,7 +224,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
       </div>
 
       {!panel && !toast && view !== "slozi" && (
-        <button onClick={() => open({ kind: "unos" })} className="md:hidden fixed z-30 right-4 bottom-20 rounded-full bg-wine text-white shadow-xl px-5 h-14 font-bold text-[17px] flex items-center gap-2 active:scale-95" aria-label="Novi unos">
+        <button data-vodic="unos" onClick={() => open({ kind: "unos" })} className="md:hidden fixed z-30 right-4 bottom-20 rounded-full bg-wine text-white shadow-xl px-5 h-14 font-bold text-[17px] flex items-center gap-2 active:scale-95" aria-label="Novi unos">
           <Icon n="plus" size={22} /> Novi unos
         </button>
       )}
@@ -268,6 +270,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
       {panel?.kind === "etiketa" && <EtiketaSheet id={panel.id} vino={panel.vino} />}
       {panel?.kind === "masovno-sredstvo" && <MasovnoSredstvo />}
       {panel?.kind === "boce-unos" && <UnosBocaSheet onClose={close} />}
+      <Vodic setView={setView} />
       {panel?.kind === "serija" && <SerijaSheet key={panel.id} id={panel.id} onClose={close} />}
       {panel?.kind === "materijal" && <MaterijalSheet key={panel.id || "novi"} id={panel.id} onClose={close} />}
       {panel?.kind === "nabava" && <NabavaSheet materijal={panel.materijal} onClose={close} />}

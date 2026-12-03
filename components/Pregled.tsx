@@ -92,7 +92,7 @@ export default function Pregled({ go }: { go: (v: string) => void }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-3 mb-5">
+      <div data-vodic="kpi" className="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-3 mb-5">
         <Kpi ikona="podrum" vrijednost={`${num(uPodrumu, 0)} L`} opis="vina u podrumu" pod={tankKap ? `${Math.round((tankL / tankKap) * 100)} % tankova puno` : undefined} onClick={() => go("podrum")} />
         <Kpi ikona="boca" vrijednost={num(boce, 0)} opis="boca na zalihi" pod={[bocaOdlezavanje(data) ? `+ ${num(bocaOdlezavanje(data), 0)} odležava` : "", arh ? `+ ${num(arh, 0)} u arhivi` : ""].filter(Boolean).join(" · ") || undefined} onClick={() => go("prodaja")} ton="sky" />
         <Kpi ikona="berba" vrijednost={`${num(kgGod, 0)} kg`} opis={`berba ${god}.`} pod={kgGod ? `${Math.round((kgKup / kgGod) * 100)} % kupljeno` : "još nema dovoza"} onClick={() => go("berba")} ton="emerald" />

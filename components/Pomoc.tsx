@@ -1,3 +1,5 @@
+"use client";
+import { KONTAKT_EMAIL, pokreniVodic } from "./Vodic";
 const STEPS: [string, string][] = [
   ["Pregled", "Prvi ekran: koliko je vina u podrumu, boca na zalihi, berba, prodaja i zadaci. Pod „Treba pažnju” je sve što traži reakciju: temperatura izvan granica, kasni zadatak, karenca, ambalaža pri kraju, boce spremne za prodaju. Dodirni stavku i otvara se točno ono što treba."],
   ["Novi unos", "Tipka „Novi unos” gore desno (na mobitelu dolje) je prečac za sve: pretakanje, punjenje boca, analizu, sredstvo, dovoz grožđa, prskanje, prodaju, zadatak, nabavu ambalaže."],
@@ -18,6 +20,16 @@ const STEPS: [string, string][] = [
 export default function Pomoc() {
   return (
     <div className="max-w-2xl">
+      <div className="grid sm:grid-cols-2 gap-3 mb-5">
+        <button onClick={pokreniVodic} className="text-left rounded-2xl border border-line bg-white p-4 hover:bg-stone-50">
+          <b className="block text-[16.5px] mb-0.5">Vodič kroz aplikaciju</b>
+          <span className="text-mute text-[14.5px]">Korak po korak kroz sve dijelove, za dvije minute.</span>
+        </button>
+        <a href={`mailto:${KONTAKT_EMAIL}?subject=${encodeURIComponent("Unos podataka u Podrum")}`} className="block rounded-2xl border border-emerald-200 bg-emerald-50 p-4 hover:bg-emerald-100/60">
+          <b className="block text-[16.5px] mb-0.5 text-emerald-950">Unijet ćemo podatke za vas</b>
+          <span className="text-emerald-900 text-[14.5px]">Pošaljite Excel, bilježnicu ili fotografije papira i sve ćemo unijeti. {KONTAKT_EMAIL}</span>
+        </a>
+      </div>
       
       <ol className="space-y-3">
         {STEPS.map(([t, d], i) => (

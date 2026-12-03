@@ -1,4 +1,5 @@
 "use client";
+import { arkodNaTocki } from "@/lib/arkod";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef } from "react";
 import type { Parcela } from "@/lib/types";
@@ -49,16 +50,13 @@ export default function Karta({ parcele, odabrana, mod, onParcela, onArkod, crte
         const c = cb.current;
         if (c.mod === "crtanje") { c.setCrtez([...c.crtez, [e.latlng.lng, e.latlng.lat]]); return; }
         if (c.mod !== "arkod") return;
-        const b = map.getBounds(), s = map.getSize(), pt = map.latLngToContainerPoint(e.latlng);
-        const u = `https://servisi.apprrr.hr/NIPP/wms?service=WMS&version=1.1.1&request=GetFeatureInfo&layers=NIPP:hr.land_parcels&query_layers=NIPP:hr.land_parcels&styles=&srs=EPSG:4326&bbox=${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}&width=${s.x}&height=${s.y}&x=${Math.round(pt.x)}&y=${Math.round(pt.y)}&info_format=application/json&feature_count=1`;
         try {
           const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
-          const j = await (await fetch(u, { signal: ctl.signal })).json(); clearTimeout(t);
-          const f = j.features?.[0];
+          const f = await arkodNaTocki(e.latlng.lng, e.latlng.lat, ctl.signal); clearTimeout(t);
           kandidat.clearLayers();
           if (!f) return c.onArkod(null, "Na tom mjestu nema ARKOD parcele.");
-          L.geoJSON(f.geometry, { style: { color: "#ffd23f", weight: 3, dashArray: "6 4", fillOpacity: 0.25 } }).addTo(kandidat);
-          c.onArkod({ geom: f.geometry, id: String(f.properties.id), naziv: f.properties.home_name || "", povrsinaHa: (f.properties.area || 0) / 10000, uporaba: f.properties.land_use_id ?? null });
+          L.geoJSON(f.geom, { style: { color: "#ffd23f", weight: 3, dashArray: "6 4", fillOpacity: 0.25 } }).addTo(kandidat);
+          c.onArkod(f);
         } catch { c.onArkod(null, "ARKOD servis se ne javlja. Pokušaj ponovo za koji trenutak."); }
       });
       draw();

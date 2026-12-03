@@ -45,6 +45,21 @@ function evaluatePixel(s){var n=(s.B08-s.B04)/(s.B08+s.B04);var ok=s.dataMask==1
 
 type Geo = { id: string; geom: any };
 
+/** Očisti oblik: makni uzastopne iste točke i rupe/prstene koji su se urušili. Sentinel Hub odbija neispravne poligone. */
+function ocisti(geom: any) {
+  const prsten = (r: number[][]) => {
+    const o: number[][] = [];
+    r.forEach((c) => { const z = o[o.length - 1]; if (!z || z[0] !== c[0] || z[1] !== c[1]) o.push([c[0], c[1]]); });
+    if (o.length && (o[0][0] !== o[o.length - 1][0] || o[0][1] !== o[o.length - 1][1])) o.push(o[0]);
+    let a = 0; for (let i = 0; i < o.length - 1; i++) a += o[i][0] * o[i + 1][1] - o[i + 1][0] * o[i][1];
+    return o.length >= 4 && Math.abs(a) > 1e-10 ? o : null;
+  };
+  const poli = (p: number[][][]) => { const v = p.map(prsten); if (!v[0]) return null; return [v[0], ...v.slice(1).filter(Boolean)] as number[][][]; };
+  if (geom.type === "Polygon") { const p = poli(geom.coordinates); return p ? { type: "Polygon", coordinates: p } : null; }
+  const ps = (geom.coordinates as number[][][][]).map(poli).filter(Boolean);
+  return ps.length ? { type: "MultiPolygon", coordinates: ps } : null;
+}
+
 function provjeri(geoms: Geo[]) {
   if (!Array.isArray(geoms) || !geoms.length || geoms.length > 80) return "Pošalji između 1 i 80 tabli.";
   for (const g of geoms) {
@@ -78,8 +93,10 @@ async function statistika(t: string, g: Geo, from: string, to: string) {
     calculations: { default: {} },
   };
   const r = await fetch(`${SH}/statistics`, { method: "POST", headers: { Authorization: `Bearer ${t}`, "content-type": "application/json" }, body: JSON.stringify(body) });
-  if (!r.ok) return { id: g.id, greska: `${r.status}`, tocke: [] };
+  if (!r.ok) { console.error("ndvi stat", r.status, (await r.text()).slice(0, 300)); return { id: g.id, greska: `${r.status}`, tocke: [] }; }
   const j = await r.json();
+  const greske = (j.data || []).filter((d: any) => d.error);
+  if (greske.length) console.error("ndvi stat interval", greske.length, JSON.stringify(greske[0].error).slice(0, 300));
   const tocke = (j.data || []).flatMap((d: any) => {
     const s = d.outputs?.ndvi?.bands?.B0?.stats;
     if (!s || !s.sampleCount) return [];
@@ -101,9 +118,10 @@ export async function POST(req: Request) {
   if (!(await prijavljen(req))) return NextResponse.json({ error: "Prijavi se ponovo." }, { status: 401 });
   let b: any;
   try { b = await req.json(); } catch { return NextResponse.json({ error: "Neispravan zahtjev." }, { status: 400 }); }
-  const geoms: Geo[] = b.geoms;
-  const err = provjeri(geoms);
+  const err = provjeri(b.geoms);
   if (err) return NextResponse.json({ error: err }, { status: 400 });
+  const geoms: Geo[] = (b.geoms as Geo[]).map((g) => ({ id: g.id, geom: ocisti(g.geom) })).filter((g) => g.geom);
+  if (!geoms.length) return NextResponse.json({ error: "Oblik table nije ispravan. Nacrtaj je ponovo ili odaberi s ARKOD-a." }, { status: 400 });
   const danas = new Date().toISOString().slice(0, 10);
   try {
     const t = await shToken();

@@ -1,6 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { mojeIme, useStore } from "@/lib/store";
 import { dana, fd, kadaTekst, mn, num, parseNum, today } from "@/lib/format";
 import { aktivneKarence } from "@/lib/upozorenja";
@@ -12,13 +12,47 @@ import type { ArkodParcela, Mod } from "./Karta";
 import { bojaSorte } from "./Karta";
 import { NdviParcela, NdviTab } from "./Ndvi";
 import { ndviSlika } from "@/lib/ndvi";
+import { arkodNaTocki, grubaGeometrija } from "@/lib/arkod";
+import { sb } from "@/lib/supabase";
 
 const Karta = dynamic(() => import("./Karta"), { ssr: false, loading: () => <div className="w-full h-[420px] md:h-[560px] rounded-2xl bg-stone-100 grid place-items-center text-mute">Učitavam kartu…</div> });
 
 type Tab = "karta" | "table" | "zdravlje" | "zastita" | "dozrijevanje";
 
+/** Table uvezene s ARKOD-a prije popravka imaju koordinate zaokružene na ~10 m. Jednom ih tiho dohvati ponovo, točno. */
+function usePopraviArkod() {
+  const { data, reload } = useStore();
+  const radi = useRef(false);
+  useEffect(() => {
+    const grube = data.parcele.filter((p) => p.aktivna && p.arkod_id && grubaGeometrija(p.geom));
+    if (!grube.length || radi.current) return;
+    radi.current = true;
+    (async () => {
+      let ok = 0;
+      for (const p of grube) {
+        const ring: number[][] = p.geom.type === "Polygon" ? p.geom.coordinates[0] : p.geom.coordinates[0][0];
+        const cx = ring.reduce((a, c) => a + c[0], 0) / ring.length, cy = ring.reduce((a, c) => a + c[1], 0) / ring.length;
+        const korak = Math.max(1, Math.floor(ring.length / 6));
+        const tocke = [[cx, cy], ...ring.filter((_, i) => i % korak === 0).map((c) => [c[0] * 0.8 + cx * 0.2, c[1] * 0.8 + cy * 0.2])];
+        for (const [x, y] of tocke) {
+          try {
+            const f = await arkodNaTocki(x, y);
+            if (f && f.id === String(p.arkod_id)) {
+              const { error } = await sb.from("podrum_parcele").update({ geom: f.geom }).eq("id", p.id);
+              if (!error) ok++;
+              break;
+            }
+          } catch { break; }
+        }
+      }
+      if (ok) await reload();
+    })();
+  }, [data.parcele]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 export default function Vinograd() {
   const { data, open } = useStore();
+  usePopraviArkod();
   const [tab, setTab] = useState<Tab>("karta");
   const parcele = data.parcele.filter((p) => p.aktivna).sort((a, b) => a.oznaka.localeCompare(b.oznaka, "hr", { numeric: true }));
   const ha = parcele.reduce((s, p) => s + Number(p.povrsina_ha || 0), 0);
