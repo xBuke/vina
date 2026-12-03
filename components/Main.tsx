@@ -24,6 +24,7 @@ import { UnosSheet } from "./Unos";
 import { ProdajBoce } from "./Prodaja";
 import ArhivaView, { ArhivaNova, ArhivaSheet } from "./Arhiva";
 import Icon from "./Icon";
+import { IzjavaBerbaSheet } from "./IzjavaBerba";
 import Vodic, { MAIL_LINK, WA_BROJ, WA_LINK, pokreniVodic } from "./Vodic";
 import SkladisteView, { MaterijalSheet, NabavaSheet, SerijaSheet, UnosBocaSheet } from "./Skladiste";
 
@@ -270,6 +271,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
       {panel?.kind === "etiketa" && <EtiketaSheet id={panel.id} vino={panel.vino} />}
       {panel?.kind === "masovno-sredstvo" && <MasovnoSredstvo />}
       {panel?.kind === "boce-unos" && <UnosBocaSheet onClose={close} />}
+      {panel?.kind === "izjava-berba" && <IzjavaBerbaSheet godina={panel.godina} onClose={close} />}
       <Vodic setView={setView} />
       {panel?.kind === "serija" && <SerijaSheet key={panel.id} id={panel.id} onClose={close} />}
       {panel?.kind === "materijal" && <MaterijalSheet key={panel.id || "novi"} id={panel.id} onClose={close} />}

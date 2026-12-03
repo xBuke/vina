@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import type { Parcela } from "@/lib/types";
 
 export type ArkodParcela = { geom: any; id: string; naziv: string; povrsinaHa: number; uporaba: number | null };
-export type Mod = "pregled" | "arkod" | "crtanje";
+export type Mod = "pregled" | "arkod" | "crtanje" | "vise";
 
 const PALETA = ["#7d1631", "#d4a72c", "#2f7d5b", "#3b6ea8", "#b4532a", "#7b4fa0", "#c2417a", "#4a8f8f", "#8a6d3b", "#5b7f2a"];
 const POZNATE: Record<string, string> = { "plavac mali": "#7d1631", pošip: "#d4a72c", syrah: "#4b2a6b", tribidrag: "#9c2f2f", grk: "#c9b04a", rukatac: "#b9a23f", merlot: "#5e1f3a", "cabernet sauvignon": "#3d1530", maraština: "#c9b04a" };
@@ -17,8 +17,8 @@ export function bojaSorte(s: string | null | undefined) {
   return PALETA[h % PALETA.length];
 }
 
-export default function Karta({ parcele, odabrana, mod, onParcela, onArkod, crtez, setCrtez, satelit = null, visina = "h-[420px] md:h-[560px]" }: {
-  parcele: Parcela[]; odabrana?: string | null; mod: Mod; satelit?: { url: string; bbox: number[] } | null;
+export default function Karta({ parcele, odabrana, mod, onParcela, onArkod, crtez, setCrtez, satelit = null, vise = [], visina = "h-[420px] md:h-[560px]" }: {
+  parcele: Parcela[]; odabrana?: string | null; mod: Mod; satelit?: { url: string; bbox: number[] } | null; vise?: ArkodParcela[];
   onParcela: (id: string) => void; onArkod: (p: ArkodParcela | null, err?: string) => void;
   crtez: [number, number][]; setCrtez: (c: [number, number][]) => void; visina?: string;
 }) {
@@ -49,10 +49,11 @@ export default function Karta({ parcele, odabrana, mod, onParcela, onArkod, crte
       map.on("click", async (e: any) => {
         const c = cb.current;
         if (c.mod === "crtanje") { c.setCrtez([...c.crtez, [e.latlng.lng, e.latlng.lat]]); return; }
-        if (c.mod !== "arkod") return;
+        if (c.mod !== "arkod" && c.mod !== "vise") return;
         try {
           const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
           const f = await arkodNaTocki(e.latlng.lng, e.latlng.lat, ctl.signal); clearTimeout(t);
+          if (c.mod === "vise") return c.onArkod(f, f ? undefined : "Na tom mjestu nema ARKOD parcele.");
           kandidat.clearLayers();
           if (!f) return c.onArkod(null, "Na tom mjestu nema ARKOD parcele.");
           L.geoJSON(f.geom, { style: { color: "#ffd23f", weight: 3, dashArray: "6 4", fillOpacity: 0.25 } }).addTo(kandidat);
@@ -99,9 +100,17 @@ export default function Karta({ parcele, odabrana, mod, onParcela, onArkod, crte
   useEffect(() => {
     const { L, map, arkod, kandidat } = st.current;
     if (!L) return;
-    if (mod === "arkod") { if (!map.hasLayer(arkod)) arkod.addTo(map); } else kandidat.clearLayers();
+    if (mod === "arkod" || mod === "vise") { if (!map.hasLayer(arkod)) arkod.addTo(map); }
+    if (mod !== "arkod") kandidat.clearLayers();
     map.getContainer().style.cursor = mod === "pregled" ? "" : "crosshair";
   }, [mod]);
+
+  useEffect(() => {
+    const { L, kandidat } = st.current;
+    if (!L || mod !== "vise") return;
+    kandidat.clearLayers();
+    vise.forEach((v) => L.geoJSON(v.geom, { style: { color: "#ffd23f", weight: 3, fillColor: "#ffd23f", fillOpacity: 0.4 } }).addTo(kandidat));
+  }, [vise, mod]);
 
   useEffect(() => {
     const { L, crt } = st.current;

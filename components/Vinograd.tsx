@@ -87,12 +87,14 @@ export default function Vinograd() {
 }
 
 function KartaTab({ parcele }: { parcele: Parcela[] }) {
-  const { data, save, open, setToast } = useStore();
+  const { data, save, open, setToast, reload } = useStore();
   const [mod, setMod] = useState<Mod>("pregled");
   const [cilj, setCilj] = useState<string>(""); // postojeća tabla kojoj dodajemo oblik, ili "" = nova
   const [kand, setKand] = useState<ArkodParcela | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [crtez, setCrtez] = useState<[number, number][]>([]);
+  const [vise, setVise] = useState<ArkodParcela[]>([]);
+  const [spremamVise, setSpremamVise] = useState(false);
   const [odabrana, setOdabrana] = useState<string | null>(null);
   const [sat, setSat] = useState<{ url: string; bbox: number[] } | null>(null);
   const [satUcit, setSatUcit] = useState(false);
@@ -118,6 +120,16 @@ function KartaTab({ parcele }: { parcele: Parcela[] }) {
     setKand(null); setCrtez([]); setMod("pregled"); setCilj("");
   };
 
+  const dodajSve = async () => {
+    setSpremamVise(true);
+    const { error } = await sb.from("podrum_parcele").insert(vise.map((v) => ({ vinarija_id: data.vinarija.id, oznaka: v.naziv || `ARKOD ${v.id}`, arkod_id: v.id, geom: v.geom, povrsina_ha: Number(v.povrsinaHa.toFixed(4)), aktivna: true })));
+    setSpremamVise(false);
+    if (error) return setToast({ text: "Ne mogu spremiti table. Pokušaj ponovo.", error: true });
+    await reload();
+    setToast({ text: `Dodano ${mn(vise.length, ["tabla", "table", "tabli"])}. Upiši im sortu u kartici Table.` });
+    setVise([]); setMod("pregled"); setMsg(null);
+  };
+
   const uvoz = async (f: File) => {
     const t = await f.text();
     let gj: any = null;
@@ -135,7 +147,14 @@ function KartaTab({ parcele }: { parcele: Parcela[] }) {
       <div className="relative">
         <Karta parcele={parcele} odabrana={odabrana} mod={mod} crtez={crtez} setCrtez={setCrtez} satelit={sat}
           onParcela={(id) => { setOdabrana(id); open({ kind: "parcela", id }); }}
-          onArkod={(p, err) => { setKand(p); setMsg(err || null); }} />
+          vise={vise}
+          onArkod={(p, err) => {
+            if (mod !== "vise") { setKand(p); setMsg(err || null); return; }
+            setMsg(err || null);
+            if (!p) return;
+            if (parcele.some((x) => String(x.arkod_id) === p.id)) { setMsg(`ARKOD ${p.id} je već u tablama.`); return; }
+            setVise((v) => (v.some((x) => x.id === p.id) ? v.filter((x) => x.id !== p.id) : [...v, p]));
+          }} />
         {mod !== "pregled" && (
           <div className="absolute left-3 right-3 bottom-3 z-[500] rounded-2xl bg-white/95 backdrop-blur shadow-xl p-3 md:left-auto md:w-[380px]">
             {mod === "arkod" && (
@@ -151,6 +170,27 @@ function KartaTab({ parcele }: { parcele: Parcela[] }) {
                 <div className="flex gap-2">
                   <Btn kind="ghost" className="flex-1 !min-h-11" onClick={() => { setMod("pregled"); setKand(null); setCilj(""); }}>Odustani</Btn>
                   <Btn className="flex-1 !min-h-11" disabled={!kand} onClick={() => kand && spremiOblik(kand.geom, { arkod_id: kand.id, povrsina_ha: kand.povrsinaHa, oznaka: kand.naziv || undefined })}>Spremi tablu</Btn>
+                </div>
+              </>
+            )}
+            {mod === "vise" && (
+              <>
+                <div className="font-bold mb-1">Klikni sve svoje parcele</div>
+                <p className="text-[14px] text-mute mb-2">Svaka kliknuta se oboji žuto. Ponovni klik je makne. Približi se da vidiš granice.</p>
+                {msg && <p className="text-[14px] text-amber-800 mb-2">{msg}</p>}
+                {vise.length > 0 && (
+                  <ul className="max-h-40 overflow-y-auto rounded-xl bg-panel px-2.5 py-1.5 mb-2 text-[14px]">
+                    {vise.map((v) => (
+                      <li key={v.id} className="flex items-center gap-2 py-1">
+                        <span className="flex-1 min-w-0 truncate"><b>{v.naziv || `ARKOD ${v.id}`}</b> <span className="text-mute">· {num(v.povrsinaHa, 2)} ha{v.uporaba != null && v.uporaba !== 410 ? " · nije vinograd" : ""}</span></span>
+                        <button aria-label="Makni" className="text-mute px-1" onClick={() => setVise(vise.filter((x) => x.id !== v.id))}><Icon n="x" size={14} /></button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="flex gap-2">
+                  <Btn kind="ghost" className="flex-1 !min-h-11" onClick={() => { setMod("pregled"); setVise([]); setMsg(null); }}>Odustani</Btn>
+                  <Btn className="flex-1 !min-h-11" disabled={!vise.length || spremamVise} onClick={dodajSve}>{spremamVise ? "Spremam…" : vise.length ? `Dodaj ${mn(vise.length, ["tablu", "table", "tabli"])}` : "Dodaj"}</Btn>
                 </div>
               </>
             )}
@@ -178,7 +218,8 @@ function KartaTab({ parcele }: { parcele: Parcela[] }) {
             </Select>
           </Field>
           <div className="grid gap-2">
-            <Btn onClick={() => { setMod("arkod"); setKand(null); setMsg(null); }} className="!min-h-11"><Icon n="karta" size={18} />Odaberi ARKOD parcelu</Btn>
+            {!cilj && <Btn onClick={() => { setMod("vise"); setVise([]); setMsg(null); }} className="!min-h-11"><Icon n="karta" size={18} />Odaberi više ARKOD parcela</Btn>}
+            <Btn kind={cilj ? "primary" : "ghost"} onClick={() => { setMod("arkod"); setKand(null); setMsg(null); }} className="!min-h-11">{cilj ? <><Icon n="karta" size={18} />Odaberi ARKOD parcelu</> : "Jednu ARKOD parcelu"}</Btn>
             <Btn kind="ghost" onClick={() => { setMod("crtanje"); setCrtez([]); }} className="!min-h-11">Nacrtaj rukom</Btn>
             <Btn kind="ghost" onClick={() => file.current?.click()} className="!min-h-11"><Icon n="izvoz" size={18} className="rotate-180" />Uvezi GeoJSON / KML</Btn>
             <input ref={file} type="file" accept=".geojson,.json,.kml" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) uvoz(f); e.target.value = ""; }} />

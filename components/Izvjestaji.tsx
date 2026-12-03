@@ -21,7 +21,7 @@ function vinskaGodina() {
 }
 
 export default function Izvjestaji() {
-  const { data } = useStore();
+  const { data, open } = useStore();
   const vg = vinskaGodina();
   const [dZal, setDZal] = useState(`${new Date().getMonth() >= 7 ? new Date().getFullYear() : new Date().getFullYear() - 1}-07-31`);
   const [gBerba, setGBerba] = useState(String(vg));
@@ -117,7 +117,7 @@ export default function Izvjestaji() {
       <div className="flex items-center gap-2"><span className="font-semibold">Berba (vinska godina)</span><Select value={gBerba} onChange={(e) => setGBerba(e.target.value)} className="!w-auto !min-h-11">{[vg, vg - 1, vg - 2].map((g) => <option key={g}>{g}</option>)}</Select><span className="text-mute text-[14px]">Izjave o berbi i proizvodnji predaju se do 15. siječnja.</span></div>
 
       <div className="grid lg:grid-cols-2 gap-4">
-        <Kartica naslov={`Izjava o berbi ${gBerba}.`}>
+        <Kartica naslov={`Izjava o berbi ${gBerba}.`} desno={<Btn className="!min-h-10" onClick={() => open({ kind: "izjava-berba", godina: gBerba })}><Icon n="ispis" size={17} />Popuni obrazac</Btn>}>
           <table className="w-full text-[15px]">
             <thead><tr className="text-left text-mute text-[13px] border-b border-line"><th className="py-1.5 font-semibold">Sorta</th><th className="font-semibold text-right">Vlastito kg</th><th className="font-semibold text-right">Kupljeno kg</th><th className="font-semibold text-right">ha</th></tr></thead>
             <tbody>

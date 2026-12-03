@@ -1,4 +1,4 @@
-export type Vinarija = { id: string; naziv: string; kod: string; je_demo: boolean; kopija_od: string | null; demo_token: string | null; uredaj_token: string | null };
+export type Vinarija = { id: string; naziv: string; kod: string; je_demo: boolean; kopija_od: string | null; demo_token: string | null; uredaj_token: string | null; podaci?: any; obrasci?: any };
 export type Clan = { vinarija_id: string; user_id: string; ime: string; uloga: string };
 export type Prostorija = { id: string; vinarija_id: string; naziv: string; redoslijed: number; aktivna: boolean };
 export type Vino = { id: string; vinarija_id: string; naziv: string; godiste: number | null; vrsta: string; boja: string; napomena: string | null; aktivno: boolean; tip: "bijelo" | "ruzicasto" | "crno" | null };

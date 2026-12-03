@@ -40,6 +40,7 @@ export type Panel =
   | { kind: "analiza-grozdja"; parcela?: string }
   | { kind: "masovno-sredstvo" }
   | { kind: "boce-unos" }
+  | { kind: "izjava-berba"; godina: string }
   | { kind: "serija"; id: string }
   | { kind: "materijal"; id?: string }
   | { kind: "nabava"; materijal?: string };
@@ -66,7 +67,7 @@ export async function loadData(vid: string): Promise<Data> {
   const t = (name: string, order = "id", asc = true) => () => sb.from(name).select("*").eq("vinarija_id", vid).order(order, { ascending: asc });
   const [v, clanovi, prostorije, vina, posude, operacije, stavke, analize, dodaci, sredstva, kupci, boce, prodaje, parcele, berba, promjene, arhiva, arhivaKretanja, dobavljaci, isplate, zastita, zadaci, mjerenja, etikete, serije, materijal, materijalKretanja] =
     await Promise.all([
-      sb.from("podrum_vinarije").select("id,naziv,kod,je_demo,kopija_od,demo_token,uredaj_token").eq("id", vid).single(),
+      sb.from("podrum_vinarije").select("id,naziv,kod,je_demo,kopija_od,demo_token,uredaj_token,podaci,obrasci").eq("id", vid).single(),
       all(t("podrum_clanovi", "created_at")),
       all(t("podrum_prostorije", "redoslijed")),
       all(t("podrum_vina", "naziv")),
