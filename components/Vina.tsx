@@ -5,6 +5,7 @@ import { sb } from "@/lib/supabase";
 import { arhivaStanje, bocaZaliha, useStore } from "@/lib/store";
 import { BOJE, fd, num, posudaIme, vinoIme, mn, prije, dana } from "@/lib/format";
 import { analizaVrijednosti, Povijest, zadnjaAnaliza } from "./PosudaSheet";
+import { TrosakNaVinu } from "./Troskovi";
 import { Btn, Dot, Field, Input, Notice, Select, Sheet , Seg } from "./ui";
 
 export default function Vina() {
@@ -118,6 +119,7 @@ export function VinoSheet({ id }: { id: string }) {
           <div className="flex flex-wrap gap-2 mb-5">
             {ps.length ? ps.map((p) => <button key={p.id} onClick={() => open({ kind: "posuda", id: p.id })} className="rounded-xl border border-line px-3 h-11 font-semibold">{posudaIme(p)} · {num(p.litara)} L</button>) : <span className="text-mute">{tr("Nije ni u jednoj posudi.")}</span>}
           </div>
+          <TrosakNaVinu id={v.id} />
           <h3 className="font-bold text-lg mb-2">{tr("Analize")}</h3>
           {an.length ? (
             <div className="overflow-x-auto mb-5 -mx-1">

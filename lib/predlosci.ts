@@ -17,6 +17,11 @@ export type PBiljeska = { datum: string; opis: string; vino: string; ime: string
 export type PAnaliza = { datum: string; opis: string; vino: string; izvor: "vlastito" | "laboratorij"; laboratorij?: string; napomena?: string; v: Partial<Record<"babo" | "ostatak_secera" | "uk_kiselina" | "ph" | "yan" | "alkohol" | "hlapive" | "so2_slobodni" | "so2_ukupni", number>> };
 export type PMaterijal = { naziv: string; vrsta: "boca" | "cep" | "kapica" | "etiketa" | "karton" | "ostalo"; format?: number; bocaPoKomadu?: number; min: number };
 
+/** Trošak proizvodnje. vino null = opći trošak godišta (dijeli se po litrama). Iznosi su u valuti predloška. */
+export type PTrosak = { vino: string | null; godiste: number; vrsta: "grozdje" | "rad" | "sredstva" | "rezije" | "oprema" | "ostalo"; opis: string; iznos: number; kolicina?: number; jedinica?: string; cijena?: number };
+/** Nabava ambalaže s cijenom po komadu; naziv mora postojati u popisu ambalaže. */
+export type PNabava = { naziv: string; kolicina: number; cijena: number };
+
 export type Predlozak = {
   kljuc: KljucPredloska;
   /** id retka predloška u podrum_vinarije; demo kopije ga nose u kopija_od */
@@ -38,6 +43,8 @@ export type Predlozak = {
   materijal: PMaterijal[];
   biljeske: PBiljeska[];
   analize: PAnaliza[];
+  troskovi: PTrosak[];
+  nabava: PNabava[];
   /** posude koje naslovnica ističe: inox, beton, bačva */
   istaknuto: [string, string, string];
   /** tijek na naslovnici: iz koje posude se toči i u koju */
@@ -57,6 +64,12 @@ const amb = (boca: string, magnum: string, cep: string, kapica: string, et: stri
   { naziv: boca, vrsta: "boca", format: 0.75, min: 1000 }, { naziv: magnum, vrsta: "boca", format: 1.5, min: 50 }, { naziv: cep, vrsta: "cep", min: 1000 },
   { naziv: kapica, vrsta: "kapica", min: 1000 }, { naziv: et, vrsta: "etiketa", min: 1000 }, { naziv: kontra, vrsta: "etiketa", min: 1000 }, { naziv: karton, vrsta: "karton", format: 0.75, bocaPoKomadu: 6, min: 100 },
 ];
+
+const gr = (vino: string, godiste: number, opis: string, kg: number, cijena: number): PTrosak => ({ vino, godiste, vrsta: "grozdje", opis, kolicina: kg, jedinica: "kg", cijena, iznos: Math.round(kg * cijena * 100) / 100 });
+const rad = (godiste: number, opis: string, sati: number, satnica: number): PTrosak => ({ vino: null, godiste, vrsta: "rad", opis, kolicina: sati, jedinica: "h", cijena: satnica, iznos: sati * satnica });
+const opci = (godiste: number, vrsta: PTrosak["vrsta"], opis: string, iznos: number): PTrosak => ({ vino: null, godiste, vrsta, opis, iznos });
+/** Nabava po redu iz amb(): boca, magnum, čep, kapica, etiketa, kontraetiketa, karton. */
+const nab = (m: PMaterijal[], cijene: number[]): PNabava[] => m.map((x, i) => ({ naziv: x.naziv, kolicina: [12000, 200, 12000, 12000, 12000, 12000, 2000][i], cijena: cijene[i] }));
 
 /* ───────────── Hrvatska: Dalmacija ───────────── */
 const HR: Predlozak = {
@@ -103,6 +116,14 @@ const HR: Predlozak = {
     { datum: "2026-10-18", opis: "Pošip: analiza iz laboratorija", vino: "posip26", izvor: "laboratorij", laboratorij: "Vanjski laboratorij, izvještaj 1042/26", v: { alkohol: 13.4, ostatak_secera: 1.6, uk_kiselina: 5.9, ph: 3.38, hlapive: 0.38, so2_slobodni: 24, so2_ukupni: 88 } },
     { datum: "2026-11-20", opis: "Plavac mali 2025: analiza iz laboratorija", vino: "plavac25", izvor: "laboratorij", laboratorij: "Vanjski laboratorij, izvještaj 1188/26", v: { alkohol: 14.6, ostatak_secera: 2.4, uk_kiselina: 5.3, ph: 3.66, hlapive: 0.58, so2_slobodni: 27, so2_ukupni: 94 } },
   ],
+  troskovi: [
+    gr("posip26", 2026, "Vlastito grožđe, Čara", 10100, 0.9), gr("rukatac", 2026, "Vlastito grožđe, Smokvica", 3900, 0.8),
+    gr("plavac26", 2026, "Kupljeno grožđe, OPG Marević (primjer)", 2600, 1.3), gr("plavac26", 2026, "Vlastito grožđe, Postup i Ponikve", 7200, 1), gr("opolo", 2026, "Vlastito grožđe, Ponikve", 2500, 1),
+    rad(2026, "Rad u podrumu", 1200, 9), opci(2026, "rezije", "Struja i voda", 3400), opci(2026, "sredstva", "Enološka sredstva", 1900), opci(2026, "oprema", "Amortizacija opreme", 4000),
+    gr("plavac25", 2025, "Vlastito grožđe", 6400, 1), gr("posipSL", 2025, "Vlastito grožđe", 1300, 0.9), opci(2025, "rezije", "Rad i režije, udio u 2026.", 5200),
+    gr("plavac24", 2024, "Vlastito grožđe", 3900, 1), { vino: "plavac24", godiste: 2024, vrsta: "oprema", opis: "Barrique bačve, udio", iznos: 1800 }, opci(2024, "rezije", "Rad i režije, udio u 2026.", 3000),
+  ],
+  nabava: nab(amb("Boca 0,75 L (bordo)", "Boca 1,5 L (magnum)", "Čep prirodni pluto", "Kapica (termoskupljajuća)", "Etiketa prednja", "Kontraetiketa", "Karton 6 × 0,75 L"), [0.42, 1.1, 0.28, 0.05, 0.12, 0.06, 0.6]),
   istaknuto: ["T3", "B1", "4"], tijek: { iz: "T3", u: "T7" },
 };
 
@@ -151,6 +172,14 @@ const RS: Predlozak = {
     { datum: "2026-10-20", opis: "Tamjanika: analiza iz laboratorije", vino: "tamjanika", izvor: "laboratorij", laboratorij: "Spoljna laboratorija, izveštaj 1042/26", v: { alkohol: 12.8, ostatak_secera: 2.2, uk_kiselina: 6.1, ph: 3.34, hlapive: 0.36, so2_slobodni: 25, so2_ukupni: 90 } },
     { datum: "2026-11-21", opis: "Prokupac 2025: analiza iz laboratorije", vino: "prokupac25", izvor: "laboratorij", laboratorij: "Spoljna laboratorija, izveštaj 1188/26", v: { alkohol: 13.6, ostatak_secera: 1.9, uk_kiselina: 5.7, ph: 3.52, hlapive: 0.52, so2_slobodni: 28, so2_ukupni: 92 } },
   ],
+  troskovi: [
+    gr("tamjanika", 2026, "Sopstveno grožđe, Banja", 5800, 70), gr("smederevka", 2026, "Sopstveno grožđe, Jarmenovci", 4300, 55), gr("morava", 2026, "Kupljeno grožđe, PG Jovanović (primer)", 3700, 75),
+    gr("roze", 2026, "Sopstveno grožđe, Lipovac", 2600, 80), gr("prokupac26", 2026, "Kupljeno grožđe, PG Milošević (primer)", 2400, 95), gr("prokupac26", 2026, "Sopstveno grožđe, Vinča i Lipovac", 9100, 80),
+    rad(2026, "Rad u podrumu", 1200, 650), opci(2026, "rezije", "Struja i voda", 380000), opci(2026, "sredstva", "Enološka sredstva", 210000), opci(2026, "oprema", "Amortizacija opreme", 450000),
+    gr("prokupac25", 2025, "Sopstveno grožđe", 6300, 80), opci(2025, "rezije", "Rad i režije, udeo u 2026.", 600000),
+    gr("kupaza24", 2024, "Sopstveno grožđe", 3900, 80), { vino: "kupaza24", godiste: 2024, vrsta: "oprema", opis: "Barik burad, udeo", iznos: 210000 }, opci(2024, "rezije", "Rad i režije, udeo u 2026.", 350000),
+  ],
+  nabava: nab(amb("Flaša 0,75 L (bordo)", "Flaša 1,5 L (magnum)", "Čep od prirodne plute", "Kapica (termoskupljajuća)", "Etiketa prednja", "Kontraetiketa", "Kutija 6 × 0,75 L"), [49, 130, 33, 6, 14, 7, 70]),
   istaknuto: ["T3", "B1", "4"], tijek: { iz: "T3", u: "T7" },
 };
 
@@ -199,6 +228,14 @@ const SI: Predlozak = {
     { datum: "2026-10-19", opis: "Rebula: analiza iz laboratorija", vino: "rebula26", izvor: "laboratorij", laboratorij: "Zunanji laboratorij, poročilo 1042/26", v: { alkohol: 12.9, ostatak_secera: 1.4, uk_kiselina: 6.2, ph: 3.31, hlapive: 0.35, so2_slobodni: 23, so2_ukupni: 86 } },
     { datum: "2026-11-19", opis: "Merlot 2025: analiza iz laboratorija", vino: "merlot25", izvor: "laboratorij", laboratorij: "Zunanji laboratorij, poročilo 1188/26", v: { alkohol: 14.1, ostatak_secera: 2, uk_kiselina: 5.5, ph: 3.57, hlapive: 0.54, so2_slobodni: 27, so2_ukupni: 95 } },
   ],
+  troskovi: [
+    gr("rebula26", 2026, "Kupljeno grozdje, Kmetija Simčič (primer)", 2200, 1.1), gr("rebula26", 2026, "Lastno grozdje, Medana in Višnjevik", 10500, 1), gr("sauv", 2026, "Lastno grozdje, Šmartno", 3800, 1.1),
+    gr("rose", 2026, "Lastno grozdje, Kozana", 2400, 1.1), gr("merlot26", 2026, "Lastno grozdje, Kozana", 4900, 1.1),
+    rad(2026, "Delo v kleti", 1200, 11), opci(2026, "rezije", "Elektrika in voda", 3800), opci(2026, "sredstva", "Enološka sredstva", 2100), opci(2026, "oprema", "Amortizacija opreme", 4500),
+    gr("rebulaM", 2025, "Lastno grozdje", 3100, 1), gr("merlot25", 2025, "Lastno grozdje", 6300, 1.1), opci(2025, "rezije", "Delo in stroški, delež v 2026", 6000),
+    gr("merlot24", 2024, "Lastno grozdje", 1900, 1.1), { vino: "merlot24", godiste: 2024, vrsta: "oprema", opis: "Barrique sodi, delež", iznos: 1800 }, opci(2024, "rezije", "Delo in stroški, delež v 2026", 2000),
+  ],
+  nabava: nab(amb("Steklenica 0,75 L (bordo)", "Steklenica 1,5 L (magnum)", "Zamašek naravna pluta", "Kapica (termokrčljiva)", "Etiketa sprednja", "Hrbtna etiketa", "Karton 6 × 0,75 L"), [0.45, 1.2, 0.3, 0.05, 0.13, 0.07, 0.65]),
   istaknuto: ["T3", "B1", "4"], tijek: { iz: "T3", u: "T7" },
 };
 
@@ -224,6 +261,15 @@ const ZAJ: Predlozak = {
     ...bacve(1, 10, "merlot25", "bar"), ...bacve(11, 18, "cab", "bar"), ...bacve(19, 24, null, "bar", { 20: "reparirana", 23: "brett", 24: "otpis" }),
   ],
   parcele: [], berba: [], sredstva: [], materijal: [], biljeske: [], analize: [],
+  // Ambalaža postoji u bazi pod ovim nazivima; ovdje se navodi samo radi nabave s cijenama.
+  troskovi: [
+    gr("gras", 2026, "Vlastito grožđe", 8100, 0.75), gr("chard", 2026, "Vlastito grožđe", 3000, 0.9), gr("baza", 2026, "Vlastito grožđe, Chardonnay", 1600, 0.9), gr("malv", 2026, "Vlastito grožđe", 4800, 0.9),
+    gr("merlot26", 2026, "Vlastito grožđe", 6000, 0.9), gr("rose", 2026, "Vlastito grožđe, Merlot", 1800, 0.9),
+    rad(2026, "Rad u podrumu", 1300, 9), opci(2026, "rezije", "Struja i voda", 3600), opci(2026, "sredstva", "Enološka sredstva", 2000), opci(2026, "oprema", "Amortizacija opreme", 4200),
+    gr("merlot25", 2025, "Vlastito grožđe", 6200, 0.9), opci(2025, "rezije", "Rad i režije, udio u 2026.", 4500),
+    gr("cab", 2024, "Vlastito grožđe", 2500, 1), gr("cuvee", 2024, "Vlastito grožđe", 5000, 0.9), { vino: "cab", godiste: 2024, vrsta: "oprema", opis: "Barrique bačve, udio", iznos: 2400 }, opci(2024, "rezije", "Rad i režije, udio u 2026.", 4000),
+  ],
+  nabava: nab(amb("Boca 0,75 L (bordo)", "Boca 1,5 L (magnum)", "Čep prirodni pluto", "Kapica (termoskupljajuća)", "Etiketa prednja", "Kontraetiketa", "Karton 6 × 0,75 L"), [0.42, 1.1, 0.28, 0.05, 0.12, 0.06, 0.6]),
   istaknuto: ["T3", "B1", "4"], tijek: { iz: "T8", u: "T7" },
 };
 
@@ -262,6 +308,8 @@ export function provjeriPredlozak(p: Predlozak): string[] {
   const iz = p.posude.find((x) => x.oznaka === p.tijek.iz), u = p.posude.find((x) => x.oznaka === p.tijek.u);
   if (iz && u && (!(iz.litara || 0) || (u.litara || 0) > 0 || (u.litraza || 0) < (iz.litara || 0))) g.push(`${p.kljuc}: tijek ${p.tijek.iz} → ${p.tijek.u} nije izvediv (izvor mora imati vino, odredište biti prazno i dovoljno veliko)`);
   [...p.biljeske, ...p.analize].forEach((b) => { if (!vina.has(b.vino)) g.push(`${p.kljuc}: bilješka/analiza za nepoznato vino ${b.vino}`); });
+  p.troskovi.forEach((x) => { if (x.vino && !p.vina.some((v) => v.k === x.vino && v.godiste === x.godiste)) g.push(`${p.kljuc}: trošak za nepoznato vino ${x.vino} ${x.godiste}`); });
+  p.nabava.forEach((n) => { if (p.materijal.length && !p.materijal.some((m) => m.naziv === n.naziv)) g.push(`${p.kljuc}: nabava za nepoznatu ambalažu ${n.naziv}`); });
   p.berba.forEach((b) => { if (b.parcela && !p.parcele.some((x) => x.oznaka === b.parcela)) g.push(`${p.kljuc}: berba s nepoznate parcele ${b.parcela}`); });
   return g;
 }

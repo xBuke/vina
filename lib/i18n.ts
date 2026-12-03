@@ -3,6 +3,7 @@
 // Rječnik je u lib/tekst/app.ts. Jezik postavlja app/page.tsx pri svakom crtanju.
 import type { Jezik } from "./jezici";
 import { RJECNIK, MNOZINE } from "./tekst/app";
+import { NOVO } from "./tekst/novo";
 
 let JEZIK: Jezik = "hr";
 export const postaviJezikApp = (j: Jezik) => { JEZIK = j; };
@@ -11,7 +12,7 @@ const STUPAC: Record<Exclude<Jezik, "hr">, number> = { en: 0, sl: 1, sr: 2, mk: 
 
 /** Prijevod teksta. {0}, {1}… zamjenjuju se argumentima. */
 export function tr(hr: string, ...a: (string | number)[]): string {
-  const r = JEZIK === "hr" ? undefined : RJECNIK[hr]?.[STUPAC[JEZIK]];
+  const r = JEZIK === "hr" ? undefined : (RJECNIK[hr] || NOVO[hr])?.[STUPAC[JEZIK]];
   let s = r || hr;
   a.forEach((x, i) => { s = s.split(`{${i}}`).join(String(x)); });
   return s;

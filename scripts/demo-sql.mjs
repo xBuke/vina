@@ -55,10 +55,47 @@ const sql = `-- GENERIRANO iz lib/predlosci.ts (npm run demo:sql). Ne uređuj ru
 ${zaBazu.map(predlozakSql).join("\n\n")}
 `;
 
+// Druga datoteka: troškovi i nabave ambalaže za SVE predloške (i za onaj koji je već bio u bazi).
+// Vino i ambalaža traže se po nazivu, pa datoteka ne ovisi o tome kako su reci dobili id.
+const IZLAZ2 = new URL("../supabase/migrations/20261203191000_podrum_demo_troskovi.sql", import.meta.url);
+function troskoviSql(p) {
+  const vino = (k) => p.vina.find((x) => x.k === k);
+  const tr = p.troskovi.map((x, i) => { const w = x.vino ? vino(x.vino) : null; return `(${i === 0 ? `${q(w?.naziv ?? null)}::text` : q(w?.naziv ?? null)}, ${x.godiste}, ${q(x.vrsta)}, ${q(x.opis)}, ${i === 0 ? `${q(x.kolicina ?? null)}::numeric` : q(x.kolicina ?? null)}, ${i === 0 ? `${q(x.jedinica ?? null)}::text` : q(x.jedinica ?? null)}, ${i === 0 ? `${q(x.cijena ?? null)}::numeric` : q(x.cijena ?? null)}, ${x.iznos})`; });
+  const nb = p.nabava.map((n) => `(${q(n.naziv)}, ${n.kolicina}, ${n.cijena})`);
+  return `-- ${p.naziv} · iznosi u ${p.valuta}
+do $$
+declare v uuid := ${q(p.id)};
+begin
+  if not exists (select 1 from podrum_vinarije where id = v) or exists (select 1 from podrum_troskovi where vinarija_id = v) then return; end if;
+  perform set_config('podrum.rpc', '1', true); -- bez zapisa u dnevnik promjena, kao i ostatak predloška
+  insert into podrum_troskovi(vinarija_id, vino_id, godiste, vrsta, opis, kolicina, jedinica, cijena, iznos, datum, user_id, ime)
+  select v, (select id from podrum_vina w where w.vinarija_id = v and w.naziv = x.vino and w.godiste = x.godiste limit 1), x.godiste, x.vrsta, x.opis, x.kolicina, x.jedinica, x.cijena, x.iznos, make_date(least(x.godiste, 2026), 11, 15), null, 'Uvoz'
+  from (values
+    ${tr.join(",\n    ")}
+  ) x(vino, godiste, vrsta, opis, kolicina, jedinica, cijena, iznos);
+  insert into podrum_materijal_kretanja(vinarija_id, materijal_id, datum, kolicina, razlog, cijena, ime)
+  select v, m.id, date '2026-07-15', x.kolicina, 'nabava', x.cijena, 'Uvoz'
+  from (values
+    ${nb.join(",\n    ")}
+  ) x(naziv, kolicina, cijena) join podrum_materijal m on m.vinarija_id = v and m.naziv = x.naziv
+  where not exists (select 1 from podrum_materijal_kretanja k where k.materijal_id = m.id);
+end $$;`;
+}
+const sql2 = `-- GENERIRANO iz lib/predlosci.ts (npm run demo:sql). Ne uređuj ručno.
+-- Demo predlošci dobivaju troškove proizvodnje i nabave ambalaže s cijenama, da demo može pokazati trošak po boci.
+-- Traži tablicu podrum_troskovi (20261203190000_podrum_troskovi.sql). Predložak koji već ima troškove se preskače.
+-- Postojeće demo kopije se ne mijenjaju; nove kopije nasljeđuju ove podatke.
+
+${Object.values(PREDLOSCI).map(troskoviSql).join("\n\n")}
+`;
+
 if (process.argv.includes("--provjera")) {
+  const isto2 = existsSync(IZLAZ2) && readFileSync(IZLAZ2, "utf8") === sql2;
+  if (!isto2) { console.log("Migracija troškova NE odgovara predlošcima: pokreni npm run demo:sql."); process.exit(1); }
   const isto = existsSync(IZLAZ) && readFileSync(IZLAZ, "utf8") === sql;
   console.log(`Predlošci su dosljedni (${Object.keys(PREDLOSCI).length}). Migracija ${isto ? "odgovara predlošcima." : "NE odgovara predlošcima: pokreni npm run demo:sql."}`);
   process.exit(isto ? 0 : 1);
 }
 writeFileSync(IZLAZ, sql);
+writeFileSync(IZLAZ2, sql2);
 console.log(`Upisano ${zaBazu.length} predložaka u ${IZLAZ.pathname}`);

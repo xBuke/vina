@@ -1,7 +1,7 @@
 "use client";
 import { tr } from "@/lib/i18n";
 import { useEffect, useState } from "react";
-import { useStore } from "@/lib/store";
+import { imaDio, useStore } from "@/lib/store";
 import Podrum from "./Podrum";
 import Vina from "./Vina";
 import BerbaView from "./Berba";
@@ -30,6 +30,7 @@ import Vodic, { MAIL_LINK, WA_BROJ, WA_LINK, pokreniVodic } from "./Vodic";
 import { trzisteVinarije } from "@/lib/vinarija-trziste";
 import { predlozakPoId } from "@/lib/predlosci";
 import { JEZICI, type Jezik } from "@/lib/jezici";
+import Troskovi, { TrosakSheet, TrosakVinoSheet } from "./Troskovi";
 import SkladisteView, { MaterijalSheet, NabavaSheet, SerijaSheet, UnosBocaSheet } from "./Skladiste";
 
 type Item = { k: string; l: string; d: string };
@@ -44,6 +45,7 @@ const GRUPE: { g: string; items: Item[] }[] = [
   { g: tr("Prodaja"), items: [
     { k: "prodaja", l: tr("Prodaja"), d: tr("Zaliha boca, izlazi, kupci") },
     { k: "skladiste", l: tr("Skladište"), d: tr("Boce na odležavanju i ambalaža") },
+    { k: "troskovi", l: tr("Trošak po boci"), d: tr("Što te košta litra i boca svakog vina") },
     { k: "arhiva", l: tr("Arhiva"), d: tr("Arhivska vina i kušanja") },
     { k: "etikete", l: tr("E-etikete"), d: tr("QR sa sastojcima za boce") },
   ] },
@@ -57,6 +59,7 @@ const DNO: Item[] = [
   { k: "postavke", l: tr("Postavke"), d: tr("Prostorije, posude, članovi") },
   { k: "pomoc", l: tr("Pomoć"), d: tr("Kratke upute") },
 ];
+const nudiSe = (k: string) => k !== "troskovi" || imaDio("troskovi");
 const SVE = [...GRUPE.flatMap((g) => g.items), ...DNO, { k: "slozi", l: tr("Složi podrum"), d: "" }, { k: "vise", l: tr("Više"), d: "" }];
 const MOB = ["pregled", "podrum", "vinograd", "zadaci", "vise"];
 
@@ -149,7 +152,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload, jezik
           {GRUPE.map((g) => (
             <div key={g.g || "x"}>
               {g.g && <div className="px-3 mb-1 text-[12px] font-semibold text-mute">{tr(g.g)}</div>}
-              <div className="space-y-0.5">{g.items.map((it) => <NavBtn key={it.k} it={it} />)}</div>
+              <div className="space-y-0.5">{g.items.filter((it) => nudiSe(it.k)).map((it) => <NavBtn key={it.k} it={it} />)}</div>
             </div>
           ))}
         </nav>
@@ -221,6 +224,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload, jezik
           {view === "prodaja" && <ProdajaView />}
           {view === "arhiva" && <ArhivaView />}
           {view === "skladiste" && <SkladisteView />}
+          {view === "troskovi" && <Troskovi />}
           {view === "etikete" && <Etikete />}
           {view === "zadaci" && <Zadaci />}
           {view === "izvjestaji" && <Izvjestaji />}
@@ -230,7 +234,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload, jezik
           {view === "slozi" && <Slozi onDone={() => go("podrum")} />}
           {view === "vise" && (
             <div className="grid sm:grid-cols-2 gap-2">
-              {[...GRUPE.flatMap((g) => g.items), ...DNO].filter((x) => !MOB.includes(x.k)).map((it) => (
+              {[...GRUPE.flatMap((g) => g.items), ...DNO].filter((x) => !MOB.includes(x.k) && nudiSe(x.k)).map((it) => (
                 <button key={it.k} onClick={() => go(it.k)} className="text-left rounded-2xl border border-line bg-white p-4 hover:bg-stone-50 flex items-center gap-3">
                   <span className="w-10 h-10 rounded-xl bg-wine/10 text-wine grid place-items-center"><Icon n={it.k} /></span>
                   <span className="flex-1 min-w-0"><span className="block font-bold text-[17px]">{tr(it.l)}</span><span className="block text-mute text-[14px]">{tr(it.d)}</span></span>
@@ -296,6 +300,8 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload, jezik
       <Vodic setView={setView} />
       {panel?.kind === "serija" && <SerijaSheet key={panel.id} id={panel.id} onClose={close} />}
       {panel?.kind === "materijal" && <MaterijalSheet key={panel.id || "novi"} id={panel.id} onClose={close} />}
+      {panel?.kind === "trosak" && <TrosakSheet key={panel.id || "novi"} id={panel.id} vino={panel.vino} godiste={panel.godiste} grozdje={panel.grozdje} />}
+      {panel?.kind === "trosak-vino" && <TrosakVinoSheet id={panel.id} />}
       {panel?.kind === "nabava" && <NabavaSheet materijal={panel.materijal} onClose={close} />}
     </div>
   );

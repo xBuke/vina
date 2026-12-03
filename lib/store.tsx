@@ -46,7 +46,9 @@ export type Panel =
   | { kind: "izjava-berba"; godina: string }
   | { kind: "serija"; id: string }
   | { kind: "materijal"; id?: string }
-  | { kind: "nabava"; materijal?: string };
+  | { kind: "nabava"; materijal?: string }
+  | { kind: "trosak"; id?: string; vino?: string; godiste?: number; grozdje?: { kg: number; cijena: number | null; opis: string; vlastito?: boolean } }
+  | { kind: "trosak-vino"; id: string };
 
 const C = createContext<Ctx | null>(null);
 export const useStore = () => {
@@ -66,9 +68,17 @@ async function all<T>(q: any): Promise<T[]> {
   return out;
 }
 
+/** Tablica koja je dodana kasnije: ako je baza još nema, aplikacija radi dalje s praznim popisom. */
+const NEMA = new Set<string>();
+async function akoPostoji<T>(ime: string, q: any): Promise<T[]> {
+  try { const r = await all<T>(q); NEMA.delete(ime); return r; } catch { NEMA.add(ime); return []; }
+}
+/** Postoji li u bazi dio dodan kasnije (npr. "troskovi"). Dok ga nema, njegov se ekran ne nudi. */
+export const imaDio = (ime: string) => !NEMA.has(ime);
+
 export async function loadData(vid: string): Promise<Data> {
   const t = (name: string, order = "id", asc = true) => () => sb.from(name).select("*").eq("vinarija_id", vid).order(order, { ascending: asc });
-  const [v, clanovi, prostorije, vina, posude, operacije, stavke, analize, dodaci, sredstva, kupci, boce, prodaje, parcele, berba, promjene, arhiva, arhivaKretanja, dobavljaci, isplate, zastita, zadaci, mjerenja, etikete, serije, materijal, materijalKretanja] =
+  const [v, clanovi, prostorije, vina, posude, operacije, stavke, analize, dodaci, sredstva, kupci, boce, prodaje, parcele, berba, promjene, arhiva, arhivaKretanja, dobavljaci, isplate, zastita, zadaci, mjerenja, etikete, serije, materijal, materijalKretanja, troskovi] =
     await Promise.all([
       sb.from("podrum_vinarije").select("id,naziv,kod,je_demo,kopija_od,demo_token,uredaj_token,podaci,obrasci,pretplata,pretplata_do,plan").eq("id", vid).single(),
       all(t("podrum_clanovi", "created_at")),
@@ -97,6 +107,7 @@ export async function loadData(vid: string): Promise<Data> {
       all(t("podrum_serije", "created_at", false)),
       all(t("podrum_materijal", "naziv")),
       all(t("podrum_materijal_kretanja", "datum", false)),
+      akoPostoji("troskovi", t("podrum_troskovi", "datum", false)),
     ]);
   if (v.error) throw v.error;
   return {
@@ -106,6 +117,7 @@ export async function loadData(vid: string): Promise<Data> {
     mjerenja: ((mjerenja as any).data || []).map((m: any) => ({ ...m, vrijednost: Number(m.vrijednost) })),
     etikete, serije, materijal,
     materijalKretanja: (materijalKretanja as any[]).map((k) => ({ ...k, kolicina: Number(k.kolicina) })),
+    troskovi: (troskovi as any[]).map((k) => ({ ...k, iznos: Number(k.iznos), kolicina: k.kolicina == null ? null : Number(k.kolicina), cijena: k.cijena == null ? null : Number(k.cijena) })),
   } as Data;
 }
 

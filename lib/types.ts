@@ -57,6 +57,12 @@ export type Arhiva = {
   mjesto: string | null; cijena: number | null; napomena: string | null; aktivna: boolean; created_at: string;
 };
 export type ArhivaKretanje = { id: number; operacija_id: string; arhiva_id: string; kolicina: number; razlog: string; ocjena: number | null; biljeska: string | null };
+export type VrstaTroska = "grozdje" | "rad" | "sredstva" | "rezije" | "oprema" | "ostalo";
+/** Trošak proizvodnje: uz jedno vino (vino_id) ili opći trošak godišta (vino_id null), koji se dijeli po litrama. */
+export type Trosak = {
+  id: string; vinarija_id: string; vino_id: string | null; godiste: number | null; vrsta: VrstaTroska; opis: string | null;
+  kolicina: number | null; jedinica: string | null; cijena: number | null; iznos: number; datum: string; ime: string | null; obrisano: boolean; created_at: string;
+};
 export type Promjena = { id: number; kada: string; user_id: string | null; ime: string | null; tablica: string; radnja: string; staro: any; novo: any };
 
 export type Data = {
@@ -87,6 +93,7 @@ export type Data = {
   zadaci: Zadatak[];
   mjerenja: Mjerenje[];
   etikete: Etiketa[];
+  troskovi: Trosak[];
 };
 
 export type OpInput = {
