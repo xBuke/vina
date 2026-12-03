@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
 import { num, parseNum } from "@/lib/format";
@@ -48,6 +48,7 @@ export default function Postavke({ email, vinarije, onSwitch, onNew, onSlozi }: 
       
 
       {data.vinarija.je_demo && !data.vinarija.kopija_od && <DemoLink />}
+      <AdminLink />
 
       {!data.vinarija.je_demo && (
         <Box title="Pretplata">
@@ -227,4 +228,11 @@ function QrSveBox() {
       <Btn className="w-full" onClick={ispis}>Ispiši {posude.length} naljepnica</Btn>
     </Box>
   );
+}
+
+function AdminLink() {
+  const [ok, setOk] = useState(false);
+  useEffect(() => { sb.rpc("podrum_je_admin").then(({ data }) => setOk(data === true)); }, []);
+  if (!ok) return null;
+  return <a href="/admin" className="block rounded-2xl border border-line p-4 mb-4 hover:bg-stone-50"><b className="text-lg">Administracija</b><span className="block text-mute">Sve vinarije, korisnici, pretplate i uplate. Vidiš samo ti.</span></a>;
 }

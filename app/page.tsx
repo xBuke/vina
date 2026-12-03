@@ -18,6 +18,7 @@ export default function Page() {
   const [vid, setVid] = useState<string | null>(null);
   const [data, setData] = useState<Data | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [jeAdmin, setJeAdmin] = useState(false);
 
   useEffect(() => {
     try {
@@ -52,13 +53,14 @@ export default function Page() {
   };
 
   useEffect(() => {
+    if (session) sb.rpc("podrum_je_admin").then(({ data }) => setJeAdmin(data === true));
     if (session) loadClanstva();
     else { setClanstva(null); setVid(null); setData(null); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.user.id]);
 
   const odabrana = clanstva?.find((c) => c.vinarija_id === vid);
-  const zakljucano = !!odabrana && !placeno(odabrana.podrum_vinarije);
+  const zakljucano = !!odabrana && !jeAdmin && !placeno(odabrana.podrum_vinarije);
 
   useEffect(() => {
     if (!vid || zakljucano) return;

@@ -16,7 +16,7 @@ export default function Login() {
     const m = email.trim().toLowerCase();
     if (!/^\S+@\S+\.\S+$/.test(m)) return setMsg({ t: "Upiši ispravnu e-mail adresu.", tone: "error" });
     setBusy(true); setMsg(null);
-    const { error } = await sb.auth.signInWithOtp({ email: m, options: { shouldCreateUser: true, emailRedirectTo: window.location.origin } });
+    const { error } = await sb.auth.signInWithOtp({ email: m, options: { shouldCreateUser: true, emailRedirectTo: window.location.origin, data: { app: "podrum" } } });
     setBusy(false);
     if (error) return setMsg({ t: /rate|seconds/i.test(error.message) ? "Pričekaj minutu pa pokušaj ponovo." : "Ne mogu poslati kod: " + error.message, tone: "error" });
     setStep("code");
