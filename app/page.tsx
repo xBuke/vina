@@ -5,6 +5,11 @@ import { sb } from "@/lib/supabase";
 import { loadData, Store } from "@/lib/store";
 import type { Data } from "@/lib/types";
 import Login from "@/components/Login";
+import Landing from "@/components/Landing";
+import { pocetniJezik, spremiJezik, type Jezik } from "@/lib/jezici";
+
+// Link za demo s naslovne stranice. Novi link se radi u predlošku demoa (Postavke) ili u bazi.
+const DEMO_TOKEN = process.env.NEXT_PUBLIC_DEMO_TOKEN || "8c53d4f9346ad5754a0415db";
 import Onboarding from "@/components/Onboarding";
 import Main from "@/components/Main";
 import Pretplata from "@/components/Pretplata";
@@ -19,13 +24,18 @@ export default function Page() {
   const [data, setData] = useState<Data | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [jeAdmin, setJeAdmin] = useState(false);
+  const [jezik, setJezikS] = useState<Jezik>("hr");
+  const [prikaz, setPrikaz] = useState<"naslovna" | "prijava">("naslovna");
+  const setJezik = (j: Jezik) => { setJezikS(j); spremiJezik(j); };
 
   useEffect(() => {
     try {
       const u = new URL(location.href);
       const d = u.searchParams.get("demo");
       if (d) { localStorage.setItem("podrum-demo-token", d); u.searchParams.delete("demo"); history.replaceState(null, "", u.pathname + u.search + u.hash); }
+      if (d || u.searchParams.has("prijava") || localStorage.getItem("podrum-demo-token")) setPrikaz("prijava");
     } catch {}
+    const j = pocetniJezik(); setJezikS(j); try { document.documentElement.lang = j; } catch {}
     sb.auth.getSession().then(({ data }) => setSession(data.session));
     const { data: sub } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => sub.subscription.unsubscribe();
@@ -71,7 +81,14 @@ export default function Page() {
 
   if (err) return <Center><p className="text-lg max-w-sm">{err}</p><button className="mt-4 underline" onClick={() => { setErr(null); location.reload(); }}>Nastavi</button></Center>;
   if (session === undefined) return <Center><Loading /></Center>;
-  if (!session) return <Login />;
+  if (!session) {
+    if (prikaz === "naslovna") return (
+      <Landing jezik={jezik} setJezik={setJezik}
+        onDemo={() => { try { localStorage.setItem("podrum-demo-token", DEMO_TOKEN); } catch {} setPrikaz("prijava"); window.scrollTo(0, 0); }}
+        onPrijava={() => { try { localStorage.removeItem("podrum-demo-token"); } catch {} setPrikaz("prijava"); window.scrollTo(0, 0); }} />
+    );
+    return <Login key={String(prikaz) + jezik} jezik={jezik} onBack={() => { try { localStorage.removeItem("podrum-demo-token"); } catch {} setPrikaz("naslovna"); }} />;
+  }
   if (clanstva === null) return <Center><Loading /></Center>;
   if (!vid) return <Onboarding onDone={(id) => { loadClanstva().then(() => setVid(id)); }} />;
   if (zakljucano && odabrana) return (
