@@ -6,7 +6,8 @@ import { loadData, Store } from "@/lib/store";
 import type { Data } from "@/lib/types";
 import Login from "@/components/Login";
 import Landing from "@/components/Landing";
-import { pocetniJezik, spremiJezik, T, type Jezik } from "@/lib/jezici";
+import { odabraniJezik, pocetniJezik, spremiJezik, T, type Jezik } from "@/lib/jezici";
+import { postaviJezikApp } from "@/lib/i18n";
 import { PODRAZUMIJEVANO, spremiTrziste, spremljenoTrziste, trziste as profilTrzista, trzisteIzMreze, trzisteIzPoveznice, trzisteIzPreglednika, type Trziste } from "@/lib/trzista";
 import { PREDLOSCI, predlozakPoTokenu } from "@/lib/predlosci";
 import Onboarding from "@/components/Onboarding";
@@ -113,6 +114,9 @@ export default function Page() {
     loadData(vid).then(setData).catch(() => setErr("Ne mogu učitati podatke. Provjeri internet i osvježi stranicu."));
   }, [vid, zakljucano]);
 
+  // iza prijave vrijedi samo jezik koji je korisnik sam odabrao; inače hrvatski (postojeći korisnici ne mijenjaju jezik zbog preglednika)
+  const jezikA: Jezik = session ? (odabraniJezik() || "hr") : jezik;
+  postaviJezikApp(jezikA);
   if (demoNema && session) return (
     <Center>
       <h1 className="text-2xl font-bold mb-2">{T[jezik].demoNema.naslov}</h1>
@@ -150,6 +154,7 @@ export default function Page() {
   return (
     <Store key={vid} vid={vid} userId={session.user.id} initial={data}>
       <Main
+        jezik={jezikA} setJezik={setJezik}
         email={session.user.email || ""}
         vinarije={clanstva.map((c) => ({ id: c.vinarija_id, naziv: c.podrum_vinarije?.naziv || "Vinarija" }))}
         onSwitch={(id) => setVid(id)}

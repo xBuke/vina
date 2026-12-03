@@ -5,7 +5,7 @@
 export type Trziste = "hr" | "si" | "rs" | "ba" | "me" | "mk" | "al";
 export type Valuta = "EUR" | "RSD" | "BAM" | "MKD" | "ALL";
 export type KljucPredloska = "hr" | "rs" | "si" | "zajednicki";
-/** dostupno: radi u aplikaciji · pilot: slažemo s prvim vinarijama · nema: nije u planu ove iteracije */
+/** dostupno: radi u aplikaciji · pilot: u pripremi · nema: nije u planu */
 export type Dostupnost = "dostupno" | "pilot" | "nema";
 
 export type TrzisteProfil = {

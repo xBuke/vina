@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { Kontakt } from "./Vodic";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
@@ -81,8 +82,8 @@ export default function Podrum({ onDnevnik }: { onDnevnik?: () => void }) {
       {zadnje.length > 0 && (
         <div className="rounded-2xl border border-line mb-4 px-4 py-3">
           <div className="flex items-center mb-1">
-            <span className="font-bold text-[17px]">Zadnje upisano</span>
-            {onDnevnik && <button onClick={onDnevnik} className="ml-auto text-[15px] font-semibold text-wine underline underline-offset-2 min-h-9">Sve u Dnevniku ›</button>}
+            <span className="font-bold text-[17px]">{tr("Zadnje upisano")}</span>
+            {onDnevnik && <button onClick={onDnevnik} className="ml-auto text-[15px] font-semibold text-wine underline underline-offset-2 min-h-9">{tr("Sve u Dnevniku ›")}</button>}
           </div>
           <ul className="divide-y divide-line">
             {zadnje.map((o) => (
@@ -100,12 +101,12 @@ export default function Podrum({ onDnevnik }: { onDnevnik?: () => void }) {
 
       <div className="flex gap-2 mb-3">
         <div className="relative flex-1">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Traži tank ili vino, npr. B4 ili Pošip" aria-label="Traži"
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Traži tank ili vino, npr. B4 ili Pošip")} aria-label={tr("Traži")}
             className="w-full rounded-xl border border-stone-300 px-4 min-h-12 text-[17px] focus:outline-2 focus:outline-wine" />
-          {q && <button onClick={() => setQ("")} aria-label="Očisti" className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full hover:bg-stone-100 text-xl">×</button>}
+          {q && <button onClick={() => setQ("")} aria-label={tr("Očisti")} className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full hover:bg-stone-100 text-xl">×</button>}
         </div>
-        <Btn kind="ghost" onClick={() => setInv(true)} className="shrink-0" aria-label="Inventura">✓ <span className="hidden sm:inline">Inventura</span></Btn>
-        <Btn kind="ghost" onClick={() => open({ kind: "nova-posuda" })} className="shrink-0" aria-label="Nova posuda">+ <span className="hidden sm:inline">Nova posuda</span></Btn>
+        <Btn kind="ghost" onClick={() => setInv(true)} className="shrink-0" aria-label={tr("Inventura")}>✓ <span className="hidden sm:inline">{tr("Inventura")}</span></Btn>
+        <Btn kind="ghost" onClick={() => open({ kind: "nova-posuda" })} className="shrink-0" aria-label={tr("Nova posuda")}>+ <span className="hidden sm:inline">{tr("Nova posuda")}</span></Btn>
       </div>
 
       {w.length > 0 && (
@@ -125,7 +126,7 @@ export default function Podrum({ onDnevnik }: { onDnevnik?: () => void }) {
 
       {posude.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 mb-3">
-          <div role="radiogroup" aria-label="Prikaz posuda" className="flex rounded-xl bg-stone-200/70 p-1">
+          <div role="radiogroup" aria-label={tr("Prikaz posuda")} className="flex rounded-xl bg-stone-200/70 p-1">
             {([["plan", "Plan"], ["popis", "Popis"]] as const).map(([k, t]) => (
               <button key={k} role="radio" aria-checked={prikaz === k} onClick={() => { setPrikaz(k); lsSet("podrum-prikaz", k); }}
                 className={`px-5 h-10 rounded-lg text-[15px] font-semibold ${prikaz === k ? "bg-white shadow-sm" : "text-mute"}`}>{t}</button>
@@ -134,7 +135,7 @@ export default function Podrum({ onDnevnik }: { onDnevnik?: () => void }) {
           {!filtering && sobe.length > 1 && (
             <button onClick={() => setSve(!sveOtv)} className="ml-auto text-[15px] font-semibold text-wine underline underline-offset-2 min-h-10 px-1">{sveOtv ? "Zatvori sve prostorije" : "Otvori sve prostorije"}</button>
           )}
-          {!filtering && <p className="basis-full text-mute text-[14px]">Dodirni prostoriju da je otvoriš, a posudu za detalje i radnje.</p>}
+          {!filtering && <p className="basis-full text-mute text-[14px]">{tr("Dodirni prostoriju da je otvoriš, a posudu za detalje i radnje.")}</p>}
         </div>
       )}
 
@@ -170,12 +171,12 @@ export default function Podrum({ onDnevnik }: { onDnevnik?: () => void }) {
           </Harmonika>
         );
       })}
-      {filtering && !posude.some(match) && <p className="text-mute text-center py-10">Ništa ne odgovara pretrazi.</p>}
+      {filtering && !posude.some(match) && <p className="text-mute text-center py-10">{tr("Ništa ne odgovara pretrazi.")}</p>}
       {inv && <Inventura onClose={() => setInv(false)} />}
       {!posude.length && (
         <div className="text-center py-12">
-          <p className="text-lg mb-4">Još nema nijedne posude. Vodič „Složi podrum” u Više te provede kroz sve korake.</p>
-          <Btn onClick={() => open({ kind: "nova-posuda" })}>Dodaj prvi tank ili bačvu</Btn>
+          <p className="text-lg mb-4">{tr("Još nema nijedne posude. Vodič „Složi podrum” u Više te provede kroz sve korake.")}</p>
+          <Btn onClick={() => open({ kind: "nova-posuda" })}>{tr("Dodaj prvi tank ili bačvu")}</Btn>
           <p className="mt-6 text-[15px] text-mute max-w-md mx-auto mb-3">Ne da ti se upisivati? Pošalji nam popis tankova, vina i tabli (Excel, papir, fotografije) i mi ćemo sve unijeti.</p>
           <Kontakt className="justify-center" />
         </div>
@@ -274,8 +275,8 @@ function BarrelGroups({ bs }: { bs: Posuda[] }) {
           <div key={k || "prazne"} className="px-4 py-3 border-t border-line first:border-t-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-2">
               {v ? <><Dot c={v.boja} /><b>{vinoIme(v)}</b><span className="text-mute text-sm">{bacveSazetak(list, t)} · {num(l, 0)} L</span>
-                <button onClick={() => open({ kind: "grupa", vino: k })} className="ml-auto rounded-lg border border-line bg-white px-3 h-10 font-semibold text-[15px]">Pretoči sve</button></>
-                : <><b>Prazne bačve</b><span className="text-mute text-sm">{bacveSazetak(list, t)}</span></>}
+                <button onClick={() => open({ kind: "grupa", vino: k })} className="ml-auto rounded-lg border border-line bg-white px-3 h-10 font-semibold text-[15px]">{tr("Pretoči sve")}</button></>
+                : <><b>{tr("Prazne bačve")}</b><span className="text-mute text-sm">{bacveSazetak(list, t)}</span></>}
             </div>
             <div className="grid gap-1" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(60px, 1fr))" }}>
               {list.map((b) => <BacvaPlocica key={b.id} p={b} vino={(id) => vino(id)} onOdaberi={(x) => open({ kind: "posuda", id: x.id })} t={t} />)}
@@ -350,34 +351,34 @@ function VinaPregled({ posude, hl, setHl }: { posude: Posuda[]; hl: string | nul
       <button onClick={toggle} aria-expanded={otv} className="w-full text-left px-4 py-3 rounded-2xl focus-visible:outline-2 focus-visible:outline-wine">
         <div className="flex items-center gap-2 mb-2">
           <Strelica open={otv} />
-          <span className="font-bold text-lg">Vina u podrumu</span>
+          <span className="font-bold text-lg">{tr("Vina u podrumu")}</span>
           <span className="text-mute text-sm whitespace-nowrap">{mn(rows.length, ["vino", "vina", "vina"])}</span>
           <span className="ml-auto font-cond font-bold text-[20px] tabular whitespace-nowrap">{num(total, 0)} L</span>
         </div>
         <Traka rows={rows} total={total} />
-        {!otv && <div className="text-[14px] text-mute mt-2">Dodirni za popis vina i usporedbu količina</div>}
+        {!otv && <div className="text-[14px] text-mute mt-2">{tr("Dodirni za popis vina i usporedbu količina")}</div>}
       </button>
 
       {sel && (
         <div className="mx-3 mb-3 flex items-center gap-2 rounded-xl bg-white border border-ink px-3 py-2">
           <Dot c={sel.v.boja} />
-          <span className="text-[15px] min-w-0">Na planu je samo <b>{vinoIme(sel.v)}</b></span>
-          <button onClick={() => setHl(null)} className="ml-auto shrink-0 rounded-lg bg-stone-100 px-3 h-9 font-semibold text-[15px]">Prikaži sve</button>
+          <span className="text-[15px] min-w-0">{tr("Na planu je samo")}{" "}<b>{vinoIme(sel.v)}</b></span>
+          <button onClick={() => setHl(null)} className="ml-auto shrink-0 rounded-lg bg-stone-100 px-3 h-9 font-semibold text-[15px]">{tr("Prikaži sve")}</button>
         </div>
       )}
 
       {otv && (
         <div className="px-3 pb-3">
-          <div role="radiogroup" aria-label="Kako složiti vina" className="flex rounded-xl bg-stone-200/70 p-1 mb-2">
+          <div role="radiogroup" aria-label={tr("Kako složiti vina")} className="flex rounded-xl bg-stone-200/70 p-1 mb-2">
             {([["berba", "Po berbi"], ["vrsta", "Po vrsti"], ["kolicina", "Po količini"]] as [Nacin, string][]).map(([k, t]) => (
               <button key={k} role="radio" aria-checked={nacin === k} onClick={() => promijeni(k)}
                 className={`flex-1 h-10 rounded-lg text-[15px] font-semibold ${nacin === k ? "bg-white shadow-sm" : "text-mute"}`}>{t}</button>
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-mute px-1 mb-2">
-            <span className="inline-flex items-center gap-1.5"><span className="inline-block w-5 h-2.5 rounded-sm bg-stone-500" /> u tankovima</span>
-            <span className="inline-flex items-center gap-1.5"><span className="inline-block w-5 h-2.5 rounded-sm" style={{ background: "repeating-linear-gradient(135deg,#78716c 0 3px,#fff 3px 5px)" }} /> u bačvama</span>
-            <span>Dodirni vino da ga vidiš na planu.</span>
+            <span className="inline-flex items-center gap-1.5"><span className="inline-block w-5 h-2.5 rounded-sm bg-stone-500" />{" "}{tr("u tankovima")}</span>
+            <span className="inline-flex items-center gap-1.5"><span className="inline-block w-5 h-2.5 rounded-sm" style={{ background: "repeating-linear-gradient(135deg,#78716c 0 3px,#fff 3px 5px)" }} />{" "}{tr("u bačvama")}</span>
+            <span>{tr("Dodirni vino da ga vidiš na planu.")}</span>
           </div>
 
           {groups.map((g, i) => {
@@ -428,7 +429,7 @@ function VinoRed({ r, max, total, on, onClick }: { r: Red; max: number; total: n
       </div>
       <div className="flex text-[13px] text-mute mt-1 gap-2">
         <span>{[r.t ? mn(r.t, ["tank", "tanka", "tankova"]) : "", r.b ? mn(r.b, ["bačva", "bačve", "bačava"]) : ""].filter(Boolean).join(" · ")}</span>
-        <span className="ml-auto tabular">{posto < 1 ? "<1" : posto} % podruma</span>
+        <span className="ml-auto tabular">{posto < 1 ? "<1" : posto}{" "}{tr("% podruma")}</span>
       </div>
     </button>
   );
@@ -463,8 +464,8 @@ function Inventura({ onClose }: { onClose: () => void }) {
   };
   const gotovo = posude.filter((p) => ok[p.id] || (val[p.id] != null && val[p.id] !== "")).length;
   return (
-    <Sheet open onClose={onClose} title="Inventura podruma">
-      <p className="text-mute mb-3">Obiđi posude. Ako je stanje točno, dodirni kvačicu. Ako nije, upiši stvarne litre. Na kraju se spreme samo razlike, svaka kao ispravak u dnevniku.</p>
+    <Sheet open onClose={onClose} title={tr("Inventura podruma")}>
+      <p className="text-mute mb-3">{tr("Obiđi posude. Ako je stanje točno, dodirni kvačicu. Ako nije, upiši stvarne litre. Na kraju se spreme samo razlike, svaka kao ispravak u dnevniku.")}</p>
       <div className="h-2 rounded-full bg-stone-200 mb-3 overflow-hidden"><div className="h-full bg-emerald-600" style={{ width: `${(gotovo / Math.max(1, posude.length)) * 100}%` }} /></div>
       <ul className="divide-y divide-line mb-4">
         {posude.map((p) => (

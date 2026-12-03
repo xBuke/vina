@@ -97,7 +97,7 @@ export default function Izvjestaji() {
 
   return (
     <div className="space-y-4">
-      {!izjaveHR && <Notice>Nacionalne evidencije za državu {trz.naziv} tek slažemo s pilot-vinarijama, pa ih ovdje još nema. Hrvatske izjave (AGRONET) se za ovu državu ne prikazuju. Izvoz u Excel ispod radi za sve podatke.</Notice>}
+      {!izjaveHR && <Notice>Nacionalne evidencije za državu {trz.naziv} su u pripremi. Hrvatske izjave (AGRONET) se za ovu državu ne prikazuju. Izvoz u Excel ispod radi za sve podatke.</Notice>}
       {izjaveHR && <>
       <Notice>Ovo su izračuni iz tvojih upisa, složeni kako ih traže obrasci u AGRONET-u. Brojeve prepišeš u AGRONET. Vina bez upisanog tipa (bijelo, crno, ružičasto) treba dopuniti u kartici vina.</Notice>
 

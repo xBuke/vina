@@ -103,9 +103,9 @@ const hr: Tekst = {
   drzava: {
     naslov: (d) => `Što je spremno za državu ${d}`,
     puni: (v, m) => `Demo otvara ${v} (${m}), s lokalnim sortama i nazivima.`,
-    zajednicki: (v) => `Lokalni primjer još pripremamo. Demo otvara zajednički operativni primjer ${v}: plan podruma, pretakanja, punjenje, analize i prodaja rade jednako.`,
+    zajednicki: (v) => `Demo otvara zajednički operativni primjer ${v}: plan podruma, pretakanja, punjenje, analize i prodaja rade jednako.`,
     izjave: "Aplikacija iz upisa slaže podatke za Izjavu o berbi, zalihama i proizvodnji (AGRONET), a table dodaješ klikom na ARKOD parcelu.",
-    pilot: "Nacionalne evidencije za ovu državu tek slažemo s pilot-vinarijama. Hrvatski obrasci se ovdje ne prikazuju.",
+    pilot: "Nacionalne evidencije za ovu državu su u pripremi. Hrvatski obrasci se ovdje ne prikazuju, a izvoz u Excel radi za sve podatke.",
     valuta: (z) => `Prodaju vina i otkup grožđa vodiš u svojoj valuti (${z}). Iznosi se prikazuju u valuti u kojoj su upisani, bez preračunavanja.`,
   },
   cijena: {
@@ -169,9 +169,9 @@ const en: Tekst = {
   drzava: {
     naslov: (d) => `What is ready for ${d}`,
     puni: (v, m) => `The demo opens ${v} (${m}), with local varieties and names.`,
-    zajednicki: (v) => `A local example is still being prepared. The demo opens the shared working example ${v}: the cellar plan, racking, bottling, analyses and sales all work the same.`,
+    zajednicki: (v) => `The demo opens the shared working example ${v}: the cellar plan, racking, bottling, analyses and sales all work the same.`,
     izjave: "The app prepares the figures for the Croatian harvest, stock and production declarations (AGRONET), and you add plots by clicking an ARKOD parcel.",
-    pilot: "National records for this country are being built with pilot wineries. Croatian forms are not shown here.",
+    pilot: "National records for this country are in preparation. Croatian forms are not shown here, and Excel export works for all data.",
     valuta: (z) => `You record wine sales and grape purchases in your own currency (${z}). Amounts are shown in the currency they were entered in, with no conversion.`,
   },
   cijena: {
@@ -192,7 +192,7 @@ const en: Tekst = {
   },
   kontakt: { naslov: "Get in touch", tekst: "Send a question, your tank list or an Excel file by WhatsApp or email. Marko answers." },
   podnozje: "Built and maintained by MangAI · marko@mangai.hr",
-  appJezik: "After you log in, the app itself is in Croatian for now. Translation is in progress.",
+  appJezik: "The main screens are translated. Some forms are still in Croatian while we finish the translation.",
   demoNema: { naslov: "This demo is not set up yet", tekst: (v) => `The ${v} example is not in the database yet. You can open the shared demo, which works the same.`, zajednicki: "Open the shared demo", natrag: "Back to the home page" },
   plan: {
     prazno: "empty", nepoznato: "not entered", puna: "full", prazna: "empty", od: "of", bacva: "Barrel",
@@ -235,9 +235,9 @@ const sl: Tekst = {
   drzava: {
     naslov: (d) => `Kaj je pripravljeno za državo ${d}`,
     puni: (v, m) => `Demo odpre ${v} (${m}), z lokalnimi sortami in imeni.`,
-    zajednicki: (v) => `Lokalni primer še pripravljamo. Demo odpre skupni delovni primer ${v}: načrt kleti, pretoki, polnjenje, analize in prodaja delujejo enako.`,
+    zajednicki: (v) => `Demo odpre skupni delovni primer ${v}: načrt kleti, pretoki, polnjenje, analize in prodaja delujejo enako.`,
     izjave: "Aplikacija iz vpisov pripravi podatke za hrvaške izjave o trgatvi, zalogah in pridelavi (AGRONET), parcele pa dodaš s klikom na parcelo ARKOD.",
-    pilot: "Nacionalne evidence za to državo šele sestavljamo s pilotnimi kletmi. Hrvaški obrazci se tu ne prikazujejo.",
+    pilot: "Nacionalne evidence za to državo so v pripravi. Hrvaški obrazci se tu ne prikazujejo, izvoz v Excel pa deluje za vse podatke.",
     valuta: (z) => `Prodajo vina in odkup grozdja vodiš v svoji valuti (${z}). Zneski so prikazani v valuti, v kateri so vpisani, brez preračunavanja.`,
   },
   cijena: {
@@ -258,7 +258,7 @@ const sl: Tekst = {
   },
   kontakt: { naslov: "Oglasi se", tekst: "Vprašanje, seznam tankov ali Excel pošlji po WhatsAppu ali e-pošti. Odgovarja Marko." },
   podnozje: "Izdelava in vzdrževanje: MangAI · marko@mangai.hr",
-  appJezik: "Po prijavi je aplikacija zaenkrat v hrvaščini. Prevod je v pripravi.",
+  appJezik: "Glavni zasloni so prevedeni. Nekateri obrazci so še v hrvaščini, dokler prevoda ne dokončamo.",
   demoNema: { naslov: "Ta demo še ni postavljen", tekst: (v) => `Primer ${v} še ni vpisan v bazo. Odpreš lahko skupni demo, ki deluje enako.`, zajednicki: "Odpri skupni demo", natrag: "Nazaj na prvo stran" },
   plan: {
     prazno: "prazno", nepoznato: "ni vpisano", puna: "poln", prazna: "prazen", od: "od", bacva: "Sod",
@@ -301,9 +301,9 @@ const sr: Tekst = {
   drzava: {
     naslov: (d) => `Šta je spremno za državu ${d}`,
     puni: (v, m) => `Demo otvara ${v} (${m}), sa lokalnim sortama i nazivima.`,
-    zajednicki: (v) => `Lokalni primer još pripremamo. Demo otvara zajednički operativni primer ${v}: plan podruma, pretakanja, punjenje, analize i prodaja rade isto.`,
+    zajednicki: (v) => `Demo otvara zajednički operativni primer ${v}: plan podruma, pretakanja, punjenje, analize i prodaja rade isto.`,
     izjave: "Aplikacija iz upisa priprema podatke za hrvatske izjave o berbi, zalihama i proizvodnji (AGRONET), a parcele dodaješ klikom na ARKOD parcelu.",
-    pilot: "Nacionalne evidencije za ovu državu tek pravimo sa pilot-vinarijama. Hrvatski obrasci se ovde ne prikazuju.",
+    pilot: "Nacionalne evidencije za ovu državu su u pripremi. Hrvatski obrasci se ovde ne prikazuju, a izvoz u Excel radi za sve podatke.",
     valuta: (z) => `Prodaju vina i otkup grožđa vodiš u svojoj valuti (${z}). Iznosi se prikazuju u valuti u kojoj su upisani, bez preračunavanja.`,
   },
   cijena: {
@@ -324,7 +324,7 @@ const sr: Tekst = {
   },
   kontakt: { naslov: "Javi se", tekst: "Pitanje, spisak tankova ili Excel pošalji na WhatsApp ili e-mail. Odgovara Marko." },
   podnozje: "Izrada i održavanje: MangAI · marko@mangai.hr",
-  appJezik: "Posle prijave aplikacija je zasad na hrvatskom. Prevod je u pripremi.",
+  appJezik: "Glavni ekrani su prevedeni. Neki obrasci su još na hrvatskom dok ne završimo prevod.",
   demoNema: { naslov: "Ovaj demo još nije postavljen", tekst: (v) => `Primer ${v} još nije upisan u bazu. Možeš da otvoriš zajednički demo, radi isto.`, zajednicki: "Otvori zajednički demo", natrag: "Nazad na naslovnu" },
   plan: {
     prazno: "prazno", nepoznato: "nije upisano", puna: "puno", prazna: "prazno", od: "od", bacva: "Bure",
@@ -367,9 +367,9 @@ const mk: Tekst = {
   drzava: {
     naslov: (d) => `Што е подготвено за ${d}`,
     puni: (v, m) => `Демото ја отвора ${v} (${m}), со локални сорти и имиња.`,
-    zajednicki: (v) => `Локалниот пример сè уште го подготвуваме. Демото го отвора заедничкиот работен пример ${v}: планот на визбата, претакањата, полнењето, анализите и продажбата работат исто.`,
+    zajednicki: (v) => `Демото го отвора заедничкиот работен пример ${v}: планот на визбата, претакањата, полнењето, анализите и продажбата работат исто.`,
     izjave: "Апликацијата од внесовите ги подготвува податоците за хрватските изјави за берба, залихи и производство (AGRONET), а парцелите ги додаваш со клик на ARKOD парцела.",
-    pilot: "Националните евиденции за оваа држава допрва ги правиме со пилот-винарии. Хрватските обрасци тука не се прикажуваат.",
+    pilot: "Националните евиденции за оваа држава се во подготовка. Хрватските обрасци тука не се прикажуваат, а извозот во Excel работи за сите податоци.",
     valuta: (z) => `Продажбата на вино и откупот на грозје ги водиш во својата валута (${z}). Износите се прикажуваат во валутата во која се внесени, без пресметување.`,
   },
   cijena: {
@@ -390,7 +390,7 @@ const mk: Tekst = {
   },
   kontakt: { naslov: "Јави се", tekst: "Прашање, список на танкови или Excel испрати на WhatsApp или е-пошта. Одговара Марко." },
   podnozje: "Изработка и одржување: MangAI · marko@mangai.hr",
-  appJezik: "По најавата апликацијата засега е на хрватски. Преводот е во подготовка.",
+  appJezik: "Главните екрани се преведени. Некои обрасци сè уште се на хрватски додека не го завршиме преводот.",
   demoNema: { naslov: "Ова демо сè уште не е поставено", tekst: (v) => `Примерот ${v} сè уште не е внесен во базата. Можеш да го отвориш заедничкото демо, работи исто.`, zajednicki: "Отвори го заедничкото демо", natrag: "Назад на почетната" },
   plan: {
     prazno: "празно", nepoznato: "не е внесено", puna: "полно", prazna: "празно", od: "од", bacva: "Буре",
@@ -433,9 +433,9 @@ const sq: Tekst = {
   drzava: {
     naslov: (d) => `Çfarë është gati për ${d}`,
     puni: (v, m) => `Demoja hap ${v} (${m}), me varietete dhe emra vendas.`,
-    zajednicki: (v) => `Shembullin vendas ende po e përgatisim. Demoja hap shembullin e përbashkët të punës ${v}: plani i kantinës, transferimet, mbushja, analizat dhe shitja punojnë njësoj.`,
+    zajednicki: (v) => `Demoja hap shembullin e përbashkët të punës ${v}: plani i kantinës, transferimet, mbushja, analizat dhe shitja punojnë njësoj.`,
     izjave: "Aplikacioni përgatit të dhënat për deklaratat kroate të vjeljes, stokut dhe prodhimit (AGRONET), dhe parcelat i shton duke klikuar një parcelë ARKOD.",
-    pilot: "Regjistrat kombëtarë për këtë shtet po i ndërtojmë me kantinat pilot. Formularët kroatë nuk shfaqen këtu.",
+    pilot: "Regjistrat kombëtarë për këtë shtet janë në përgatitje. Formularët kroatë nuk shfaqen këtu, ndërsa eksporti në Excel punon për të gjitha të dhënat.",
     valuta: (z) => `Shitjen e verës dhe blerjen e rrushit i mban në monedhën tënde (${z}). Shumat shfaqen në monedhën në të cilën janë regjistruar, pa konvertim.`,
   },
   cijena: {
@@ -456,7 +456,7 @@ const sq: Tekst = {
   },
   kontakt: { naslov: "Na shkruaj", tekst: "Dërgo një pyetje, listën e rezervuarëve ose Excel-in me WhatsApp ose email. Përgjigjet Marko." },
   podnozje: "Ndërtuar dhe mirëmbajtur nga MangAI · marko@mangai.hr",
-  appJezik: "Pas hyrjes, aplikacioni për momentin është në kroatisht. Përkthimi është në përgatitje.",
+  appJezik: "Ekranet kryesore janë të përkthyera. Disa formularë janë ende në kroatisht derisa ta përfundojmë përkthimin.",
   demoNema: { naslov: "Kjo demo ende nuk është ngritur", tekst: (v) => `Shembulli ${v} ende nuk është në bazën e të dhënave. Mund të hapësh demon e përbashkët, që punon njësoj.`, zajednicki: "Hap demon e përbashkët", natrag: "Kthehu te faqja kryesore" },
   plan: {
     prazno: "bosh", nepoznato: "nuk është regjistruar", puna: "plot", prazna: "bosh", od: "nga", bacva: "Fuçi",

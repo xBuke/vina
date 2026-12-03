@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { Kontakt, pokreniVodic } from "./Vodic";
 const STEPS: [string, string][] = [
   ["Pregled", "Prvi ekran: koliko je vina u podrumu, boca na zalihi, berba, prodaja i zadaci. Pod „Treba pažnju” je sve što traži reakciju: temperatura izvan granica, kasni zadatak, karenca, ambalaža pri kraju, boce spremne za prodaju. Dodirni stavku i otvara se točno ono što treba."],
@@ -20,15 +21,15 @@ const STEPS: [string, string][] = [
 export default function Pomoc() {
   return (
     <div className="max-w-2xl">
-      <p className="rounded-2xl border border-line bg-white px-4 py-3 mb-3 text-[15px]"><b>Aplikaciju stalno nadograđujemo.</b> Nove mogućnosti dobivaš čim izađu, bez instalacije i bez doplate. Fali ti nešto? Javi nam.</p>
+      <p className="rounded-2xl border border-line bg-white px-4 py-3 mb-3 text-[15px]"><b>{tr("Aplikaciju stalno nadograđujemo.")}</b>{" "}{tr("Nove mogućnosti dobivaš čim izađu, bez instalacije i bez doplate. Fali ti nešto? Javi nam.")}</p>
       <div className="grid sm:grid-cols-2 gap-3 mb-5">
         <button onClick={pokreniVodic} className="text-left rounded-2xl border border-line bg-white p-4 hover:bg-stone-50">
-          <b className="block text-[16.5px] mb-0.5">Vodič kroz aplikaciju</b>
-          <span className="text-mute text-[14.5px]">Korak po korak kroz sve dijelove, za dvije minute.</span>
+          <b className="block text-[16.5px] mb-0.5">{tr("Vodič kroz aplikaciju")}</b>
+          <span className="text-mute text-[14.5px]">{tr("Korak po korak kroz sve dijelove, za dvije minute.")}</span>
         </button>
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-          <b className="block text-[16.5px] mb-0.5 text-emerald-950">Unijet ćemo podatke za vas</b>
-          <span className="block text-emerald-900 text-[14.5px] mb-2.5">Pošaljite Excel, bilježnicu ili fotografije papira i sve ćemo unijeti.</span>
+          <b className="block text-[16.5px] mb-0.5 text-emerald-950">{tr("Unijet ćemo podatke za vas")}</b>
+          <span className="block text-emerald-900 text-[14.5px] mb-2.5">{tr("Pošaljite Excel, bilježnicu ili fotografije papira i sve ćemo unijeti.")}</span>
           <Kontakt />
         </div>
       </div>
@@ -37,7 +38,7 @@ export default function Pomoc() {
         {STEPS.map(([t, d], i) => (
           <li key={t} className="rounded-2xl border border-line p-4 grid grid-cols-[2.5rem_1fr] gap-3">
             <span className="w-10 h-10 rounded-full bg-wine text-white grid place-items-center font-bold">{i + 1}</span>
-            <div><div className="font-bold text-lg">{t}</div><p className="text-[16px]">{d}</p></div>
+            <div><div className="font-bold text-lg">{tr(t)}</div><p className="text-[16px]">{tr(d)}</p></div>
           </li>
         ))}
       </ol>

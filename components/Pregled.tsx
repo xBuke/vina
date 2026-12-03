@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { arhivaStanje, bocaOdlezavanje, bocaZaliha, mojeIme, useStore } from "@/lib/store";
 import { eur, fd, kadaTekst, mn, num, OP_BOJA, OP_TIP } from "@/lib/format";
 import { svaUpozorenja } from "@/lib/upozorenja";
@@ -86,24 +87,24 @@ export default function Pregled({ go }: { go: (v: string) => void }) {
           <h1 className="text-[28px] md:text-[32px] font-bold leading-tight">{pozdrav}{ime ? `, ${ime}` : ""}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button onClick={() => open({ kind: "zadatak" })} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 h-11 font-semibold hover:bg-stone-50"><Icon n="zadaci" size={18} />Novi zadatak</button>
-          <button onClick={() => open({ kind: "zastita" })} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 h-11 font-semibold hover:bg-stone-50"><Icon n="sprej" size={18} />Prskanje</button>
-          <button onClick={() => open({ kind: "berba" })} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 h-11 font-semibold hover:bg-stone-50"><Icon n="berba" size={18} />Dovoz grožđa</button>
+          <button onClick={() => open({ kind: "zadatak" })} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 h-11 font-semibold hover:bg-stone-50"><Icon n="zadaci" size={18} />{tr("Novi zadatak")}</button>
+          <button onClick={() => open({ kind: "zastita" })} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 h-11 font-semibold hover:bg-stone-50"><Icon n="sprej" size={18} />{tr("Prskanje")}</button>
+          <button onClick={() => open({ kind: "berba" })} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 h-11 font-semibold hover:bg-stone-50"><Icon n="berba" size={18} />{tr("Dovoz grožđa")}</button>
         </div>
       </div>
 
       <div data-vodic="kpi" className="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-3 mb-5">
-        <Kpi ikona="podrum" vrijednost={`${num(uPodrumu, 0)} L`} opis="vina u podrumu" pod={tankKap ? `${Math.round((tankL / tankKap) * 100)} % tankova puno` : undefined} onClick={() => go("podrum")} />
-        <Kpi ikona="boca" vrijednost={num(boce, 0)} opis="boca na zalihi" pod={[bocaOdlezavanje(data) ? `+ ${num(bocaOdlezavanje(data), 0)} odležava` : "", arh ? `+ ${num(arh, 0)} u arhivi` : ""].filter(Boolean).join(" · ") || undefined} onClick={() => go("prodaja")} ton="sky" />
+        <Kpi ikona="podrum" vrijednost={`${num(uPodrumu, 0)} L`} opis={tr("vina u podrumu")} pod={tankKap ? `${Math.round((tankL / tankKap) * 100)} % tankova puno` : undefined} onClick={() => go("podrum")} />
+        <Kpi ikona="boca" vrijednost={num(boce, 0)} opis={tr("boca na zalihi")} pod={[bocaOdlezavanje(data) ? `+ ${num(bocaOdlezavanje(data), 0)} odležava` : "", arh ? `+ ${num(arh, 0)} u arhivi` : ""].filter(Boolean).join(" · ") || undefined} onClick={() => go("prodaja")} ton="sky" />
         <Kpi ikona="berba" vrijednost={`${num(kgGod, 0)} kg`} opis={`berba ${god}.`} pod={kgGod ? `${Math.round((kgKup / kgGod) * 100)} % kupljeno` : "još nema dovoza"} onClick={() => go("berba")} ton="emerald" />
-        <Kpi ikona="novac" vrijednost={eur(prodMj).replace(",00", "")} opis="prodaja ovaj mjesec" pod={`ove godine ${eur(prodGod).replace(",00", "")}`} onClick={() => go("prodaja")} ton="emerald" />
-        <Kpi ikona="zadaci" vrijednost={String(otvoreni.length)} opis="otvorenih zadataka" pod={kasni ? `${kasni} kasni` : "ništa ne kasni"} onClick={() => go("zadaci")} ton={kasni ? "amber" : "wine"} />
-        <Kpi ikona="upozorenje" vrijednost={String(upoz.length)} opis="stvari za provjeru" pod={upoz.length ? "dolje na popisu" : "sve je u redu"} onClick={() => document.getElementById("paznja")?.scrollIntoView({ behavior: "smooth" })} ton={upoz.some((u) => u.tezina >= 2) ? "amber" : "sky"} />
+        <Kpi ikona="novac" vrijednost={eur(prodMj).replace(",00", "")} opis={tr("prodaja ovaj mjesec")} pod={`ove godine ${eur(prodGod).replace(",00", "")}`} onClick={() => go("prodaja")} ton="emerald" />
+        <Kpi ikona="zadaci" vrijednost={String(otvoreni.length)} opis={tr("otvorenih zadataka")} pod={kasni ? `${kasni} kasni` : "ništa ne kasni"} onClick={() => go("zadaci")} ton={kasni ? "amber" : "wine"} />
+        <Kpi ikona="upozorenje" vrijednost={String(upoz.length)} opis={tr("stvari za provjeru")} pod={upoz.length ? "dolje na popisu" : "sve je u redu"} onClick={() => document.getElementById("paznja")?.scrollIntoView({ behavior: "smooth" })} ton={upoz.some((u) => u.tezina >= 2) ? "amber" : "sky"} />
       </div>
 
       <div className="grid lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 space-y-4">
-          <Kartica naslov={<span id="paznja">Treba pažnju</span>}>
+          <Kartica naslov={<span id="paznja">{tr("Treba pažnju")}</span>}>
             {upoz.length ? (
               <ul className="divide-y divide-line">
                 {upoz.slice(0, 8).map((u) => (
@@ -115,19 +116,19 @@ export default function Pregled({ go }: { go: (v: string) => void }) {
                     </button>
                   </li>
                 ))}
-                {upoz.length > 8 && <li className="pt-2 text-sm text-mute">i još {upoz.length - 8}…</li>}
+                {upoz.length > 8 && <li className="pt-2 text-sm text-mute">{tr("i još")}{" "}{upoz.length - 8}…</li>}
               </ul>
-            ) : <p className="text-mute flex items-center gap-2"><Icon n="kvacica" className="text-emerald-600" /> Nema ničega za provjeru.</p>}
+            ) : <p className="text-mute flex items-center gap-2"><Icon n="kvacica" className="text-emerald-600" />{" "}{tr("Nema ničega za provjeru.")}</p>}
           </Kartica>
 
-          <Kartica naslov="Zadaci" desno={<button onClick={() => open({ kind: "zadatak" })} className="inline-flex items-center gap-1 text-wine font-semibold text-[15px] min-h-9"><Icon n="plus" size={17} />Novi</button>}>
+          <Kartica naslov={tr("Zadaci")} desno={<button onClick={() => open({ kind: "zadatak" })} className="inline-flex items-center gap-1 text-wine font-semibold text-[15px] min-h-9"><Icon n="plus" size={17} />{tr("Novi")}</button>}>
             {otvoreni.length ? (
               <ul className="divide-y divide-line">{otvoreni.slice(0, 6).map((z) => <ZadatakRed key={z.id} z={z} />)}</ul>
-            ) : <p className="text-mute">Nema otvorenih zadataka. Enolog može ovdje zadati posao podrumaru, s rokom.</p>}
+            ) : <p className="text-mute">{tr("Nema otvorenih zadataka. Enolog može ovdje zadati posao podrumaru, s rokom.")}</p>}
             {otvoreni.length > 6 && <button onClick={() => go("zadaci")} className="mt-2 text-wine font-semibold underline underline-offset-2 min-h-9">Svi zadaci ({otvoreni.length}) ›</button>}
           </Kartica>
 
-          <Kartica naslov="Vino u podrumu po tipu" desno={<button onClick={() => go("vina")} className="text-wine font-semibold text-[15px] min-h-9">Vina ›</button>}>
+          <Kartica naslov={tr("Vino u podrumu po tipu")} desno={<button onClick={() => go("vina")} className="text-wine font-semibold text-[15px] min-h-9">{tr("Vina ›")}</button>}>
             {uPodrumu > 0 ? (
               <>
                 <div className="flex h-4 rounded-full overflow-hidden bg-stone-100 gap-px mb-3" aria-hidden>
@@ -144,16 +145,16 @@ export default function Pregled({ go }: { go: (v: string) => void }) {
                 </div>
                 {poTipu.ostalo > 0 && <p className="text-[13px] text-mute mt-2">Tip vina (bijelo, ružičasto, crno) upisuje se u kartici vina. Treba i za AGRONET izjave.</p>}
               </>
-            ) : <p className="text-mute">Podrum je prazan.</p>}
+            ) : <p className="text-mute">{tr("Podrum je prazan.")}</p>}
           </Kartica>
         </div>
 
         <div className="space-y-4">
-          <Kartica naslov="Vrijeme u vinogradu">
+          <Kartica naslov={tr("Vrijeme u vinogradu")}>
             {!c ? (
               <div>
-                <p className="text-mute mb-3">Ucrtaj vinograd na kartu i ovdje će se prikazivati prognoza za njega.</p>
-                <button onClick={() => go("vinograd")} className="inline-flex items-center gap-2 rounded-xl bg-wine/10 text-wine px-3.5 h-10 font-semibold"><Icon n="karta" size={18} />Na kartu</button>
+                <p className="text-mute mb-3">{tr("Ucrtaj vinograd na kartu i ovdje će se prikazivati prognoza za njega.")}</p>
+                <button onClick={() => go("vinograd")} className="inline-flex items-center gap-2 rounded-xl bg-wine/10 text-wine px-3.5 h-10 font-semibold"><Icon n="karta" size={18} />{tr("Na kartu")}</button>
               </div>
             ) : prog ? (
               <>
@@ -175,12 +176,12 @@ export default function Pregled({ go }: { go: (v: string) => void }) {
                   ))}
                 </ul>
                 {prog.dani[0].kisa < 1 && prog.dani[1]?.kisa >= 2 && <p className="text-[13px] text-sky-900 bg-sky-50 rounded-lg px-3 py-2 mt-3">Sutra kiša ({num(prog.dani[1].kisa, 0)} mm). Ako planiraš prskanje, danas je bolji dan.</p>}
-                <p className="text-[11px] text-mute mt-2">Prognoza: Open-Meteo</p>
+                <p className="text-[11px] text-mute mt-2">{tr("Prognoza: Open-Meteo")}</p>
               </>
             ) : <p className="text-mute">{progErr ? "Prognoza trenutno nije dostupna." : "Učitavam prognozu…"}</p>}
           </Kartica>
 
-          <Kartica naslov="Zadnje upisano" desno={<button onClick={() => go("dnevnik")} className="text-wine font-semibold text-[15px] min-h-9">Dnevnik ›</button>}>
+          <Kartica naslov={tr("Zadnje upisano")} desno={<button onClick={() => go("dnevnik")} className="text-wine font-semibold text-[15px] min-h-9">{tr("Dnevnik ›")}</button>}>
             {zadnje.length ? (
               <ul className="divide-y divide-line">
                 {zadnje.map((o) => (
@@ -191,11 +192,11 @@ export default function Pregled({ go }: { go: (v: string) => void }) {
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-mute">Još ništa.</p>}
+            ) : <p className="text-mute">{tr("Još ništa.")}</p>}
           </Kartica>
 
           {berbaGod.length > 0 && (
-            <Kartica naslov={`Berba ${god}.`} desno={<button onClick={() => go("berba")} className="text-wine font-semibold text-[15px] min-h-9">Berba ›</button>}>
+            <Kartica naslov={`Berba ${god}.`} desno={<button onClick={() => go("berba")} className="text-wine font-semibold text-[15px] min-h-9">{tr("Berba ›")}</button>}>
               <BerbaGraf rows={berbaGod.map((b) => ({ d: b.datum!, kg: Number(b.kg) }))} />
               <p className="text-[13px] text-mute mt-2">{mn(berbaGod.length, ["dovoz", "dovoza", "dovoza"])} · zadnji {fd(berbaGod.map((b) => b.datum!).sort().at(-1))}</p>
             </Kartica>

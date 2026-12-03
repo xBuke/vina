@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import Podrum from "./Podrum";
@@ -28,6 +29,7 @@ import { IzjavaBerbaSheet } from "./IzjavaBerba";
 import Vodic, { MAIL_LINK, WA_BROJ, WA_LINK, pokreniVodic } from "./Vodic";
 import { trzisteVinarije } from "@/lib/vinarija-trziste";
 import { predlozakPoId } from "@/lib/predlosci";
+import { JEZICI, type Jezik } from "@/lib/jezici";
 import SkladisteView, { MaterijalSheet, NabavaSheet, SerijaSheet, UnosBocaSheet } from "./Skladiste";
 
 type Item = { k: string; l: string; d: string };
@@ -58,7 +60,7 @@ const DNO: Item[] = [
 const SVE = [...GRUPE.flatMap((g) => g.items), ...DNO, { k: "slozi", l: "Složi podrum", d: "" }, { k: "vise", l: "Više", d: "" }];
 const MOB = ["pregled", "podrum", "vinograd", "zadaci", "vise"];
 
-export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { email: string; vinarije: { id: string; naziv: string }[]; onSwitch: (id: string) => void; onNew: () => void; onReload: (id: string) => void }) {
+export default function Main({ email, vinarije, onSwitch, onNew, onReload, jezik, setJezik }: { jezik: Jezik; setJezik: (j: Jezik) => void; email: string; vinarije: { id: string; naziv: string }[]; onSwitch: (id: string) => void; onNew: () => void; onReload: (id: string) => void }) {
   const { data, toast, setToast, undo, panel, close, open, userId } = useStore();
   const [view, setView] = useState<string>("pregled");
 
@@ -106,8 +108,8 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
   const go = (v: string) => { close(); setToast(null); setView(v); };
   // koje tržište demo prikazuje i što je za njega dostupno, kratko i točno
   const tv = trzisteVinarije(data.vinarija), prDemo = predlozakPoId(data.vinarija.kopija_od);
-  const demoOpis = !data.vinarija.kopija_od ? "" : prDemo?.kljuc === "zajednicki" && tv.profil.kod !== "hr" ? ` · ${tv.profil.naziv}: zajednički primjer, lokalne evidencije još slažemo s pilot-vinarijama`
-    : tv.profil.obrasci.izjaveHR ? ` · ${tv.profil.naziv}` : ` · ${tv.profil.naziv}: lokalne evidencije još slažemo s pilot-vinarijama`;
+  const demoOpis = !data.vinarija.kopija_od ? "" : prDemo?.kljuc === "zajednicki" && tv.profil.kod !== "hr" ? ` · ${tv.profil.naziv}: ${tr("zajednički primjer, lokalne evidencije su u pripremi")}`
+    : tv.profil.obrasci.izjaveHR ? ` · ${tv.profil.naziv}` : ` · ${tv.profil.naziv}: ${tr("lokalne evidencije su u pripremi")}`;
   const v = data.vinarija;
   const ispocetka = async () => {
     const r = await sb.rpc("podrum_demo_ispocetka", { p_vinarija: v.id });
@@ -116,7 +118,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
   };
   const otvoreni = data.zadaci.filter((z) => z.status === "otvoren" || z.status === "u_tijeku");
   const moji = otvoreni.filter((z) => !z.dodijeljeno || z.dodijeljeno === userId).length;
-  const naslov = SVE.find((x) => x.k === view)?.l || "";
+  const naslov = tr(SVE.find((x) => x.k === view)?.l || "");
   const isMore = !MOB.includes(view);
 
   const NavBtn = ({ it }: { it: Item }) => {
@@ -125,7 +127,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
       <button onClick={() => go(it.k)} aria-current={on ? "page" : undefined}
         className={`w-full flex items-center gap-3 rounded-xl px-3 h-10 text-[15px] font-semibold transition-colors ${on ? "bg-wine text-white shadow-sm" : "text-ink/80 hover:bg-stone-100"}`}>
         <Icon n={it.k} size={19} className={on ? "" : "text-mute"} />
-        <span className="flex-1 text-left">{it.l}</span>
+        <span className="flex-1 text-left">{tr(it.l)}</span>
         {it.k === "zadaci" && moji > 0 && <span className={`min-w-6 h-6 px-1.5 rounded-full text-[12px] grid place-items-center ${on ? "bg-white/25" : "bg-wine/10 text-wine"}`}>{moji}</span>}
       </button>
     );
@@ -133,20 +135,20 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
 
   return (
     <div className="min-h-dvh md:flex">
-      <a href="#sadrzaj" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-ink focus:text-white focus:px-4 focus:py-2 focus:rounded-lg">Preskoči na sadržaj</a>
+      <a href="#sadrzaj" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-ink focus:text-white focus:px-4 focus:py-2 focus:rounded-lg">{tr("Preskoči na sadržaj")}</a>
 
-      <aside className="hidden md:flex md:flex-col w-[244px] shrink-0 h-dvh sticky top-0 border-r border-line bg-[#fbf9f6]" aria-label="Glavni izbornik">
+      <aside className="hidden md:flex md:flex-col w-[244px] shrink-0 h-dvh sticky top-0 border-r border-line bg-[#fbf9f6]" aria-label={tr("Glavni izbornik")}>
         <div className="flex items-center gap-2.5 px-4 h-16 border-b border-line">
           <img src="/icon.svg" alt="" className="w-9 h-9 rounded-xl" />
           <div className="min-w-0">
-            <div className="text-[12px] uppercase tracking-wider text-mute font-semibold leading-none mb-1">Podrum</div>
+            <div className="text-[12px] uppercase tracking-wider text-mute font-semibold leading-none mb-1">{tr("Podrum")}</div>
             <div className="font-bold leading-tight truncate" title={v.naziv}>{v.naziv}</div>
           </div>
         </div>
         <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
           {GRUPE.map((g) => (
             <div key={g.g || "x"}>
-              {g.g && <div className="px-3 mb-1 text-[12px] uppercase tracking-wider text-mute font-semibold">{g.g}</div>}
+              {g.g && <div className="px-3 mb-1 text-[12px] font-semibold text-mute">{tr(g.g)}</div>}
               <div className="space-y-0.5">{g.items.map((it) => <NavBtn key={it.k} it={it} />)}</div>
             </div>
           ))}
@@ -165,7 +167,10 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
               <div className="md:hidden font-bold truncate leading-tight">{v.naziv}</div>
               <h1 className="hidden md:block text-[22px] font-bold leading-tight truncate">{naslov}</h1>
             </div>
-            <button onClick={() => go("pomoc")} aria-label="Pomoć" className="md:hidden w-10 h-10 rounded-full border border-line grid place-items-center text-mute"><Icon n="pomoc" /></button>
+            <select aria-label="Jezik / Language" value={jezik} onChange={(e) => setJezik(e.target.value as Jezik)} className="border border-line rounded-lg h-10 px-1.5 text-[14px] bg-white max-w-[7.5rem]">
+              {JEZICI.map((j) => <option key={j.kod} value={j.kod}>{j.naziv}</option>)}
+            </select>
+            <button onClick={() => go("pomoc")} aria-label={tr("Pomoć")} className="md:hidden w-10 h-10 rounded-full border border-line grid place-items-center text-mute"><Icon n="pomoc" /></button>
             <button data-vodic="unos" onClick={() => open({ kind: "unos" })} className="hidden md:inline-flex items-center gap-2 rounded-xl bg-wine text-white px-4 h-10 font-semibold hover:bg-wine-dark shadow-sm">
               <Icon n="plus" size={18} /> Novi unos
             </button>
@@ -174,25 +179,25 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
 
         {nova && (
           <div className="bg-emerald-50 border-b border-emerald-200 px-4 md:px-8 py-2.5 flex flex-wrap items-center gap-2 text-[14.5px] text-emerald-950">
-            <span className="flex-1">Stigla je nova verzija aplikacije.</span>
-            <button className="rounded-lg bg-emerald-800 text-white px-3 h-9 font-semibold" onClick={() => location.reload()}>Osvježi</button>
+            <span className="flex-1">{tr("Stigla je nova verzija aplikacije.")}</span>
+            <button className="rounded-lg bg-emerald-800 text-white px-3 h-9 font-semibold" onClick={() => location.reload()}>{tr("Osvježi")}</button>
           </div>
         )}
         {v.je_demo && v.kopija_od && (
           <div className="bg-amber-50 text-amber-950 border-b border-amber-200">
             <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-2 text-[15px] md:flex md:items-center md:gap-4">
-              <p className="md:flex-1"><b>Demo{demoOpis}.</b> Ovo je tvoja kopija primjera podruma. Slobodno isprobaj sve, promjene vidiš samo ti. <span className="block md:inline">Želiš svoje podatke? Pošalji nam ih na <a className="underline font-semibold" href={WA_LINK} target="_blank" rel="noopener">WhatsApp {WA_BROJ}</a> ili <a className="underline font-semibold" href={MAIL_LINK}>mail</a> i mi ćemo sve unijeti.</span></p>
+              <p className="md:flex-1"><b>{tr("Demo")}{demoOpis}.</b>{" "}{tr("Ovo je tvoja kopija primjera podruma. Slobodno isprobaj sve, promjene vidiš samo ti.")}{" "}<span className="block md:inline">{tr("Želiš svoje podatke? Pošalji nam ih na")}{" "}<a className="underline font-semibold" href={WA_LINK} target="_blank" rel="noopener">{tr("WhatsApp")}{" "}{WA_BROJ}</a> ili <a className="underline font-semibold" href={MAIL_LINK}>{tr("mail")}</a>{" "}{tr("i mi ćemo sve unijeti.")}</span></p>
               <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 md:mt-0">
-                <button onClick={pokreniVodic} className="underline font-semibold min-h-9">Vodič</button>
-                <button onClick={ispocetka} className="underline font-semibold min-h-9">Vrati demo na početak</button>
-                <button onClick={onNew} className="underline font-semibold min-h-9">Napravi svoju vinariju</button>
+                <button onClick={pokreniVodic} className="underline font-semibold min-h-9">{tr("Vodič")}</button>
+                <button onClick={ispocetka} className="underline font-semibold min-h-9">{tr("Vrati demo na početak")}</button>
+                <button onClick={onNew} className="underline font-semibold min-h-9">{tr("Napravi svoju vinariju")}</button>
               </div>
             </div>
           </div>
         )}
         {v.je_demo && !v.kopija_od && (
           <div className="bg-sky-50 text-sky-950 border-b border-sky-200">
-            <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-2 text-[15px]"><b>Predložak demoa.</b> Ovo vidiš samo ti. Tko otvori tvoj demo link dobiva vlastitu kopiju ovog stanja. Link je u Postavkama.</div>
+            <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-2 text-[15px]"><b>{tr("Predložak demoa.")}</b>{" "}{tr("Ovo vidiš samo ti. Tko otvori tvoj demo link dobiva vlastitu kopiju ovog stanja. Link je u Postavkama.")}</div>
           </div>
         )}
 
@@ -218,12 +223,12 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
               {[...GRUPE.flatMap((g) => g.items), ...DNO].filter((x) => !MOB.includes(x.k)).map((it) => (
                 <button key={it.k} onClick={() => go(it.k)} className="text-left rounded-2xl border border-line bg-white p-4 hover:bg-stone-50 flex items-center gap-3">
                   <span className="w-10 h-10 rounded-xl bg-wine/10 text-wine grid place-items-center"><Icon n={it.k} /></span>
-                  <span className="flex-1 min-w-0"><span className="block font-bold text-[17px]">{it.l}</span><span className="block text-mute text-[14px]">{it.d}</span></span>
+                  <span className="flex-1 min-w-0"><span className="block font-bold text-[17px]">{tr(it.l)}</span><span className="block text-mute text-[14px]">{tr(it.d)}</span></span>
                   <Icon n="strelica" className="text-mute" />
                 </button>
               ))}
               <button onClick={() => go("slozi")} className="text-left rounded-2xl border border-dashed border-stone-300 p-4 hover:bg-stone-50">
-                <span className="block font-bold text-[17px]">Vodič: složi podrum</span><span className="block text-mute text-[14px]">Prostorije, tankovi, bačve i početno stanje, korak po korak.</span>
+                <span className="block font-bold text-[17px]">{tr("Vodič: složi podrum")}</span><span className="block text-mute text-[14px]">{tr("Prostorije, tankovi, bačve i početno stanje, korak po korak.")}</span>
               </button>
             </div>
           )}
@@ -231,18 +236,18 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
       </div>
 
       {!panel && !toast && view !== "slozi" && (
-        <button data-vodic="unos" onClick={() => open({ kind: "unos" })} className="md:hidden fixed z-30 right-4 bottom-20 rounded-full bg-wine text-white shadow-xl px-5 h-14 font-bold text-[17px] flex items-center gap-2 active:scale-95" aria-label="Novi unos">
+        <button data-vodic="unos" onClick={() => open({ kind: "unos" })} className="md:hidden fixed z-30 right-4 bottom-20 rounded-full bg-wine text-white shadow-xl px-5 h-14 font-bold text-[17px] flex items-center gap-2 active:scale-95" aria-label={tr("Novi unos")}>
           <Icon n="plus" size={22} /> Novi unos
         </button>
       )}
-      <nav aria-label="Glavni izbornik" className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-line grid grid-cols-5 pb-[env(safe-area-inset-bottom)]">
+      <nav aria-label={tr("Glavni izbornik")} className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-line grid grid-cols-5 pb-[env(safe-area-inset-bottom)]">
         {MOB.map((k) => {
           const it = SVE.find((x) => x.k === k)!;
           const on = k === "vise" ? isMore : view === k;
           return (
             <button key={k} onClick={() => go(k)} className={`relative flex flex-col items-center justify-center h-16 gap-0.5 text-[12.5px] font-semibold ${on ? "text-wine" : "text-mute"}`} aria-current={on ? "page" : undefined}>
               <Icon n={k} size={23} />
-              {it.l}
+              {tr(it.l)}
               {k === "zadaci" && moji > 0 && <span className="absolute top-1.5 left-1/2 ml-2 min-w-5 h-5 px-1 rounded-full bg-wine text-white text-[11px] grid place-items-center">{moji}</span>}
             </button>
           );
@@ -253,8 +258,8 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload }: { e
         <div className="fixed z-[70] left-1/2 -translate-x-1/2 md:translate-x-0 md:left-[268px] bottom-20 md:bottom-6 w-[min(520px,calc(100%-24px))]">
           <div role="status" className={`rounded-2xl shadow-2xl px-4 py-3 flex items-center gap-3 ${toast.error ? "bg-red-700 text-white" : "bg-ink text-white"}`}>
             <div className="flex-1 text-[15px]">{toast.text}</div>
-            {toast.opId && <button className="shrink-0 rounded-lg bg-white/15 px-3 h-10 font-semibold" onClick={() => { const id = toast.opId!; setToast(null); undo(id); }}>Poništi</button>}
-            <button aria-label="Zatvori" className="shrink-0 w-9 h-9 rounded-full hover:bg-white/10 grid place-items-center" onClick={() => setToast(null)}><Icon n="x" size={18} /></button>
+            {toast.opId && <button className="shrink-0 rounded-lg bg-white/15 px-3 h-10 font-semibold" onClick={() => { const id = toast.opId!; setToast(null); undo(id); }}>{tr("Poništi")}</button>}
+            <button aria-label={tr("Zatvori")} className="shrink-0 w-9 h-9 rounded-full hover:bg-white/10 grid place-items-center" onClick={() => setToast(null)}><Icon n="x" size={18} /></button>
           </div>
         </div>
       )}
