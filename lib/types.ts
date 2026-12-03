@@ -11,6 +11,8 @@ export type Posuda = {
 export type Operacija = {
   id: string; vinarija_id: string; datum: string; kada: string; vrsta: string; opis: string; vino_id: string | null;
   user_id: string | null; ime: string | null; ponistava: string | null; ponistena_s: string | null;
+  /** unos je spremljen na uređaju i još nije poslan (rad bez interneta) */
+  ceka?: boolean;
 };
 export type Stavka = { id: number; operacija_id: string; posuda_id: string; vino_prije: string | null; litara_prije: number | null; vino_poslije: string | null; litara_poslije: number | null };
 export type Analiza = {

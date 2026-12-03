@@ -33,9 +33,9 @@ export default function Dnevnik() {
   const [tko, setTko] = useState("");
   const [sto, setSto] = useState("");
   const [n, setN] = useState(120);
-  type Item = { k: string; kada: string; datum: string; ime: string; text: string; opId?: string; undone?: boolean; canUndo?: boolean; vrsta: string };
+  type Item = { ceka?: boolean; k: string; kada: string; datum: string; ime: string; text: string; opId?: string; undone?: boolean; canUndo?: boolean; vrsta: string };
   const items: Item[] = [
-    ...data.operacije.map((o) => ({ k: o.id, kada: o.kada, datum: o.datum, ime: o.ime || "?", text: o.opis, opId: o.id, undone: !!o.ponistena_s, canUndo: !o.ponistena_s && !!o.user_id && o.vrsta !== "ponistenje", vrsta: o.vrsta })),
+    ...data.operacije.map((o) => ({ ceka: o.ceka, k: o.id, kada: o.kada, datum: o.datum, ime: o.ime || "?", text: o.opis, opId: o.id, undone: !!o.ponistena_s, canUndo: !o.ponistena_s && !!o.user_id && o.vrsta !== "ponistenje", vrsta: o.vrsta })),
     ...data.promjene.map((p) => ({ k: "p" + p.id, kada: p.kada, datum: lokalniDan(p.kada), ime: p.ime || "?", text: opisPromjene(p.tablica, p.radnja, p.staro, p.novo), vrsta: "postavke" })),
   ].sort((a, b) => b.datum.localeCompare(a.datum) || b.kada.localeCompare(a.kada));
   const ljudi = [...new Set(items.map((i) => i.ime))].sort();
@@ -74,6 +74,7 @@ export default function Dnevnik() {
                 <div className="text-sm text-mute flex flex-wrap gap-x-2 items-center mt-1">
                   <span className="font-semibold text-ink/80">{i.ime}</span>
                   <span>{tr("· upisano")}{" "}{kadaTekst(i.kada)}</span>
+                  {i.ceka && <span className="rounded-md px-1.5 py-0.5 text-[12px] font-semibold bg-stone-800 text-white">{tr("čeka slanje")}</span>}
                   {i.undone && <span>{tr("· poništeno")}</span>}
                   {i.canUndo && <UndoBtn opId={i.opId!} className="ml-auto" />}
                 </div>

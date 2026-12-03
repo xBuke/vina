@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { sb } from "@/lib/supabase";
 import { loadData, Store } from "@/lib/store";
@@ -14,6 +14,7 @@ import Onboarding from "@/components/Onboarding";
 import Main from "@/components/Main";
 import Pretplata from "@/components/Pretplata";
 import { placeno } from "@/lib/pretplata";
+import { jeMrezna, obrisiSnimke, spremiZadnjeg, ucitajSnimku, zaboraviZadnjeg, zadnji, type Zadnji } from "@/lib/offline";
 
 type Clanstvo = { vinarija_id: string; ime: string; podrum_vinarije: { naziv: string; je_demo: boolean; pretplata: string | null; pretplata_do: string | null; stripe?: boolean } | null };
 
@@ -33,6 +34,11 @@ export default function Page() {
   const [pitajDrzavu, setPitajDrzavu] = useState(false);
   const [demoNema, setDemoNema] = useState<string | null>(null);
   const [otvaramDemo, setOtvaramDemo] = useState(false);
+  // rad bez interneta: podaci su iz snimke na uređaju; bezPrijave = prijava se nije mogla osvježiti jer nema veze
+  const [izSnimke, setIzSnimke] = useState(false);
+  const [bezPrijave, setBezPrijave] = useState<Zadnji | null>(null);
+  const cuvajSnimku = useRef(false);
+  const nemaVeze = () => typeof navigator !== "undefined" && navigator.onLine === false;
   const odaberiTrziste = (k: Trziste) => {
     setTrz(k); spremiTrziste(k); setPrijedlog(null); setPitajDrzavu(false);
     // poveznica prati izbor, da se može kopirati i poslati
@@ -57,14 +63,39 @@ export default function Page() {
     }
     // jezik: vlastiti izbor, pa jezik preglednika; jezik tržišta predlažemo samo kad je tržište izričito u poveznici
     const j = pocetniJezik(izLinka ? profilTrzista(izLinka)!.jezik : undefined); setJezikS(j); try { document.documentElement.lang = j; } catch {}
-    sb.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data: sub } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
-    return () => sub.subscription.unsubscribe();
+    const prijava = () => sb.auth.getSession().then(async ({ data, error }) => {
+      if (data.session) { cuvajSnimku.current = false; setBezPrijave(null); setSession(data.session); return; }
+      // prijava je istekla, a nema veze da se osvježi: otvori zadnju vinariju iz snimke, unosi idu u red na uređaju
+      const z = zadnji();
+      if (z && (nemaVeze() || jeMrezna(error?.message))) {
+        const s = await ucitajSnimku(z.vid);
+        if (s && s.userId === z.userId) { cuvajSnimku.current = true; setData(s.data); setBezPrijave(z); }
+      }
+      setSession(null);
+    }).catch(() => setSession(null));
+    prijava();
+    const { data: sub } = sb.auth.onAuthStateChange((e, s) => {
+      if (e === "SIGNED_OUT") { zaboraviZadnjeg(); obrisiSnimke(); setBezPrijave(null); }
+      setSession(s);
+    });
+    window.addEventListener("online", prijava);
+    if ("serviceWorker" in navigator && location.hostname !== "localhost") {
+      // ljuska aplikacije ostaje na uređaju, pa se Podrum otvara i bez signala
+      navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready).then((reg) => {
+        const urls = ["/", ...performance.getEntriesByType("resource").map((r) => r.name).filter((n) => n.startsWith(location.origin + "/_next/static/") || /fonts\.(googleapis|gstatic)\.com/.test(n))];
+        reg.active?.postMessage({ spremi: urls });
+      }).catch(() => {});
+    }
+    return () => { sub.subscription.unsubscribe(); window.removeEventListener("online", prijava); };
   }, []);
 
   const loadClanstva = async () => {
     const { data, error } = await sb.from("podrum_clanovi").select("vinarija_id, ime, podrum_vinarije(naziv, je_demo, pretplata, pretplata_do)").eq("user_id", session!.user.id);
-    if (error) return setErr("Ne mogu učitati podatke. Provjeri internet i osvježi stranicu.");
+    if (error) {
+      const z = zadnji();
+      if (z && z.userId === session!.user.id && (nemaVeze() || jeMrezna(error.message))) { setClanstva(z.clanstva); setVid(z.vid); return; }
+      return setErr("Ne mogu učitati podatke. Provjeri internet i osvježi stranicu.");
+    }
     let list = (data || []) as unknown as Clanstvo[];
     let demo: string | null = null;
     try { demo = localStorage.getItem("podrum-demo-token"); } catch {}
@@ -101,7 +132,7 @@ export default function Page() {
   useEffect(() => {
     if (session) sb.rpc("podrum_je_admin").then(({ data }) => setJeAdmin(data === true));
     if (session) loadClanstva();
-    else { setClanstva(null); setVid(null); setData(null); }
+    else { setClanstva(null); setVid(null); if (!cuvajSnimku.current) setData(null); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.user.id]);
 
@@ -124,7 +155,15 @@ export default function Page() {
     if (!vid || zakljucano) return;
     setData(null);
     try { localStorage.setItem("podrum-vinarija", vid); } catch {}
-    loadData(vid).then(setData).catch(() => setErr("Ne mogu učitati podatke. Provjeri internet i osvježi stranicu."));
+    loadData(vid).then((d) => {
+      setIzSnimke(false); setData(d);
+      if (session && clanstva) spremiZadnjeg({ userId: session.user.id, email: session.user.email || "", vid, clanstva });
+    }).catch(async () => {
+      const s = await ucitajSnimku(vid);
+      if (s && s.userId === session?.user.id) { setIzSnimke(true); setData(s.data); }
+      else setErr("Ne mogu učitati podatke. Provjeri internet i osvježi stranicu.");
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vid, zakljucano]);
 
   // iza prijave vrijedi samo jezik koji je korisnik sam odabrao; inače hrvatski (postojeći korisnici ne mijenjaju jezik zbog preglednika)
@@ -142,6 +181,12 @@ export default function Page() {
   );
   if (err) return <Center><p className="text-lg max-w-sm">{err}</p><button className="mt-4 underline" onClick={() => { setErr(null); location.reload(); }}>Nastavi</button></Center>;
   if (session === undefined) return <Center><Loading /></Center>;
+  if (!session && bezPrijave && data) return (
+    <Store key={"snimka-" + bezPrijave.vid} vid={bezPrijave.vid} userId={bezPrijave.userId} initial={data} bezVeze>
+      <Main jezik={odabraniJezik() || "hr"} setJezik={setJezik} email={bezPrijave.email}
+        vinarije={[{ id: bezPrijave.vid, naziv: data.vinarija.naziv }]} onSwitch={() => {}} onNew={() => {}} onReload={() => {}} />
+    </Store>
+  );
   if (!session) {
     if (otvaramDemo) return <Center><Loading text={tr("Otvaram demo…")} /></Center>;
     if (prikaz === "naslovna") return (
@@ -176,7 +221,7 @@ export default function Page() {
   );
   if (!data) return <Center><Loading text="Učitavam podrum…" /></Center>;
   return (
-    <Store key={vid} vid={vid} userId={session.user.id} initial={data}>
+    <Store key={vid} vid={vid} userId={session.user.id} initial={data} bezVeze={izSnimke}>
       <Main
         jezik={jezikA} setJezik={setJezik} gost={gost} onKupi={kupi} onIzlaz={izadjiIzDema}
         email={session.user.email || ""}

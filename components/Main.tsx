@@ -31,6 +31,7 @@ import { trzisteVinarije } from "@/lib/vinarija-trziste";
 import { predlozakPoId } from "@/lib/predlosci";
 import { JEZICI, type Jezik } from "@/lib/jezici";
 import Troskovi, { TrosakSheet, TrosakVinoSheet } from "./Troskovi";
+import TrakaVeze from "./Veza";
 import SkladisteView, { MaterijalSheet, NabavaSheet, SerijaSheet, UnosBocaSheet } from "./Skladiste";
 
 type Item = { k: string; l: string; d: string };
@@ -180,6 +181,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload, jezik
           </div>
         </header>
 
+        <TrakaVeze />
         {nova && (
           <div className="bg-emerald-50 border-b border-emerald-200 px-4 md:px-8 py-2.5 flex flex-wrap items-center gap-2 text-[14.5px] text-emerald-950">
             <span className="flex-1">{tr("Stigla je nova verzija aplikacije.")}</span>

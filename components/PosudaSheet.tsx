@@ -204,6 +204,7 @@ export function Povijest({ list, max = 5 }: { list: Operacija[]; max?: number })
             <div className="flex items-center gap-2 mb-0.5">
               <span className={`rounded-md px-1.5 py-0.5 text-[12px] font-semibold ${OP_BOJA[o.vrsta] || "bg-stone-100 text-stone-800"}`}>{tr(OP_TIP[o.vrsta] || o.vrsta)}</span>
               <span className="text-[13px] text-mute">{fd(o.datum)}</span>
+              {o.ceka && <span className="rounded-md px-1.5 py-0.5 text-[12px] font-semibold bg-stone-800 text-white">{tr("čeka slanje")}</span>}
             </div>
             <div className={`text-[15px] leading-snug ${o.ponistena_s ? "line-through" : ""}`}>{o.opis}</div>
             <div className="text-[13px] text-mute flex items-center gap-2 flex-wrap">

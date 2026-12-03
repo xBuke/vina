@@ -1,10 +1,12 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { sb } from "./supabase";
 import type { Data, OpInput, Posuda, Vino } from "./types";
 import { postaviValutu } from "./format";
 import { znakValute } from "./trzista";
 import { trzisteVinarije } from "./vinarija-trziste";
+import { tr } from "./i18n";
+import { jeMrezna, noviId, posaljiRed, primijeni, spremiRed, spremiSnimku, stanjePrije, ucitajRed, type Cek } from "./offline";
 
 type Toast = { text: string; opId?: string; error?: boolean } | null;
 
@@ -22,6 +24,8 @@ type Ctx = {
   save: (table: string, row: Record<string, any>, id?: string, msg?: string) => Promise<any | null>;
   panel: Panel;
   close: () => void;
+  /** veza i unosi koji čekaju slanje (rad bez interneta) */
+  veza: { bezVeze: boolean; ceka: number; neuspjeli: Cek[]; salje: boolean; posalji: () => void; odbaci: (id: string) => void };
 };
 export type Panel =
   | null
@@ -78,9 +82,11 @@ export const imaDio = (ime: string) => !NEMA.has(ime);
 
 export async function loadData(vid: string): Promise<Data> {
   const t = (name: string, order = "id", asc = true) => () => sb.from(name).select("*").eq("vinarija_id", vid).order(order, { ascending: asc });
-  const [v, clanovi, prostorije, vina, posude, operacije, stavke, analize, dodaci, sredstva, kupci, boce, prodaje, parcele, berba, promjene, arhiva, arhivaKretanja, dobavljaci, isplate, zastita, zadaci, mjerenja, etikete, serije, materijal, materijalKretanja, troskovi] =
+  // prvo jedan kratki upit bez ponavljanja: ako nema veze, to se zna odmah, a ne nakon više pokušaja za svaku tablicu
+  const v = await sb.from("podrum_vinarije").select("id,naziv,kod,je_demo,kopija_od,demo_token,uredaj_token,podaci,obrasci,pretplata,pretplata_do,plan").eq("id", vid).single().retry(false);
+  if (v.error) throw v.error;
+  const [clanovi, prostorije, vina, posude, operacije, stavke, analize, dodaci, sredstva, kupci, boce, prodaje, parcele, berba, promjene, arhiva, arhivaKretanja, dobavljaci, isplate, zastita, zadaci, mjerenja, etikete, serije, materijal, materijalKretanja, troskovi] =
     await Promise.all([
-      sb.from("podrum_vinarije").select("id,naziv,kod,je_demo,kopija_od,demo_token,uredaj_token,podaci,obrasci,pretplata,pretplata_do,plan").eq("id", vid).single(),
       all(t("podrum_clanovi", "created_at")),
       all(t("podrum_prostorije", "redoslijed")),
       all(t("podrum_vina", "naziv")),
@@ -109,7 +115,6 @@ export async function loadData(vid: string): Promise<Data> {
       all(t("podrum_materijal_kretanja", "datum", false)),
       akoPostoji("troskovi", t("podrum_troskovi", "datum", false)),
     ]);
-  if (v.error) throw v.error;
   return {
     vinarija: v.data as any, clanovi, prostorije, vina, posude, operacije, stavke, analize, dodaci, sredstva, kupci, boce, prodaje, parcele, berba,
     promjene: (promjene as any).data || [],
@@ -121,69 +126,127 @@ export async function loadData(vid: string): Promise<Data> {
   } as Data;
 }
 
-export function Store({ vid, userId, initial, children }: { vid: string; userId: string; initial: Data; children: React.ReactNode }) {
-  const [data, setData] = useState<Data>(initial);
+export function Store({ vid, userId, initial, bezVeze: pocetnoBezVeze, children }: { vid: string; userId: string; initial: Data; bezVeze?: boolean; children: React.ReactNode }) {
+  // base = zadnje stanje s poslužitelja; data = base + unosi koji još čekaju slanje
+  const [base, setBase] = useState<Data>(initial);
+  const [red, setRedS] = useState<Cek[]>(() => ucitajRed(vid));
+  const [bezVeze, setBezVeze] = useState(!!pocetnoBezVeze);
+  const [salje, setSalje] = useState(false);
+  const redRef = useRef(red), radi = useRef(false);
+  const setRed = useCallback((r: Cek[]) => { redRef.current = r; setRedS(r); spremiRed(vid, r); }, [vid]);
+  const ime = base.clanovi.find((c) => c.user_id === userId)?.ime || "";
+  const data = useMemo(() => primijeni(base, red.filter((c) => !c.greska), userId, ime), [base, red, userId, ime]);
   postaviValutu(znakValute(trzisteVinarije(data.vinarija).valuta));
   const [toast, setToast] = useState<Toast>(null);
   const [panel, setPanel] = useState<Panel>(null);
 
-  const reload = useCallback(async () => {
+  const primi = useCallback((d: Data) => { setBase(d); setBezVeze(false); spremiSnimku({ vid, userId, data: d, kada: new Date().toISOString() }); }, [vid, userId]);
+  useEffect(() => { if (!pocetnoBezVeze) spremiSnimku({ vid, userId, data: initial, kada: new Date().toISOString() }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Jedan unos na poslužitelj. Vraća [id, greška]. Starija funkcija u bazi ne poznaje p_id, pa se tada šalje bez njega. */
+  const rpcOp = useCallback(async (o: OpInput, id: string): Promise<[string | null, string | null]> => {
+    const arg = {
+      p_vinarija: vid, p_vrsta: o.vrsta, p_opis: o.opis, p_datum: o.datum || null, p_vino: o.vino || null, p_stavke: o.stavke || [], p_dodaci: o.dodaci || [],
+      p_analiza: o.analiza || null, p_boce: o.boce || [], p_prodaja: o.prodaja || null, p_arhiva: o.arhiva || [], p_materijal: o.materijal || [],
+    };
     try {
-      setData(await loadData(vid));
-    } catch (e: any) {
-      setToast({ text: "Ne mogu osvježiti podatke. Provjeri internet.", error: true });
-    }
+      let r = await sb.rpc("podrum_operacija", { ...arg, p_id: id });
+      if (r.error && (r.error.code === "PGRST202" || /p_id|could not find the function/i.test(r.error.message))) r = await sb.rpc("podrum_operacija", arg);
+      return r.error ? [null, r.error.message] : [r.data as string, null];
+    } catch (e: any) { return [null, String(e?.message || e || "fetch")]; }
   }, [vid]);
+
+  const posaljiSve = useCallback(async () => {
+    if (radi.current || !redRef.current.some((c) => !c.greska)) return;
+    radi.current = true; setSalje(true);
+    try {
+      const r = await posaljiRed(redRef.current, () => loadData(vid), async (c) => { const g = (await rpcOp(c.o, c.id))[1]; return g == null ? null : jeMrezna(g) ? g : cleanErr(g); }, userId, ime, (x) => spremiRed(vid, x));
+      const novih = r.red.filter((c) => c.greska).length - redRef.current.filter((c) => c.greska).length;
+      setRed(r.red);
+      if (r.stalo && !r.poslano) { setBezVeze(true); return; }
+      try { primi(await loadData(vid)); } catch { setBezVeze(true); }
+      if (novih > 0) setToast({ text: tr("Neki unosi nisu poslani jer se stanje u međuvremenu promijenilo. Pogledaj ih na vrhu ekrana."), error: true });
+      else if (r.poslano) setToast({ text: tr("Poslano unosa s uređaja: {0}.", r.poslano) });
+    } finally { radi.current = false; setSalje(false); }
+  }, [vid, userId, ime, rpcOp, primi, setRed]);
+
+  const reload = useCallback(async () => {
+    if (redRef.current.some((c) => !c.greska)) return posaljiSve(); // prvo pošalji što čeka, pa onda osvježi
+    try {
+      primi(await loadData(vid));
+    } catch {
+      setBezVeze(true); // bez poruke: traka na vrhu već kaže da nema veze
+    }
+  }, [vid, primi, posaljiSve]);
 
   useEffect(() => {
     const f = () => document.visibilityState === "visible" && reload();
+    const on = () => reload(), off = () => setBezVeze(true);
     document.addEventListener("visibilitychange", f);
+    window.addEventListener("online", on); window.addEventListener("offline", off);
     const t = setInterval(reload, 60000);
+    if (redRef.current.length || pocetnoBezVeze) reload();
     return () => {
       document.removeEventListener("visibilitychange", f);
+      window.removeEventListener("online", on); window.removeEventListener("offline", off);
       clearInterval(t);
     };
-  }, [reload]);
+  }, [reload]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Unos ostaje na uređaju i šalje se kad se veza vrati. */
+  const uRed = useCallback((o: OpInput, id: string) => {
+    setRed([...redRef.current, { id, kada: new Date().toISOString(), o, prije: stanjePrije(primijeni(base, redRef.current.filter((c) => !c.greska), userId, ime), o) }]);
+    setBezVeze(true);
+    setToast({ text: tr("Spremljeno na uređaju: {0}. Poslat će se kad se vrati veza.", o.opis), opId: id });
+    return id;
+  }, [base, userId, ime, setRed]);
 
   const op = useCallback(
     async (o: OpInput) => {
-      const { data: id, error } = await sb.rpc("podrum_operacija", {
-        p_vinarija: vid,
-        p_vrsta: o.vrsta,
-        p_opis: o.opis,
-        p_datum: o.datum || null,
-        p_vino: o.vino || null,
-        p_stavke: o.stavke || [],
-        p_dodaci: o.dodaci || [],
-        p_analiza: o.analiza || null,
-        p_boce: o.boce || [],
-        p_prodaja: o.prodaja || null,
-        p_arhiva: o.arhiva || [],
-        p_materijal: o.materijal || [],
-      });
-      if (error) {
-        setToast({ text: cleanErr(error.message), error: true });
+      const id = noviId();
+      // dok nešto čeka u redu, novi unos ide iza njega, da redoslijed ostane isti
+      if (redRef.current.some((c) => !c.greska) || (typeof navigator !== "undefined" && navigator.onLine === false)) {
+        const r = uRed(o, id);
+        if (typeof navigator === "undefined" || navigator.onLine !== false) posaljiSve();
+        return r;
+      }
+      const [oid, greska] = await rpcOp(o, id);
+      if (greska != null) {
+        if (jeMrezna(greska)) return uRed(o, id);
+        setToast({ text: cleanErr(greska), error: true });
         return null;
       }
       await reload();
-      setToast({ text: "Spremljeno: " + o.opis, opId: id as string });
-      return id as string;
+      setToast({ text: tr("Spremljeno: ") + o.opis, opId: oid as string });
+      return oid as string;
     },
-    [vid, reload]
+    [reload, rpcOp, uRed, posaljiSve]
   );
+
+  const odbaci = useCallback((id: string) => setRed(redRef.current.filter((c) => c.id !== id)), [setRed]);
 
   const undo = useCallback(
     async (opId: string) => {
+      if (redRef.current.some((c) => c.id === opId)) {
+        // još nije poslan: makni ga i sve unose nakon njega koji diraju iste posude, jer se oslanjaju na njegovo stanje
+        const i = redRef.current.findIndex((c) => c.id === opId);
+        const dirane = new Set(redRef.current[i].prije.map((p) => p.posuda));
+        const ostaje = redRef.current.filter((c, j) => j < i || (j > i && !c.prije.some((p) => dirane.has(p.posuda))));
+        const maknuto = redRef.current.length - ostaje.length;
+        setRed(ostaje);
+        setToast({ text: maknuto > 1 ? tr("Uklonjeno s uređaja: {0} unosa (kasniji su se oslanjali na ovaj).", maknuto) : tr("Unos je uklonjen s uređaja. Nije ni bio poslan.") });
+        return true;
+      }
       const { error } = await sb.rpc("podrum_ponisti", { p_operacija: opId });
       if (error) {
         setToast({ text: cleanErr(error.message), error: true });
         return false;
       }
       await reload();
-      setToast({ text: "Poništeno. Stanje je vraćeno kako je bilo." });
+      setToast({ text: tr("Poništeno. Stanje je vraćeno kako je bilo.") });
       return true;
     },
-    [reload]
+    [reload, setRed]
   );
 
   const maps = useMemo(() => {
@@ -212,12 +275,13 @@ export function Store({ vid, userId, initial, children }: { vid: string; userId:
     vino: (id) => (id ? maps.v.get(id) : undefined),
     posuda: (id) => (id ? maps.p.get(id) : undefined),
     panel, open: setPanel, close: () => setPanel(null),
+    veza: { bezVeze, ceka: red.filter((c) => !c.greska).length, neuspjeli: red.filter((c) => c.greska), salje, posalji: posaljiSve, odbaci },
   };
   return <C.Provider value={value}>{children}</C.Provider>;
 }
 
 export function cleanErr(m: string) {
-  if (/fetch|network/i.test(m)) return "Nema veze s internetom. Pokušaj ponovo.";
+  if (/fetch|network|load failed/i.test(m)) return tr("Nema veze s internetom. Ovaj se unos ne može spremiti bez veze. Pokušaj ponovo kad se vrati.");
   return m.replace(/^.*?ERROR:\s*/, "");
 }
 
