@@ -3,9 +3,11 @@ import { useState } from "react";
 import { sb } from "@/lib/supabase";
 import { cleanErr } from "@/lib/store";
 import { Btn, Field, Input, Notice } from "./ui";
+import KoraciKupnje, { odabraniPlan } from "./KoraciKupnje";
 
 export default function Onboarding({ onDone }: { onDone: (vid: string) => void }) {
   const [mode, setMode] = useState<"join" | "new">(() => { try { return localStorage.getItem("podrum-plan") ? "new" : "join"; } catch { return "join"; } });
+  const [plan] = useState(() => odabraniPlan());
   const [ime, setIme] = useState("");
   const [kod, setKod] = useState("");
   const [naziv, setNaziv] = useState("");
@@ -28,8 +30,9 @@ export default function Onboarding({ onDone }: { onDone: (vid: string) => void }
   return (
     <main className="min-h-dvh bg-panel px-4 py-10">
       <form onSubmit={go} className="max-w-md mx-auto bg-white rounded-3xl shadow-xl p-6">
-        <h1 className="text-3xl font-bold leading-tight mb-2">Dobro došao!</h1>
-        <p className="text-mute mb-5">Još samo dva koraka i ulaziš.</p>
+        {plan && <KoraciKupnje plan={plan} korak={2} />}
+        <h1 className="text-3xl font-bold leading-tight mb-2">{plan ? "2. Naziv vinarije" : "Dobro došao!"}</h1>
+        <p className="text-mute mb-5">{plan ? "Upiši svoje ime i naziv vinarije. Odmah nakon toga ideš na plaćanje karticom." : "Još samo dva koraka i ulaziš."}</p>
         <Field label="Kako se zoveš?" help="Prikazuje se uz svaki tvoj unos, npr. „Ivan” ili „Ivan, podrumar”." htmlFor="ime">
           <Input id="ime" value={ime} onChange={(e) => setIme(e.target.value)} autoFocus />
         </Field>
@@ -52,7 +55,7 @@ export default function Onboarding({ onDone }: { onDone: (vid: string) => void }
           </Field>
         )}
         {err && <Notice tone="error">{err}</Notice>}
-        <Btn className="w-full" disabled={busy}>{busy ? "Spremam…" : mode === "join" ? "Pridruži se" : "Napravi vinariju"}</Btn>
+        <Btn className="w-full" disabled={busy}>{busy ? "Spremam…" : mode === "join" ? "Pridruži se" : plan ? "Napravi vinariju i idi na plaćanje" : "Napravi vinariju"}</Btn>
         <button type="button" onClick={() => sb.auth.signOut()} className="block mx-auto mt-5 underline text-mute">Odjava</button>
       </form>
     </main>

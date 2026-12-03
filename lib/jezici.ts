@@ -68,6 +68,8 @@ export type Tekst = {
   /** napomena da je aplikacija iza prijave na hrvatskom; prazno za hrvatski */
   appJezik: string;
   demoNema: { naslov: string; tekst: (v: string) => string; zajednicki: string; natrag: string };
+  /** put do plaćanja nakon „Kreni mjesečno/godišnje”: tri koraka */
+  kupnja: { mj: string; god: string; koraci: [string, string, string]; opis: string };
   plan: PlanTekst;
   login: PrijavaTekst;
 };
@@ -133,6 +135,7 @@ const hr: Tekst = {
     mjerka: "Mjerka uz posudu pokazuje koliko je vina, u boji vina. Isprekidana mjerka: količina nije upisana.",
     znakovi: "Trokut s uskličnikom: sumnja na Brett. R: reparirana. Prekrižena: za otpis.",
   },
+  kupnja: { mj: "Mjesečna pretplata, 49 €", god: "Godišnja pretplata, 499 €", koraci: ["E-mail", "Naziv vinarije", "Plaćanje karticom"], opis: "Upiši svoj e-mail i dobit ćeš kod za ulaz. Zatim upišeš naziv vinarije i platiš karticom preko Stripea." },
   login: PRIJAVA.hr,
 };
 
@@ -197,6 +200,7 @@ const en: Tekst = {
     mjerka: "The gauge beside each vessel shows how much wine it holds, in the wine's colour. Dashed gauge: volume not entered.",
     znakovi: "Triangle with exclamation mark: suspected Brett. R: reconditioned. Crossed out: to be written off.",
   },
+  kupnja: { mj: "Monthly subscription, €49", god: "Yearly subscription, €499", koraci: ["Email", "Winery name", "Card payment"], opis: "Enter your email and we will send you a login code. Then you name your winery and pay by card through Stripe." },
   login: PRIJAVA.en,
 };
 
@@ -261,6 +265,7 @@ const sl: Tekst = {
     mjerka: "Merilo ob posodi kaže, koliko je vina, v barvi vina. Črtkano merilo: količina ni vpisana.",
     znakovi: "Trikotnik s klicajem: sum na Brett. R: obnovljen. Prečrtan: za odpis.",
   },
+  kupnja: { mj: "Mesečna naročnina, 49 €", god: "Letna naročnina, 499 €", koraci: ["E-pošta", "Ime kleti", "Plačilo s kartico"], opis: "Vpiši svoj e-naslov in dobil boš kodo za vstop. Nato vpišeš ime kleti in plačaš s kartico prek Stripa." },
   login: PRIJAVA.sl,
 };
 
@@ -325,6 +330,7 @@ const sr: Tekst = {
     mjerka: "Merka uz sud pokazuje koliko je vina, u boji vina. Isprekidana merka: količina nije upisana.",
     znakovi: "Trougao sa uzvičnikom: sumnja na Brett. R: reparirano. Precrtano: za otpis.",
   },
+  kupnja: { mj: "Mesečna pretplata, 49 €", god: "Godišnja pretplata, 499 €", koraci: ["E-mail", "Naziv vinarije", "Plaćanje karticom"], opis: "Upiši svoj e-mail i dobićeš kod za ulaz. Zatim upišeš naziv vinarije i platiš karticom preko Stripea." },
   login: PRIJAVA.sr,
 };
 
@@ -389,6 +395,7 @@ const mk: Tekst = {
     mjerka: "Мерката до садот покажува колку вино има, во бојата на виното. Испрекината мерка: количината не е внесена.",
     znakovi: "Триаголник со извичник: сомнеж за Brett. R: репарирано. Прецртано: за отпис.",
   },
+  kupnja: { mj: "Месечна претплата, 49 €", god: "Годишна претплата, 499 €", koraci: ["Е-пошта", "Име на винаријата", "Плаќање со картичка"], opis: "Внеси ја својата е-пошта и ќе добиеш код за влез. Потоа го внесуваш името на винаријата и плаќаш со картичка преку Stripe." },
   login: PRIJAVA.mk,
 };
 
@@ -453,6 +460,7 @@ const sq: Tekst = {
     mjerka: "Matësi pranë enës tregon sa verë ka, në ngjyrën e verës. Matës me vija: sasia nuk është regjistruar.",
     znakovi: "Trekëndësh me pikëçuditëse: dyshim për Brett. R: e riparuar. E kryqëzuar: për nxjerrje jashtë përdorimit.",
   },
+  kupnja: { mj: "Abonim mujor, 49 €", god: "Abonim vjetor, 499 €", koraci: ["Email", "Emri i kantinës", "Pagesa me kartë"], opis: "Shkruaj email-in tënd dhe do të marrësh një kod hyrjeje. Pastaj shkruan emrin e kantinës dhe paguan me kartë përmes Stripe." },
   login: PRIJAVA.sq,
 };
 

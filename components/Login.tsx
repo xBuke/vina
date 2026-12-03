@@ -3,6 +3,7 @@ import { useState } from "react";
 import { sb } from "@/lib/supabase";
 import { Btn, Field, Input, Notice } from "./ui";
 import { T, type Jezik } from "@/lib/jezici";
+import KoraciKupnje, { odabraniPlan, type Plan } from "./KoraciKupnje";
 
 export default function Login({ jezik = "hr", onBack }: { jezik?: Jezik; onBack?: () => void }) {
   const L = T[jezik].login;
@@ -11,6 +12,7 @@ export default function Login({ jezik = "hr", onBack }: { jezik?: Jezik; onBack?
   const [step, setStep] = useState<"email" | "code">("email");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ t: string; tone: "error" | "ok" } | null>(null);
+  const [plan] = useState<Plan | null>(() => odabraniPlan());
   const [demo] = useState(() => { try { return !!localStorage.getItem("podrum-demo-token") || location.search.includes("demo="); } catch { return false; } });
 
   const send = async (e?: React.FormEvent) => {
@@ -49,8 +51,9 @@ export default function Login({ jezik = "hr", onBack }: { jezik?: Jezik; onBack?
         <div className="bg-white rounded-3xl shadow-xl p-6">
           {step === "email" ? (
             <form onSubmit={send}>
-              <h2 className="text-2xl font-bold mb-1">{demo ? L.demoNaslov : L.naslov}</h2>
-              <p className="text-mute mb-5">{demo ? L.demoOpis : L.opis}</p>
+              {plan && !demo && <KoraciKupnje plan={plan} korak={1} />}
+              <h2 className="text-2xl font-bold mb-1">{demo ? L.demoNaslov : plan ? `1. ${T[jezik].kupnja.koraci[0]}` : L.naslov}</h2>
+              <p className="text-mute mb-5">{demo ? L.demoOpis : plan ? T[jezik].kupnja.opis : L.opis}</p>
               <Field label={L.email} htmlFor="em">
                 <Input id="em" type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ime@primjer.hr" autoFocus />
               </Field>
@@ -59,6 +62,7 @@ export default function Login({ jezik = "hr", onBack }: { jezik?: Jezik; onBack?
             </form>
           ) : (
             <form onSubmit={verify}>
+              {plan && !demo && <KoraciKupnje plan={plan} korak={1} />}
               <h2 className="text-2xl font-bold mb-1">{L.kodNaslov}</h2>
               {msg && <Notice tone={msg.tone}>{msg.t}</Notice>}
               <Field label={L.kodPolje} htmlFor="code">

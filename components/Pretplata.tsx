@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { LINK_GODISNJE, LINK_MJESECNO, linkZaPlacanje, placeno, portal } from "@/lib/pretplata";
 import { Kontakt } from "./Vodic";
+import KoraciKupnje from "./KoraciKupnje";
 
 type V = { id: string; naziv: string; pretplata?: string | null; pretplata_do?: string | null; je_demo?: boolean; stripe?: boolean };
 
@@ -61,8 +62,9 @@ export default function Pretplata({ v, email, druge, onSwitch, onOtvoreno }: { v
         {vodim ? (
           <div className="rounded-3xl bg-white shadow-xl p-8 text-center">
             <div className="w-12 h-12 rounded-full border-4 border-stone-200 border-t-wine animate-spin mx-auto mb-4" />
-            <h1 className="text-2xl font-bold mb-1">Vodim te na plaćanje</h1>
-            <p className="text-mute">{plan === "godisnje" ? "Godišnja pretplata, 499 €." : "Mjesečna pretplata, 49 €."} Plaćaš karticom preko Stripea.</p>
+            <div className="text-left max-w-sm mx-auto">{plan && <KoraciKupnje plan={plan} korak={3} />}</div>
+            <h1 className="text-2xl font-bold mb-1">3. Plaćanje karticom</h1>
+            <p className="text-mute">Vodim te na Stripe. Nakon plaćanja vinarija se otvara sama.</p>
             <a className="inline-block mt-3 underline font-semibold" href={linkZaPlacanje(plan === "godisnje" ? LINK_GODISNJE : LINK_MJESECNO, v.id, email)}>Otvori plaćanje ako se ne otvori samo</a>
           </div>
         ) : cekam ? (
