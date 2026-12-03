@@ -82,6 +82,16 @@ export default function Page() {
     setClanstva(list);
     let saved: string | null = null;
     try { saved = localStorage.getItem("podrum-vinarija"); } catch {}
+    // došao je s naslovnice gumbom „Kreni mjesečno/godišnje”: vodi ga na vinariju koja čeka plaćanje, a ako je nema, na otvaranje nove
+    let plan: string | null = null;
+    try { plan = localStorage.getItem("podrum-plan"); } catch {}
+    if (plan && !demo) {
+      const neplacena = list.find((c) => c.podrum_vinarije && !c.podrum_vinarije.je_demo && !placeno(c.podrum_vinarije));
+      const prava = list.find((c) => c.podrum_vinarije && !c.podrum_vinarije.je_demo);
+      if (neplacena) { setVid(neplacena.vinarija_id); return; }
+      if (!prava) { setVid(null); return; }
+      try { localStorage.removeItem("podrum-plan"); } catch {} // već ima plaćenu vinariju
+    }
     const pick = list.find((c) => c.vinarija_id === saved) || list[0];
     setVid(pick ? pick.vinarija_id : null);
   };
@@ -119,8 +129,9 @@ export default function Page() {
     if (prikaz === "naslovna") return (
       <Landing jezik={jezik} setJezik={setJezik} trziste={trz} setTrziste={odaberiTrziste}
         prijedlog={prijedlog} odbaciPrijedlog={() => { setPrijedlog(null); spremiTrziste(trz); }} pitajDrzavu={pitajDrzavu}
-        onDemo={() => { spremiJezik(jezik); spremiTrziste(trz); try { localStorage.setItem("podrum-demo-token", PREDLOSCI[profilTrzista(trz)!.predlozak].token); } catch {} setPrikaz("prijava"); window.scrollTo(0, 0); }}
-        onPrijava={() => { spremiJezik(jezik); try { localStorage.removeItem("podrum-demo-token"); } catch {} setPrikaz("prijava"); window.scrollTo(0, 0); }} />
+        onDemo={() => { spremiJezik(jezik); spremiTrziste(trz); try { localStorage.removeItem("podrum-plan"); localStorage.setItem("podrum-demo-token", PREDLOSCI[profilTrzista(trz)!.predlozak].token); } catch {} setPrikaz("prijava"); window.scrollTo(0, 0); }}
+        onPlan={(plan) => { spremiJezik(jezik); try { localStorage.removeItem("podrum-demo-token"); localStorage.setItem("podrum-plan", plan); } catch {} setPrikaz("prijava"); window.scrollTo(0, 0); }}
+        onPrijava={() => { spremiJezik(jezik); try { localStorage.removeItem("podrum-plan"); localStorage.removeItem("podrum-demo-token"); } catch {} setPrikaz("prijava"); window.scrollTo(0, 0); }} />
     );
     return <Login key={String(prikaz) + jezik} jezik={jezik} onBack={() => { try { localStorage.removeItem("podrum-demo-token"); } catch {} setPrikaz("naslovna"); }} />;
   }

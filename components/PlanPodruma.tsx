@@ -57,7 +57,7 @@ export function BacvaPlocica({ p, vino, onOdaberi, odabrana, t }: Zajednicko & {
 
 export function PlanTankovi({ tankovi, max, dodatak, s, ...z }: Zajednicko & { tankovi: Posuda[]; max: number; dodatak?: (p: Posuda) => React.ReactNode; s?: number }) {
   return (
-    <div className="flex flex-wrap items-end gap-x-1 gap-y-3">
+    <div className="flex flex-wrap items-end gap-x-0 sm:gap-x-1 gap-y-3">
       {tankovi.map((p) => <TankPlocica key={p.id} p={p} max={max} s={s} dodatak={dodatak?.(p)} {...z} />)}
     </div>
   );

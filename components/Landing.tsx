@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { JEZICI, T, type Jezik } from "@/lib/jezici";
 import { TRZISTA, trziste as profil, znakValute, type Trziste } from "@/lib/trzista";
 import { PREDLOSCI, uPodatke } from "@/lib/predlosci";
@@ -17,12 +17,15 @@ type Props = {
   /** nemamo ni poveznicu, ni raniji izbor, ni signal: ponudi brz ručni izbor */
   pitajDrzavu: boolean;
   onDemo: () => void; onPrijava: () => void;
+  /** odabir plaćanja: prijava, naziv vinarije, pa Stripe za taj plan */
+  onPlan: (plan: "mjesecno" | "godisnje") => void;
 };
 
-const W = "max-w-[1120px] mx-auto px-5 md:px-8";
+const W = "max-w-[1120px] mx-auto px-4 md:px-8";
 const izbornik = "bg-white border border-line rounded-lg min-h-11 px-2 text-[15px] text-ink max-sm:flex-1 max-sm:min-w-0";
 
-export default function Landing({ jezik, setJezik, trziste, setTrziste, prijedlog, odbaciPrijedlog, pitajDrzavu, onDemo, onPrijava }: Props) {
+export default function Landing({ jezik, setJezik, trziste, setTrziste, prijedlog, odbaciPrijedlog, pitajDrzavu, onDemo, onPrijava, onPlan }: Props) {
+  const uzak = useUzak();
   const t = T[jezik];
   const tr = profil(trziste)!;
   const pr = PREDLOSCI[tr.predlozak];
@@ -49,7 +52,7 @@ export default function Landing({ jezik, setJezik, trziste, setTrziste, prijedlo
   return (
     <main className="min-h-dvh bg-paper text-ink">
       <header className="border-b border-line bg-paper">
-        <div className={`${W} py-3 flex flex-wrap items-center gap-2`}>
+        <div className={`${W} py-2.5 sm:py-3 flex flex-wrap items-center gap-2`}>
           <img src="/icon.svg" alt="" className="w-9 h-9 rounded-xl" />
           <span className="font-bold text-xl tracking-tight mr-auto">Podrum</span>
           <button onClick={onPrijava} className="order-last min-h-11 px-3 rounded-lg font-semibold border border-ink/80 hover:bg-white whitespace-nowrap max-sm:order-none">{t.nav.prijava}</button>
@@ -75,10 +78,10 @@ export default function Landing({ jezik, setJezik, trziste, setTrziste, prijedlo
         </div>
       )}
 
-      <section className={`${W} pt-8 md:pt-14 pb-12 md:pb-20 grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-8 lg:gap-12 items-start`}>
+      <section className={`${W} pt-6 md:pt-14 pb-10 md:pb-20 grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-5 lg:gap-12 items-start`}>
         <div className="lg:pt-6">
-          <h1 className="text-[36px] md:text-[52px] font-bold leading-[1.04] tracking-tight">{t.hero.naslov}</h1>
-          <p className="text-mute text-lg md:text-xl mt-4 max-w-[32rem]">{t.hero.podnaslov}</p>
+          <h1 className="text-[32px] sm:text-[36px] md:text-[52px] font-bold leading-[1.04] tracking-tight">{t.hero.naslov}</h1>
+          <p className="text-mute text-[17px] md:text-xl mt-3 md:mt-4 max-w-[32rem]">{t.hero.podnaslov}</p>
           {pitajDrzavu && (
             <div className="mt-5">
               <p className="font-semibold mb-2">{t.prijedlog.odakle}</p>
@@ -105,7 +108,7 @@ export default function Landing({ jezik, setJezik, trziste, setTrziste, prijedlo
           <div className="bg-panel border-y border-line">
             <div className="px-1.5 md:px-3 pt-3">
               <div className="border-b-[5px] border-line">
-                <PlanTankovi tankovi={izbor} max={max} vino={vino} onOdaberi={(p) => setOdabrana(p.id)} odabrana={sel.id} t={t.plan} s={0.82} />
+                <PlanTankovi tankovi={izbor} max={max} vino={vino} onOdaberi={(p) => setOdabrana(p.id)} odabrana={sel.id} t={t.plan} s={uzak ? 0.7 : 0.82} />
               </div>
             </div>
             <div className="px-2 md:px-3 py-3">
@@ -114,10 +117,9 @@ export default function Landing({ jezik, setJezik, trziste, setTrziste, prijedlo
             </div>
           </div>
           <Sazetak p={sel} jezik={jezik} vinoNaziv={vinoIme(vino(sel.vino_id))} boja={vino(sel.vino_id)?.boja || "#9a9a9a"} max={max} soba={d.prostorije.find((r) => r.id === sel.prostorija_id)?.naziv || ""} />
-          <div className="lg:hidden px-4 pb-5">
-            <button onClick={onDemo} className={`${gumb} w-full`}>{t.hero.demo}</button>
-            <p className="text-mute text-[15px] mt-2">{t.hero.sitno}</p>
-            {t.appJezik && <p className="text-mute text-[14px] mt-1">{t.appJezik}</p>}
+          <div className="lg:hidden px-3 pb-4 text-[14px] text-mute">
+            <p>{t.hero.sitno}</p>
+            {t.appJezik && <p className="mt-1">{t.appJezik}</p>}
           </div>
         </div>
       </section>
@@ -165,13 +167,19 @@ export default function Landing({ jezik, setJezik, trziste, setTrziste, prijedlo
         <div className={`${W} py-14 md:py-20 grid lg:grid-cols-2 gap-x-14 gap-y-12`}>
           <div>
             <h2 className="text-[28px] md:text-[36px] font-bold tracking-tight mb-5">{t.cijena.naslov}</h2>
-            <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
-              <div><span className="font-cond font-bold text-[56px] leading-none">{t.cijena.mj}</span><span className="text-mute ml-2">{t.cijena.mjPo}</span></div>
-              <div><span className="font-cond font-bold text-[56px] leading-none text-wine">{t.cijena.god}</span><span className="text-mute ml-2">{t.cijena.godPo}</span></div>
+            <div className="grid sm:grid-cols-2 gap-3 max-w-[34rem]">
+              <div className="rounded-2xl border border-line p-4 flex flex-col">
+                <div><span className="font-cond font-bold text-[52px] leading-none">{t.cijena.mj}</span><span className="text-mute ml-2">{t.cijena.mjPo}</span></div>
+                <button onClick={() => onPlan("mjesecno")} data-plan-gumb="mjesecno" className="mt-4 inline-flex items-center justify-center rounded-xl px-4 min-h-12 border border-ink font-bold hover:bg-panel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine">{t.cijena.kreniMj}</button>
+              </div>
+              <div className="rounded-2xl border-2 border-wine p-4 flex flex-col">
+                <div><span className="font-cond font-bold text-[52px] leading-none text-wine">{t.cijena.god}</span><span className="text-mute ml-2">{t.cijena.godPo}</span></div>
+                <button onClick={() => onPlan("godisnje")} data-plan-gumb="godisnje" className="mt-4 inline-flex items-center justify-center rounded-xl px-4 min-h-12 bg-wine text-white font-bold hover:bg-wine-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine">{t.cijena.kreniGod}</button>
+              </div>
             </div>
-            <p className="mt-4 max-w-[34rem]">{t.cijena.napomena}</p>
+            <p className="mt-4 max-w-[34rem]">{t.cijena.napomena} {t.cijena.kako}</p>
             <p className="text-mute mt-2 max-w-[34rem]">{t.cijena.odvojeno}</p>
-            <button onClick={() => { onDemo(); }} className={`${gumb} mt-6`}>{t.hero.demo}</button>
+            <button onClick={onDemo} className="mt-4 font-semibold text-wine underline underline-offset-2 min-h-11">{t.cijena.demo}</button>
           </div>
           <div>
             <h2 className="text-[28px] md:text-[36px] font-bold tracking-tight mb-3">{t.pitanja.naslov}</h2>
@@ -195,6 +203,10 @@ export default function Landing({ jezik, setJezik, trziste, setTrziste, prijedlo
         <Kontakt />
       </section>
 
+      <div className="lg:hidden sticky bottom-0 z-20 border-t border-line bg-paper/95 backdrop-blur px-4 pt-2 pb-[max(8px,env(safe-area-inset-bottom))]">
+        <button onClick={onDemo} className={`${gumb} w-full !min-h-12 !text-[16px]`}>{t.hero.demo}</button>
+      </div>
+
       <footer className="border-t border-line">
         <div className={`${W} py-8 text-sm text-mute`}>{t.podnozje}</div>
       </footer>
@@ -209,8 +221,8 @@ function Sazetak({ p, jezik, vinoNaziv, boja, max, soba }: { p: Posuda; jezik: J
   const ime = p.vrsta === "bacva" ? `${t.plan.bacva} ${p.oznaka}` : p.oznaka;
   const slobodno = p.litraza != null && p.litara != null ? Math.max(0, p.litraza - p.litara) : null;
   return (
-    <div data-sazetak className="px-4 md:px-5 py-4 flex gap-4 items-end" aria-live="polite">
-      <div className="shrink-0 w-[96px] flex justify-center"><PosudaCrtez p={p} boja={boja} max={max} s={p.vrsta === "bacva" ? 1.7 : 1.15} detalj={2} /></div>
+    <div data-sazetak className="px-3 md:px-5 py-4 flex gap-3 md:gap-4 items-end" aria-live="polite">
+      <div className="shrink-0 w-[84px] md:w-[96px] flex justify-center"><PosudaCrtez p={p} boja={boja} max={max} s={p.vrsta === "bacva" ? 1.7 : 1.15} detalj={2} /></div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-cond font-bold text-[30px] leading-none">{ime}</span>
@@ -227,6 +239,13 @@ function Sazetak({ p, jezik, vinoNaziv, boja, max, soba }: { p: Posuda; jezik: J
       </div>
     </div>
   );
+}
+
+/** Uzak zaslon (mobitel): posude se crtaju malo manje da ih stane četiri u red. */
+function useUzak() {
+  const [u, setU] = useState(false);
+  useEffect(() => { const m = window.matchMedia("(max-width: 520px)"); const f = () => setU(m.matches); f(); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []);
+  return u;
 }
 
 function Strelica() {

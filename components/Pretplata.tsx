@@ -19,6 +19,19 @@ const UKLJUCENO = [
 export default function Pretplata({ v, email, druge, onSwitch, onOtvoreno }: { v: V; email: string; druge: { id: string; naziv: string }[]; onSwitch: (id: string) => void; onOtvoreno: () => void }) {
   const [cekam, setCekam] = useState(false);
   const [isteklo, setIsteklo] = useState(false);
+  // plan odabran na naslovnici („Kreni mjesečno/godišnje”)
+  const [plan] = useState<"mjesecno" | "godisnje" | null>(() => { try { const p = localStorage.getItem("podrum-plan"); return p === "mjesecno" || p === "godisnje" ? p : null; } catch { return null; } });
+  const [vodim, setVodim] = useState(false);
+  useEffect(() => {
+    if (!plan) return;
+    let vracen = false;
+    try { vracen = new URL(location.href).searchParams.get("placeno") === "1"; localStorage.removeItem("podrum-plan"); } catch { /* */ }
+    if (vracen || placeno(v)) return;
+    // jednom, automatski: korisnik je plan već odabrao, pa ga ne pitamo ponovo. Ako se vrati sa Stripea bez plaćanja, vidi oba plana.
+    setVodim(true);
+    const t = setTimeout(() => { location.href = linkZaPlacanje(plan === "godisnje" ? LINK_GODISNJE : LINK_MJESECNO, v.id, email); }, 900);
+    return () => clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let placenoUrl = false;
@@ -45,7 +58,14 @@ export default function Pretplata({ v, email, druge, onSwitch, onOtvoreno }: { v
           <button onClick={() => sb.auth.signOut()} className="underline text-mute text-[15px]">Odjava</button>
         </div>
 
-        {cekam ? (
+        {vodim ? (
+          <div className="rounded-3xl bg-white shadow-xl p-8 text-center">
+            <div className="w-12 h-12 rounded-full border-4 border-stone-200 border-t-wine animate-spin mx-auto mb-4" />
+            <h1 className="text-2xl font-bold mb-1">Vodim te na plaćanje</h1>
+            <p className="text-mute">{plan === "godisnje" ? "Godišnja pretplata, 499 €." : "Mjesečna pretplata, 49 €."} Plaćaš karticom preko Stripea.</p>
+            <a className="inline-block mt-3 underline font-semibold" href={linkZaPlacanje(plan === "godisnje" ? LINK_GODISNJE : LINK_MJESECNO, v.id, email)}>Otvori plaćanje ako se ne otvori samo</a>
+          </div>
+        ) : cekam ? (
           <div className="rounded-3xl bg-white shadow-xl p-8 text-center">
             <div className="w-12 h-12 rounded-full border-4 border-stone-200 border-t-wine animate-spin mx-auto mb-4" />
             <h1 className="text-2xl font-bold mb-1">Plaćanje je primljeno</h1>

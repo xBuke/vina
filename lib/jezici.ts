@@ -61,7 +61,7 @@ export type Tekst = {
   tijek: { naslov: string; uvod: string; k1: (x: Tijek) => [string, string]; k2: (x: Tijek) => [string, string]; k3: (x: Tijek) => [string, string]; jos: string };
   uvoz: { naslov: string; usluga: [string, string]; sam: [string, string] };
   drzava: { naslov: (d: string) => string; puni: (v: string, m: string) => string; zajednicki: (v: string) => string; izjave: string; pilot: string; valuta: (z: string) => string };
-  cijena: { naslov: string; mj: string; god: string; mjPo: string; godPo: string; napomena: string; odvojeno: string };
+  cijena: { naslov: string; mj: string; god: string; mjPo: string; godPo: string; napomena: string; odvojeno: string; kreniMj: string; kreniGod: string; kako: string; demo: string };
   pitanja: { naslov: string; lista: [string, string][] };
   kontakt: { naslov: string; tekst: string };
   podnozje: string;
@@ -109,6 +109,8 @@ const hr: Tekst = {
     naslov: "Cijena", mj: "49 €", god: "499 €", mjPo: "mjesečno", godPo: "godišnje",
     napomena: "Plaćaš karticom, bez ugovora. Godišnje plaćanje ti uštedi 89 €.",
     odvojeno: "Pretplata se naplaćuje u eurima u svim državama. To nema veze s valutom u kojoj vodiš prodaju i otkup.",
+    kreniMj: "Kreni mjesečno", kreniGod: "Kreni godišnje", demo: "Prvo isprobaj demo",
+    kako: "Prijaviš se e-mailom, upišeš naziv vinarije i platiš karticom preko Stripea. Vinarija se otvara odmah, a otkazati možeš kad želiš.",
   },
   pitanja: {
     naslov: "Pitanja",
@@ -171,6 +173,8 @@ const en: Tekst = {
     naslov: "Price", mj: "€49", god: "€499", mjPo: "per month", godPo: "per year",
     napomena: "Pay by card, no contract. Paying yearly saves you €89.",
     odvojeno: "The subscription is billed in euros in every country. It is separate from the currency you use for sales and purchases.",
+    kreniMj: "Start monthly", kreniGod: "Start yearly", demo: "Try the demo first",
+    kako: "Log in with your email, name your winery and pay by card through Stripe. Your winery opens straight away and you can cancel any time.",
   },
   pitanja: {
     naslov: "Questions",
@@ -233,6 +237,8 @@ const sl: Tekst = {
     naslov: "Cena", mj: "49 €", god: "499 €", mjPo: "na mesec", godPo: "na leto",
     napomena: "Plačaš s kartico, brez pogodbe. Z letnim plačilom prihraniš 89 €.",
     odvojeno: "Naročnina se v vseh državah zaračuna v evrih. Ni povezana z valuto, v kateri vodiš prodajo in odkup.",
+    kreniMj: "Začni mesečno", kreniGod: "Začni letno", demo: "Najprej preizkusi demo",
+    kako: "Prijaviš se z e-pošto, vpišeš ime kleti in plačaš s kartico prek Stripa. Klet se odpre takoj, odpoveš pa lahko kadarkoli.",
   },
   pitanja: {
     naslov: "Vprašanja",
@@ -295,6 +301,8 @@ const sr: Tekst = {
     naslov: "Cena", mj: "49 €", god: "499 €", mjPo: "mesečno", godPo: "godišnje",
     napomena: "Plaćaš karticom, bez ugovora. Godišnjim plaćanjem uštediš 89 €.",
     odvojeno: "Pretplata se naplaćuje u evrima u svim državama. Nema veze sa valutom u kojoj vodiš prodaju i otkup.",
+    kreniMj: "Kreni mesečno", kreniGod: "Kreni godišnje", demo: "Prvo isprobaj demo",
+    kako: "Prijaviš se e-mailom, upišeš naziv vinarije i platiš karticom preko Stripea. Vinarija se otvara odmah, a otkazati možeš kad želiš.",
   },
   pitanja: {
     naslov: "Pitanja",
@@ -357,6 +365,8 @@ const mk: Tekst = {
     naslov: "Цена", mj: "49 €", god: "499 €", mjPo: "месечно", godPo: "годишно",
     napomena: "Плаќаш со картичка, без договор. Со годишно плаќање заштедуваш 89 €.",
     odvojeno: "Претплатата се наплаќа во евра во сите држави. Нема врска со валутата во која ги водиш продажбата и откупот.",
+    kreniMj: "Почни месечно", kreniGod: "Почни годишно", demo: "Прво пробај го демото",
+    kako: "Се најавуваш со е-пошта, го внесуваш името на винаријата и плаќаш со картичка преку Stripe. Винаријата се отвора веднаш, а можеш да откажеш кога сакаш.",
   },
   pitanja: {
     naslov: "Прашања",
@@ -419,6 +429,8 @@ const sq: Tekst = {
     naslov: "Çmimi", mj: "49 €", god: "499 €", mjPo: "në muaj", godPo: "në vit",
     napomena: "Paguan me kartë, pa kontratë. Me pagesë vjetore kursen 89 €.",
     odvojeno: "Abonimi faturohet në euro në çdo shtet. Nuk ka lidhje me monedhën në të cilën mban shitjen dhe blerjen.",
+    kreniMj: "Fillo mujore", kreniGod: "Fillo vjetore", demo: "Provo fillimisht demon",
+    kako: "Hyn me email, shkruan emrin e kantinës dhe paguan me kartë përmes Stripe. Kantina hapet menjëherë dhe mund ta anulosh kur të duash.",
   },
   pitanja: {
     naslov: "Pyetje",

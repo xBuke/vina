@@ -5,7 +5,7 @@ import { cleanErr } from "@/lib/store";
 import { Btn, Field, Input, Notice } from "./ui";
 
 export default function Onboarding({ onDone }: { onDone: (vid: string) => void }) {
-  const [mode, setMode] = useState<"join" | "new">("join");
+  const [mode, setMode] = useState<"join" | "new">(() => { try { return localStorage.getItem("podrum-plan") ? "new" : "join"; } catch { return "join"; } });
   const [ime, setIme] = useState("");
   const [kod, setKod] = useState("");
   const [naziv, setNaziv] = useState("");
