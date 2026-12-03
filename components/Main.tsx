@@ -32,6 +32,7 @@ import { predlozakPoId } from "@/lib/predlosci";
 import { JEZICI, type Jezik } from "@/lib/jezici";
 import Troskovi, { TrosakSheet, TrosakVinoSheet } from "./Troskovi";
 import TrakaVeze from "./Veza";
+import { UvozSheet } from "./Uvoz";
 import SkladisteView, { MaterijalSheet, NabavaSheet, SerijaSheet, UnosBocaSheet } from "./Skladiste";
 
 type Item = { k: string; l: string; d: string };
@@ -303,6 +304,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload, jezik
       {panel?.kind === "serija" && <SerijaSheet key={panel.id} id={panel.id} onClose={close} />}
       {panel?.kind === "materijal" && <MaterijalSheet key={panel.id || "novi"} id={panel.id} onClose={close} />}
       {panel?.kind === "trosak" && <TrosakSheet key={panel.id || "novi"} id={panel.id} vino={panel.vino} godiste={panel.godiste} grozdje={panel.grozdje} />}
+      {panel?.kind === "uvoz" && <UvozSheet />}
       {panel?.kind === "trosak-vino" && <TrosakVinoSheet id={panel.id} />}
       {panel?.kind === "nabava" && <NabavaSheet materijal={panel.materijal} onClose={close} />}
     </div>

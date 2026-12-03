@@ -52,7 +52,8 @@ export type Panel =
   | { kind: "materijal"; id?: string }
   | { kind: "nabava"; materijal?: string }
   | { kind: "trosak"; id?: string; vino?: string; godiste?: number; grozdje?: { kg: number; cijena: number | null; opis: string; vlastito?: boolean } }
-  | { kind: "trosak-vino"; id: string };
+  | { kind: "trosak-vino"; id: string }
+  | { kind: "uvoz" };
 
 const C = createContext<Ctx | null>(null);
 export const useStore = () => {

@@ -10,7 +10,7 @@ import { Btn, Dot, Field, Input, Notice, NumInput, Select } from "./ui";
 const KORACI = ["Prostorije", "Tankovi", "Bačve", "Vina", "Stanje"];
 
 export default function Slozi({ onDone }: { onDone: () => void }) {
-  const { data } = useStore();
+  const { data, open } = useStore();
   const [k, setK] = useState(0);
   const tanks = data.posude.filter((p) => p.aktivna && p.vrsta === "tank").length;
   const bac = data.posude.filter((p) => p.aktivna && p.vrsta === "bacva").length;
@@ -18,6 +18,10 @@ export default function Slozi({ onDone }: { onDone: () => void }) {
     <div className="max-w-3xl">
       <h1 className="text-[32px] font-bold leading-tight mb-1">{tr("Složi svoj podrum")}</h1>
       <p className="text-mute mb-4">{tr("Pet kratkih koraka. Sve se sprema odmah, a kasnije možeš dodavati i mijenjati u Postavkama.")}</p>
+      <button onClick={() => open({ kind: "uvoz" })} data-uvoz-otvori className="w-full text-left rounded-2xl bg-panel px-4 py-3 mb-4 flex items-center gap-3 hover:bg-stone-200/60">
+        <span className="flex-1"><b className="block">{tr("Imaš popis u Excelu?")}</b><span className="block text-[14.5px] text-mute">{tr("Učitaj posude, vina i stanje odjednom, umjesto da ih upisuješ korak po korak.")}</span></span>
+        <span className="font-semibold text-wine whitespace-nowrap">{tr("Uvezi ›")}</span>
+      </button>
       <ol className="flex gap-1 mb-6 overflow-x-auto -mx-4 px-4">
         {KORACI.map((n, i) => (
           <li key={n} className="flex-1 min-w-[96px]">

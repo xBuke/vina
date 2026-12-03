@@ -108,6 +108,7 @@ export default function Postavke({ email, vinarije, onSwitch, onNew, onSlozi }: 
         <div className="grid sm:grid-cols-2 gap-2">
           <Btn onClick={() => open({ kind: "nova-posuda" })}>{tr("+ Dodaj tank ili bačvu")}</Btn>
           <Btn kind="ghost" onClick={onSlozi}>{tr("Vodič: složi podrum")}</Btn>
+          <Btn kind="ghost" onClick={() => open({ kind: "uvoz" })}>{tr("Uvoz iz Excela")}</Btn>
         </div>
         <p className="text-sm text-mute mt-2">{tr("Postojeću posudu uređuješ tako da je otvoriš na planu podruma pa odabereš „Uredi posudu”.")}</p>
       </Box>
