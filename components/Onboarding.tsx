@@ -35,7 +35,7 @@ export default function Onboarding({ onDone }: { onDone: (vid: string) => void }
         </Field>
         <p className="font-semibold mb-2">Što želiš?</p>
         <div className="grid gap-2 mb-4" role="radiogroup">
-          {([["join", "Pridružujem se vinariji", "Netko iz vinarije mi je dao kod od 8 znakova."], ["new", "Otvaram svoju vinariju", "Prvi put, složit ću svoj podrum. Vodič me provede kroz sve."]] as const).map(([k, t, d]) => (
+          {([["join", "Pridružujem se vinariji", "Netko iz vinarije mi je dao kod od 8 znakova."], ["new", "Otvaram svoju vinariju", "Pretplata 49 € mjesečno ili 499 € godišnje, plaćaš karticom u sljedećem koraku."]] as const).map(([k, t, d]) => (
             <button key={k} type="button" role="radio" aria-checked={mode === k} onClick={() => setMode(k)}
               className={`text-left rounded-2xl border-2 px-4 py-3 ${mode === k ? "border-wine bg-wine/5" : "border-line"}`}>
               <div className="font-bold text-[17px]">{t}</div><div className="text-mute text-[15px]">{d}</div>

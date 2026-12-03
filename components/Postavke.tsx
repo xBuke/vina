@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import { num, parseNum } from "@/lib/format";
 import { Btn, Field, Input, Notice, Select } from "./ui";
 import QRCode from "qrcode";
+import { portal } from "@/lib/pretplata";
 
 function Box({ title, help, children }: { title: string; help?: string; children: React.ReactNode }) {
   return (
@@ -47,6 +48,23 @@ export default function Postavke({ email, vinarije, onSwitch, onNew, onSlozi }: 
       
 
       {data.vinarija.je_demo && !data.vinarija.kopija_od && <DemoLink />}
+
+      {!data.vinarija.je_demo && (
+        <Box title="Pretplata">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex-1 min-w-[200px]">
+              {data.vinarija.pretplata === "besplatno" ? <p>Besplatan pristup.</p> : (
+                <p className="text-[16px]">
+                  <b>{data.vinarija.plan === "godisnje" ? "Godišnja, 499 €" : data.vinarija.plan === "mjesecno" ? "Mjesečna, 49 €" : "Aktivna"}</b>
+                  {data.vinarija.pretplata_do ? <span className="text-mute"> · sljedeća naplata oko {new Date(data.vinarija.pretplata_do).toLocaleDateString("hr-HR")}</span> : null}
+                </p>
+              )}
+              <p className="text-mute text-[14px]">Kartica, računi, promjena plana i otkaz u Stripeovom portalu. Prijava je e-mailom kojim si platio.</p>
+            </div>
+            {data.vinarija.pretplata !== "besplatno" && <a href={portal(email)} target="_blank" rel="noopener" className="inline-flex items-center rounded-xl border border-line px-4 h-11 font-semibold hover:bg-stone-50">Upravljaj pretplatom</a>}
+          </div>
+        </Box>
+      )}
 
       <Box title="Pozovi ljude" help="Enolog, podrumar ili bilo tko iz vinarije: pošalji im ovaj kod. Svatko se prijavljuje svojim e-mailom.">
         <div className="rounded-xl bg-panel p-4 text-center mb-3">

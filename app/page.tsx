@@ -7,8 +7,10 @@ import type { Data } from "@/lib/types";
 import Login from "@/components/Login";
 import Onboarding from "@/components/Onboarding";
 import Main from "@/components/Main";
+import Pretplata from "@/components/Pretplata";
+import { placeno } from "@/lib/pretplata";
 
-type Clanstvo = { vinarija_id: string; ime: string; podrum_vinarije: { naziv: string } | null };
+type Clanstvo = { vinarija_id: string; ime: string; podrum_vinarije: { naziv: string; je_demo: boolean; pretplata: string | null; pretplata_do: string | null; stripe?: boolean } | null };
 
 export default function Page() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -29,7 +31,7 @@ export default function Page() {
   }, []);
 
   const loadClanstva = async () => {
-    const { data, error } = await sb.from("podrum_clanovi").select("vinarija_id, ime, podrum_vinarije(naziv)").eq("user_id", session!.user.id);
+    const { data, error } = await sb.from("podrum_clanovi").select("vinarija_id, ime, podrum_vinarije(naziv, je_demo, pretplata, pretplata_do)").eq("user_id", session!.user.id);
     if (error) return setErr("Ne mogu učitati podatke. Provjeri internet i osvježi stranicu.");
     let list = (data || []) as unknown as Clanstvo[];
     let demo: string | null = null;
@@ -39,7 +41,7 @@ export default function Page() {
       try { localStorage.removeItem("podrum-demo-token"); } catch {}
       if (r.error) { setErr(r.error.message.replace(/^.*?ERROR:\s*/, "")); return; }
       try { localStorage.setItem("podrum-vinarija", r.data as string); } catch {}
-      const again = await sb.from("podrum_clanovi").select("vinarija_id, ime, podrum_vinarije(naziv)").eq("user_id", session!.user.id);
+      const again = await sb.from("podrum_clanovi").select("vinarija_id, ime, podrum_vinarije(naziv, je_demo, pretplata, pretplata_do)").eq("user_id", session!.user.id);
       list = (again.data || []) as unknown as Clanstvo[];
     }
     setClanstva(list);
@@ -55,18 +57,30 @@ export default function Page() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.user.id]);
 
+  const odabrana = clanstva?.find((c) => c.vinarija_id === vid);
+  const zakljucano = !!odabrana && !placeno(odabrana.podrum_vinarije);
+
   useEffect(() => {
-    if (!vid) return;
+    if (!vid || zakljucano) return;
     setData(null);
     try { localStorage.setItem("podrum-vinarija", vid); } catch {}
     loadData(vid).then(setData).catch(() => setErr("Ne mogu učitati podatke. Provjeri internet i osvježi stranicu."));
-  }, [vid]);
+  }, [vid, zakljucano]);
 
   if (err) return <Center><p className="text-lg max-w-sm">{err}</p><button className="mt-4 underline" onClick={() => { setErr(null); location.reload(); }}>Nastavi</button></Center>;
   if (session === undefined) return <Center><Loading /></Center>;
   if (!session) return <Login />;
   if (clanstva === null) return <Center><Loading /></Center>;
   if (!vid) return <Onboarding onDone={(id) => { loadClanstva().then(() => setVid(id)); }} />;
+  if (zakljucano && odabrana) return (
+    <Pretplata
+      v={{ id: vid, naziv: odabrana.podrum_vinarije?.naziv || "Vinarija", ...odabrana.podrum_vinarije }}
+      email={session.user.email || ""}
+      druge={clanstva.filter((c) => c.vinarija_id !== vid).map((c) => ({ id: c.vinarija_id, naziv: c.podrum_vinarije?.naziv || "Vinarija" }))}
+      onSwitch={(id) => setVid(id)}
+      onOtvoreno={() => loadClanstva().then(() => setVid(vid))}
+    />
+  );
   if (!data) return <Center><Loading text="Učitavam podrum…" /></Center>;
   return (
     <Store key={vid} vid={vid} userId={session.user.id} initial={data}>
