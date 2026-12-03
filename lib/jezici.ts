@@ -58,7 +58,7 @@ export type Tekst = {
   hero: { naslov: string; podnaslov: string; demo: string; sitno: string; plan: (vinarija: string, mjesto: string) => string; dodirni: string };
   prijedlog: { pitanje: (drzava: string) => string; da: string; ne: string; odakle: string };
   sazetak: { vino: string; kolicina: string; kapacitet: string; slobodno: string; uDemu: string };
-  tijek: { naslov: string; uvod: string; k1: (x: Tijek) => [string, string]; k2: (x: Tijek) => [string, string]; k3: (x: Tijek) => [string, string]; jos: string };
+  tijek: { naslov: string; uvod: string; k1: (x: Tijek) => [string, string]; k2: (x: Tijek) => [string, string]; k3: (x: Tijek) => [string, string]; jos: string; nadogradnje: string };
   uvoz: { naslov: string; usluga: [string, string]; sam: [string, string] };
   drzava: { naslov: (d: string) => string; puni: (v: string, m: string) => string; zajednicki: (v: string) => string; izjave: string; pilot: string; valuta: (z: string) => string };
   cijena: { naslov: string; mj: string; god: string; mjPo: string; godPo: string; napomena: string; odvojeno: string; kreniMj: string; kreniGod: string; kako: string; demo: string };
@@ -93,6 +93,7 @@ const hr: Tekst = {
     k2: (x) => ["Punjenje", `Iz ${x.u} napuniš ${x.boca} boca od 0,75 L. Tank se isprazni, a ambalaža se sama skine sa zalihe.`],
     k3: (x) => ["Stanje boca", `${x.boca} boca odležava s datumom punjenja. Kad ih pustiš, pojave se u prodaji.`],
     jos: "U istoj aplikaciji su i analize uz svako vino, berba po dovozima, otkup grožđa, prodaja i dnevnik koji se ne briše.",
+    nadogradnje: "Aplikaciju stalno nadograđujemo. Nove mogućnosti dobivaš čim izađu, bez instalacije i bez doplate.",
   },
   uvoz: {
     naslov: "Kako počinješ sa svojim podacima",
@@ -158,6 +159,7 @@ const en: Tekst = {
     k2: (x) => ["Bottling", `You fill ${x.boca} bottles of 0.75 L from ${x.u}. The tank empties and packaging comes off stock by itself.`],
     k3: (x) => ["Bottle stock", `${x.boca} bottles are ageing, with their bottling date. Release them and they appear in sales.`],
     jos: "The same app keeps analyses with every wine, harvest by delivery, grape purchases, sales and a log that cannot be erased.",
+    nadogradnje: "We keep improving the app. New features reach you as soon as they are released, with nothing to install and no extra charge.",
   },
   uvoz: {
     naslov: "Starting with your own data",
@@ -223,6 +225,7 @@ const sl: Tekst = {
     k2: (x) => ["Polnjenje", `Iz ${x.u} napolniš ${x.boca} steklenic po 0,75 L. Tank se izprazni, embalaža pa se sama odpiše z zaloge.`],
     k3: (x) => ["Stanje steklenic", `${x.boca} steklenic zori z datumom polnjenja. Ko jih sprostiš, se pokažejo v prodaji.`],
     jos: "V isti aplikaciji so tudi analize ob vsakem vinu, trgatev po dovozih, odkup grozdja, prodaja in dnevnik, ki se ne briše.",
+    nadogradnje: "Aplikacijo nenehno nadgrajujemo. Nove možnosti dobiš takoj, ko izidejo, brez namestitve in brez doplačila.",
   },
   uvoz: {
     naslov: "Kako začneš s svojimi podatki",
@@ -288,6 +291,7 @@ const sr: Tekst = {
     k2: (x) => ["Punjenje", `Iz ${x.u} napuniš ${x.boca} flaša od 0,75 L. Tank se isprazni, a ambalaža se sama skine sa zalihe.`],
     k3: (x) => ["Stanje flaša", `${x.boca} flaša odležava sa datumom punjenja. Kad ih pustiš, pojave se u prodaji.`],
     jos: "U istoj aplikaciji su i analize uz svako vino, berba po dovozima, otkup grožđa, prodaja i dnevnik koji se ne briše.",
+    nadogradnje: "Aplikaciju stalno nadograđujemo. Nove mogućnosti dobijaš čim izađu, bez instalacije i bez doplate.",
   },
   uvoz: {
     naslov: "Kako počinješ sa svojim podacima",
@@ -353,6 +357,7 @@ const mk: Tekst = {
     k2: (x) => ["Полнење", `Од ${x.u} полниш ${x.boca} шишиња од 0,75 L. Танкот се празни, а амбалажата сама се симнува од залихата.`],
     k3: (x) => ["Состојба на шишиња", `${x.boca} шишиња одлежуваат со датум на полнење. Кога ќе ги пуштиш, се појавуваат во продажба.`],
     jos: "Во истата апликација се и анализите кај секое вино, бербата по испораки, откупот на грозје, продажбата и дневник што не се брише.",
+    nadogradnje: "Апликацијата постојано ја надградуваме. Новите можности ги добиваш штом излезат, без инсталација и без доплата.",
   },
   uvoz: {
     naslov: "Како почнуваш со своите податоци",
@@ -418,6 +423,7 @@ const sq: Tekst = {
     k2: (x) => ["Mbushja", `Nga ${x.u} mbush ${x.boca} shishe 0,75 L. Rezervuari zbrazet dhe ambalazhi hiqet vetë nga stoku.`],
     k3: (x) => ["Gjendja e shisheve", `${x.boca} shishe po vjetërohen, me datën e mbushjes. Kur i lëshon, shfaqen te shitja.`],
     jos: "Në të njëjtin aplikacion janë edhe analizat pranë çdo vere, vjelja sipas dorëzimeve, blerja e rrushit, shitja dhe një ditar që nuk fshihet.",
+    nadogradnje: "Aplikacionin e përmirësojmë vazhdimisht. Veçoritë e reja i merr sapo dalin, pa instalim dhe pa pagesë shtesë.",
   },
   uvoz: {
     naslov: "Si fillon me të dhënat e tua",

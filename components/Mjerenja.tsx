@@ -104,7 +104,6 @@ export function MjerenjeSheet({ posuda: posudaId }: { posuda: string }) {
       <ul className="mt-3 divide-y divide-line text-[14.5px]">
         {m.filter((x) => x.vrsta === vrsta).slice(0, 12).map((x) => <li key={x.id} className="py-1.5 flex"><span className="flex-1 text-mute">{kadaTekst(x.kada)} · {x.izvor === "uredaj" ? "senzor" : x.ime}</span><b className="tabular">{num(x.vrijednost, 1)} {VRSTE[vrsta][1]}</b></li>)}
       </ul>
-      <p className="text-[13px] text-mute mt-4">Senzori na tankovima mogu slati temperaturu sami. Upute i ključ su u Postavkama, pod „Senzori”.</p>
     </Sheet>
   );
 }

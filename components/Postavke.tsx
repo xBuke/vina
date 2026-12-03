@@ -77,7 +77,7 @@ export default function Postavke({ email, vinarije, onSwitch, onNew, onSlozi }: 
         <ul className="divide-y divide-line">{data.clanovi.map((c) => <li key={c.user_id} className="py-2">{c.ime}{c.user_id === userId ? " (ti)" : ""} <span className="text-mute text-sm">{c.uloga === "vlasnik" ? "· otvorio vinariju" : ""}</span></li>)}</ul>
       </Box>
 
-      <SenzoriBox />
+      {/* Senzori su zasad sakriveni: još nije odlučeno kako će se spajati. Kod (SenzoriBox) i funkcije u bazi ostaju. */}
       <QrSveBox />
 
       <Box title="Moje ime" help={`Prijavljen si kao ${email}. Ime se prikazuje uz svaki tvoj unos.`}>

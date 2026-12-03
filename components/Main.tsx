@@ -52,7 +52,7 @@ const GRUPE: { g: string; items: Item[] }[] = [
   ] },
 ];
 const DNO: Item[] = [
-  { k: "postavke", l: "Postavke", d: "Prostorije, posude, članovi, senzori" },
+  { k: "postavke", l: "Postavke", d: "Prostorije, posude, članovi" },
   { k: "pomoc", l: "Pomoć", d: "Kratke upute" },
 ];
 const SVE = [...GRUPE.flatMap((g) => g.items), ...DNO, { k: "slozi", l: "Složi podrum", d: "" }, { k: "vise", l: "Više", d: "" }];

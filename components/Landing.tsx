@@ -142,6 +142,7 @@ export default function Landing({ jezik, setJezik, trziste, setTrziste, prijedlo
             ))}
           </ol>
           <p className="mt-10 max-w-[44rem]">{t.tijek.jos}</p>
+          <p className="mt-2 max-w-[44rem] font-semibold">{t.tijek.nadogradnje}</p>
         </div>
       </section>
 

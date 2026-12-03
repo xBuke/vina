@@ -5,7 +5,7 @@ const STEPS: [string, string][] = [
   ["Novi unos", "Tipka „Novi unos” gore desno (na mobitelu dolje) je prečac za sve: pretakanje, punjenje boca, analizu, sredstvo, dovoz grožđa, prskanje, prodaju, zadatak, nabavu ambalaže."],
   ["Podrum", "Prostorije s tankovima i bačvama, nacrtane prema veličini i obojane bojom vina. Upiši oznaku (npr. B4) ili ime vina u tražilicu. Dodirni posudu i otvara se kartica sa svim radnjama, analizama, temperaturom i poviješću."],
   ["Pretakanje i kupaže", "Odaberi kamo ide vino i koliko litara. Prije spremanja vidiš rečenicu što će se dogoditi. Ako u odredištu već ima drugog vina, aplikacija pita kako se zove kupaža."],
-  ["Analize, sredstva i temperatura", "„Upiši analizu” prima osnovne i 30-ak dodatnih parametara. „Dodaj sredstvo” sam izračuna grame iz doze, a isto sredstvo možeš dodati u više posuda odjednom. Temperaturu upisuješ ručno ili je šalje senzor, a granice postaviš po tanku."],
+  ["Analize, sredstva i temperatura", "„Upiši analizu” prima osnovne i 30-ak dodatnih parametara. „Dodaj sredstvo” sam izračuna grame iz doze, a isto sredstvo možeš dodati u više posuda odjednom. Temperaturu upisuješ ručno, a granice postaviš po tanku."],
   ["Punjenje boca", "„Napuni boce” skida litre iz tanka i, ako je ambalaža upisana, sama skida boce, čepove, kapice, etikete i kartone. Biraš ide li vino odmah u prodaju ili odležava do planiranog datuma."],
   ["Skladište", "Boce na odležavanju sa datumom punjenja, mjestom i planiranim izlaskom; kad su spremne, „Pusti u prodaju”. Boce koje već imaš upišeš tipkom „Unesi postojeće boce”. Pod „Ambalaža” upisuješ nabavu i inventuru."],
   ["Prodaja i arhiva", "U Prodaji su boce na zalihi, prodaja kupcima i promet. Arhivska vina vodiš u Arhivi: mjesto, kušanja s ocjenom i svaki izlaz. E-etikete prave QR kod sa sastojcima za boce."],
@@ -20,6 +20,7 @@ const STEPS: [string, string][] = [
 export default function Pomoc() {
   return (
     <div className="max-w-2xl">
+      <p className="rounded-2xl border border-line bg-white px-4 py-3 mb-3 text-[15px]"><b>Aplikaciju stalno nadograđujemo.</b> Nove mogućnosti dobivaš čim izađu, bez instalacije i bez doplate. Fali ti nešto? Javi nam.</p>
       <div className="grid sm:grid-cols-2 gap-3 mb-5">
         <button onClick={pokreniVodic} className="text-left rounded-2xl border border-line bg-white p-4 hover:bg-stone-50">
           <b className="block text-[16.5px] mb-0.5">Vodič kroz aplikaciju</b>
