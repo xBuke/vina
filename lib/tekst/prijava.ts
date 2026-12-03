@@ -1,0 +1,96 @@
+// Tekstovi prijave (kod na e-mail) na šest jezika.
+import type { Jezik } from "../jezici";
+
+export type PrijavaTekst = {
+  demoNaslov: string; demoOpis: string; naslov: string; opis: string; email: string; posalji: string; saljem: string;
+  krivEmail: string; pricekaj: string; neMogu: string; poslano: (m: string) => string;
+  kodNaslov: string; kodPolje: string; kratakKod: string; krivKod: string; udji: string; provjeravam: string;
+  drugiEmail: string; noviKod: string; poveznica: string; natrag: string; podslogan: string;
+};
+
+export const PRIJAVA: Record<Jezik, PrijavaTekst> = {
+  hr: {
+    demoNaslov: "Otvori demo podruma",
+    demoOpis: "Upiši svoj e-mail i dobit ćeš kod za ulaz. Dobivaš vlastitu kopiju demo podruma: slobodno pretači, puni boce i prodaj, nitko drugi to ne vidi.",
+    naslov: "Prijava",
+    opis: "Upiši svoj e-mail. Poslat ćemo ti kod za ulaz, bez lozinke. Ako prvi put ulaziš, profil se napravi sam.",
+    email: "E-mail", posalji: "Pošalji mi kod", saljem: "Šaljem…",
+    krivEmail: "Upiši ispravnu e-mail adresu.", pricekaj: "Pričekaj minutu pa pokušaj ponovo.", neMogu: "Ne mogu poslati kod: ",
+    poslano: (m) => `Poslali smo kod na ${m}. Provjeri i neželjenu poštu (spam).`,
+    kodNaslov: "Upiši kod", kodPolje: "Kod iz e-maila", kratakKod: "Kod ima barem 6 brojeva.",
+    krivKod: "Kod nije ispravan ili je istekao. Zatraži novi.", udji: "Uđi", provjeravam: "Provjeravam…",
+    drugiEmail: "Drugi e-mail", noviKod: "Pošalji novi kod",
+    poveznica: "Ako u mailu umjesto koda vidiš poveznicu, samo klikni na nju na ovom uređaju.",
+    natrag: "Natrag", podslogan: "Tankovi, bačve, berba i prodaja na jednom mjestu.",
+  },
+  en: {
+    demoNaslov: "Open the demo cellar",
+    demoOpis: "Enter your email and we will send you a login code. You get your own copy of the demo cellar: rack, bottle and sell as you like. Nobody else sees it.",
+    naslov: "Log in",
+    opis: "Enter your email and we will send you a login code. No password. If this is your first time, your profile is created automatically.",
+    email: "Email", posalji: "Send me a code", saljem: "Sending…",
+    krivEmail: "Please enter a valid email address.", pricekaj: "Please wait a minute and try again.", neMogu: "Could not send the code: ",
+    poslano: (m) => `We sent a code to ${m}. Check your spam folder too.`,
+    kodNaslov: "Enter the code", kodPolje: "Code from the email", kratakKod: "The code has at least 6 digits.",
+    krivKod: "The code is wrong or has expired. Ask for a new one.", udji: "Log in", provjeravam: "Checking…",
+    drugiEmail: "Use another email", noviKod: "Send a new code",
+    poveznica: "If the email shows a link instead of a code, just tap it on this device.",
+    natrag: "Back", podslogan: "Tanks, barrels, harvest and sales in one place.",
+  },
+  sl: {
+    demoNaslov: "Odpri demo klet",
+    demoOpis: "Vpiši svoj e-naslov in dobil boš kodo za vstop. Dobiš svojo kopijo demo kleti: pretakaj, polni steklenice in prodajaj, nihče drug tega ne vidi.",
+    naslov: "Prijava",
+    opis: "Vpiši svoj e-naslov. Poslali ti bomo kodo za vstop, brez gesla. Če vstopaš prvič, se profil ustvari sam.",
+    email: "E-naslov", posalji: "Pošlji mi kodo", saljem: "Pošiljam…",
+    krivEmail: "Vpiši veljaven e-naslov.", pricekaj: "Počakaj minuto in poskusi znova.", neMogu: "Kode ne morem poslati: ",
+    poslano: (m) => `Kodo smo poslali na ${m}. Preveri tudi nezaželeno pošto.`,
+    kodNaslov: "Vpiši kodo", kodPolje: "Koda iz e-pošte", kratakKod: "Koda ima vsaj 6 številk.",
+    krivKod: "Koda ni pravilna ali je potekla. Zahtevaj novo.", udji: "Vstopi", provjeravam: "Preverjam…",
+    drugiEmail: "Drug e-naslov", noviKod: "Pošlji novo kodo",
+    poveznica: "Če v e-pošti namesto kode vidiš povezavo, jo samo klikni na tej napravi.",
+    natrag: "Nazaj", podslogan: "Tanki, sodi, trgatev in prodaja na enem mestu.",
+  },
+  sr: {
+    demoNaslov: "Otvori demo podruma",
+    demoOpis: "Upiši svoj e-mail i dobićeš kod za ulaz. Dobijaš sopstvenu kopiju demo podruma: slobodno pretači, puni flaše i prodaj, niko drugi to ne vidi.",
+    naslov: "Prijava",
+    opis: "Upiši svoj e-mail. Poslaćemo ti kod za ulaz, bez lozinke. Ako ulaziš prvi put, profil se napravi sam.",
+    email: "E-mail", posalji: "Pošalji mi kod", saljem: "Šaljem…",
+    krivEmail: "Upiši ispravnu e-mail adresu.", pricekaj: "Sačekaj minut pa pokušaj ponovo.", neMogu: "Ne mogu da pošaljem kod: ",
+    poslano: (m) => `Poslali smo kod na ${m}. Proveri i neželjenu poštu (spam).`,
+    kodNaslov: "Upiši kod", kodPolje: "Kod iz e-maila", kratakKod: "Kod ima bar 6 brojeva.",
+    krivKod: "Kod nije ispravan ili je istekao. Zatraži novi.", udji: "Uđi", provjeravam: "Proveravam…",
+    drugiEmail: "Drugi e-mail", noviKod: "Pošalji novi kod",
+    poveznica: "Ako u mejlu umesto koda vidiš link, samo klikni na njega na ovom uređaju.",
+    natrag: "Nazad", podslogan: "Tankovi, burad, berba i prodaja na jednom mestu.",
+  },
+  mk: {
+    demoNaslov: "Отвори ја демо визбата",
+    demoOpis: "Внеси ја својата е-пошта и ќе добиеш код за влез. Добиваш своја копија од демо визбата: слободно претурај, полни шишиња и продавај, никој друг не гледа.",
+    naslov: "Најава",
+    opis: "Внеси ја својата е-пошта. Ќе ти испратиме код за влез, без лозинка. Ако влегуваш прв пат, профилот се прави сам.",
+    email: "Е-пошта", posalji: "Испрати ми код", saljem: "Испраќам…",
+    krivEmail: "Внеси точна е-адреса.", pricekaj: "Почекај една минута и обиди се повторно.", neMogu: "Не можам да испратам код: ",
+    poslano: (m) => `Испративме код на ${m}. Провери и во несакана пошта (spam).`,
+    kodNaslov: "Внеси го кодот", kodPolje: "Код од е-поштата", kratakKod: "Кодот има најмалку 6 бројки.",
+    krivKod: "Кодот не е точен или е истечен. Побарај нов.", udji: "Влези", provjeravam: "Проверувам…",
+    drugiEmail: "Друга е-пошта", noviKod: "Испрати нов код",
+    poveznica: "Ако во пораката наместо код гледаш линк, само кликни на него на овој уред.",
+    natrag: "Назад", podslogan: "Танкови, буриња, берба и продажба на едно место.",
+  },
+  sq: {
+    demoNaslov: "Hap kantinën demo",
+    demoOpis: "Shkruaj email-in tënd dhe do të marrësh një kod hyrjeje. Merr kopjen tënde të kantinës demo: transfero, mbush shishe dhe shit, askush tjetër nuk e sheh.",
+    naslov: "Hyrje",
+    opis: "Shkruaj email-in tënd. Do të të dërgojmë një kod hyrjeje, pa fjalëkalim. Nëse hyn për herë të parë, profili krijohet vetë.",
+    email: "Email", posalji: "Më dërgo kodin", saljem: "Po dërgoj…",
+    krivEmail: "Shkruaj një adresë email të saktë.", pricekaj: "Prit një minutë dhe provo përsëri.", neMogu: "Nuk mund ta dërgoj kodin: ",
+    poslano: (m) => `Të dërguam kodin në ${m}. Kontrollo edhe dosjen spam.`,
+    kodNaslov: "Shkruaj kodin", kodPolje: "Kodi nga email-i", kratakKod: "Kodi ka të paktën 6 shifra.",
+    krivKod: "Kodi nuk është i saktë ose ka skaduar. Kërko një të ri.", udji: "Hyr", provjeravam: "Po kontrolloj…",
+    drugiEmail: "Email tjetër", noviKod: "Dërgo kod të ri",
+    poveznica: "Nëse në email sheh një lidhje në vend të kodit, thjesht kliko mbi të në këtë pajisje.",
+    natrag: "Kthehu", podslogan: "Rezervuarë, fuçi, vjelja dhe shitja në një vend.",
+  },
+};

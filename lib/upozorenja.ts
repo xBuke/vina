@@ -1,6 +1,6 @@
 import { ndviIzSpremnika, zaostaju, type NdviTocka } from "./ndvi";
 import type { Data } from "./types";
-import { dana, fd, num, vinoIme } from "./format";
+import { dana, eur, fd, num, vinoIme } from "./format";
 import { zadnjaAnaliza } from "./analize";
 
 export type Upozorenje = { k: string; tezina: 1 | 2 | 3; ikona: string; tekst: string; akcija?: { kind: string; [k: string]: any }; view?: string };
@@ -101,7 +101,7 @@ export function svaUpozorenja(data: Data): Upozorenje[] {
 
   let dug = 0;
   dugovanja(data).forEach((r) => (dug += Math.max(0, r.iznos - r.placeno)));
-  if (dug > 0.5) out.push({ k: "dug", tezina: 1, ikona: "novac", tekst: `Za grožđe se dobavljačima još duguje ${num(dug, 2)} €`, view: "berba" });
+  if (dug > 0.5) out.push({ k: "dug", tezina: 1, ikona: "novac", tekst: `Za grožđe se dobavljačima još duguje ${eur(dug)}`, view: "berba" });
 
   return out.sort((a, b) => b.tezina - a.tezina);
 }

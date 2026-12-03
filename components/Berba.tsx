@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
-import { eur, fd, mn, num, parseNum, today } from "@/lib/format";
+import { eur, valuta, fd, mn, num, parseNum, today } from "@/lib/format";
 import { Btn, Field, Harmonika, Input, Notice, NumInput, Select, Seg, Sheet } from "./ui";
 import { dobavljacPoImenu, OtkupTab } from "./Otkup";
 
@@ -163,7 +163,7 @@ export function BerbaSheet({ id }: { id?: string }) {
         <div className="grid grid-cols-[1fr_8rem] gap-3">
           <Field label="Od koga" htmlFor="dob"><Input id="dob" list="dobavljaci" value={f.dobavljac} onChange={(x) => { const v = x.target.value; const zadnji = data.berba.find((b) => !b.obrisano && b.dobavljac?.toLowerCase() === v.trim().toLowerCase() && b.cijena_kg != null); setF({ ...f, dobavljac: v, cijena: f.cijena || (zadnji ? String(zadnji.cijena_kg).replace(".", ",") : "") }); }} placeholder="ime vinogradara" /></Field>
           <datalist id="dobavljaci">{data.dobavljaci.filter((d) => d.aktivan).map((d) => <option key={d.id} value={d.naziv} />)}</datalist>
-          <Field label="Cijena" htmlFor="cj"><NumInput id="cj" value={f.cijena} onChange={(x) => setF({ ...f, cijena: x })} unit="€/kg" /></Field>
+          <Field label="Cijena" htmlFor="cj"><NumInput id="cj" value={f.cijena} onChange={(x) => setF({ ...f, cijena: x })} unit={valuta() + "/kg"} /></Field>
         </div>
       )}
       <Field label="Sorta" htmlFor="s">

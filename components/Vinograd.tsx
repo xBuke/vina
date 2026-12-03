@@ -13,6 +13,7 @@ import { bojaSorte } from "./Karta";
 import { NdviParcela, NdviTab } from "./Ndvi";
 import { ndviSlika } from "@/lib/ndvi";
 import { arkodNaTocki, grubaGeometrija } from "@/lib/arkod";
+import { trzisteVinarije } from "@/lib/vinarija-trziste";
 import { sb } from "@/lib/supabase";
 
 const Karta = dynamic(() => import("./Karta"), { ssr: false, loading: () => <div className="w-full h-[420px] md:h-[560px] rounded-2xl bg-stone-100 grid place-items-center text-mute">Učitavam kartu…</div> });
@@ -90,6 +91,8 @@ function KartaTab({ parcele }: { parcele: Parcela[] }) {
   const { data, save, open, setToast, reload } = useStore();
   const [mod, setMod] = useState<Mod>("pregled");
   const [cilj, setCilj] = useState<string>(""); // postojeća tabla kojoj dodajemo oblik, ili "" = nova
+  const { profil: trz } = trzisteVinarije(data.vinarija);
+  const arkod = trz.obrasci.arkod, drzava = trz.naziv;
   const [kand, setKand] = useState<ArkodParcela | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [crtez, setCrtez] = useState<[number, number][]>([]);
@@ -218,8 +221,9 @@ function KartaTab({ parcele }: { parcele: Parcela[] }) {
             </Select>
           </Field>
           <div className="grid gap-2">
-            {!cilj && <Btn onClick={() => { setMod("vise"); setVise([]); setMsg(null); }} className="!min-h-11"><Icon n="karta" size={18} />Odaberi više ARKOD parcela</Btn>}
-            <Btn kind={cilj ? "primary" : "ghost"} onClick={() => { setMod("arkod"); setKand(null); setMsg(null); }} className="!min-h-11">{cilj ? <><Icon n="karta" size={18} />Odaberi ARKOD parcelu</> : "Jednu ARKOD parcelu"}</Btn>
+            {arkod && !cilj && <Btn onClick={() => { setMod("vise"); setVise([]); setMsg(null); }} className="!min-h-11"><Icon n="karta" size={18} />Odaberi više ARKOD parcela</Btn>}
+            {arkod && <Btn kind={cilj ? "primary" : "ghost"} onClick={() => { setMod("arkod"); setKand(null); setMsg(null); }} className="!min-h-11">{cilj ? <><Icon n="karta" size={18} />Odaberi ARKOD parcelu</> : "Jednu ARKOD parcelu"}</Btn>}
+            {!arkod && <p className="text-[14px] text-mute">ARKOD je hrvatski registar, pa ga za državu {drzava} ne nudimo. Tablu nacrtaj rukom ili uvezi datoteku.</p>}
             <Btn kind="ghost" onClick={() => { setMod("crtanje"); setCrtez([]); }} className="!min-h-11">Nacrtaj rukom</Btn>
             <Btn kind="ghost" onClick={() => file.current?.click()} className="!min-h-11"><Icon n="izvoz" size={18} className="rotate-180" />Uvezi GeoJSON / KML</Btn>
             <input ref={file} type="file" accept=".geojson,.json,.kml" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) uvoz(f); e.target.value = ""; }} />

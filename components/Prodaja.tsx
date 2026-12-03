@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { sb } from "@/lib/supabase";
 import { bocaOdlezavanje, bocaZalihaFmt, useStore } from "@/lib/store";
-import { eur, fd, fmtIme, fmtL, num, parseNum, today, vinoIme } from "@/lib/format";
+import { eur, valuta, fd, fmtIme, fmtL, num, parseNum, today, vinoIme } from "@/lib/format";
 import { Btn, Dot, Field, Input, Notice, NumInput, Select, Sheet, Summary } from "./ui";
 import { FormatPicker, KupacPicker, resolveKupac } from "./pickers";
 import UndoBtn from "./UndoBtn";
@@ -127,7 +127,7 @@ export function ProdajBoce({ vinoId, format, onClose }: { vinoId: string; format
       <KupacPicker value={k} onChange={setK} />
       <div className="grid grid-cols-2 gap-3">
         <Field label="Broj boca" htmlFor="n"><NumInput id="n" value={n} onChange={setN} unit="boca" /></Field>
-        <Field label="Cijena po boci" htmlFor="c"><NumInput id="c" value={c} onChange={setC} unit="€" /></Field>
+        <Field label="Cijena po boci" htmlFor="c"><NumInput id="c" value={c} onChange={setC} unit={valuta()} /></Field>
       </div>
       <Field label="Datum" htmlFor="d"><Input id="d" type="date" value={dat} max={today()} onChange={(e) => setDat(e.target.value)} /></Field>
       {kom > 0 && cij != null && <Summary><b>{num(kom, 0)} boca</b> za <b>{eur(kom * cij)}</b>. Na zalihi ostaje {num(stock - kom, 0)} boca.</Summary>}

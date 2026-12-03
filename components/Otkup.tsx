@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { mojeIme, useStore } from "@/lib/store";
-import { eur, fd, mn, num, parseNum, today } from "@/lib/format";
+import { eur, valuta, fd, mn, num, parseNum, today } from "@/lib/format";
 import { dugovanja } from "@/lib/upozorenja";
 import type { Dobavljac } from "@/lib/types";
 import { Btn, Field, Input, Notice, NumInput, Select, Sheet, Textarea } from "./ui";
@@ -81,11 +81,11 @@ export function DobavljacSheet({ id }: { id?: string }) {
 <button onclick="print()" style="float:right;padding:8px 14px">Ispiši</button>
 <h1>Otkupni list za grožđe, berba ${god}.</h1>
 <div class="g"><div class="box"><b>Kupac</b><br>${data.vinarija.naziv}</div><div class="box"><b>Prodavatelj (dobavljač)</b><br>${d.naziv}${d.oib ? `<br>OIB: ${d.oib}` : ""}${d.adresa ? `<br>${d.adresa}` : ""}${d.iban ? `<br>IBAN: ${d.iban}` : ""}</div></div>
-<table><thead><tr><th>Datum</th><th>Sorta</th><th class="r">Količina (kg)</th><th class="r">Šećer (°Babo)</th><th class="r">Cijena (€/kg)</th><th class="r">Iznos (€)</th></tr></thead><tbody>
+<table><thead><tr><th>Datum</th><th>Sorta</th><th class="r">Količina (kg)</th><th class="r">Šećer (°Babo)</th><th class="r">Cijena (${valuta()}/kg)</th><th class="r">Iznos (${valuta()})</th></tr></thead><tbody>
 ${dovozi.map((b) => `<tr><td>${fd(b.datum)}</td><td>${b.sorta || ""}</td><td class="r">${num(Number(b.kg), 0)}</td><td class="r">${b.babo != null ? num(Number(b.babo)) : ""}</td><td class="r">${b.cijena_kg != null ? num(Number(b.cijena_kg), 2) : ""}</td><td class="r">${num(Number(b.kg) * Number(b.cijena_kg || 0), 2)}</td></tr>`).join("")}
 <tr><th colspan="2">Ukupno</th><th class="r">${num(kg, 0)}</th><th></th><th></th><th class="r">${num(iz, 2)}</th></tr></tbody></table>
-${isplate.length ? `<p><b>Isplaćeno:</b> ${isplate.map((i) => `${fd(i.datum)} ${num(Number(i.iznos), 2)} €`).join(", ")}</p>` : ""}
-<p><b>Preostalo za isplatu:</b> ${num(Math.max(0, saldo), 2)} €</p>
+${isplate.length ? `<p><b>Isplaćeno:</b> ${isplate.map((i) => `${fd(i.datum)} ${eur(Number(i.iznos))}`).join(", ")}</p>` : ""}
+<p><b>Preostalo za isplatu:</b> ${eur(Math.max(0, saldo))}</p>
 <div class="pot"><div>Prodavatelj</div><div>Kupac</div></div>
 <p style="margin-top:24px;color:#666;font-size:11px">Izrađeno ${new Date().toLocaleString("hr-HR")} u aplikaciji Podrum.</p></body></html>`);
     w.document.close();
@@ -132,7 +132,7 @@ ${isplate.length ? `<p><b>Isplaćeno:</b> ${isplate.map((i) => `${fd(i.datum)} $
           <div className="rounded-xl bg-panel p-3">
             <div className="font-semibold mb-2">Upiši isplatu</div>
             <div className="grid grid-cols-2 gap-2 mb-2">
-              <NumInput value={isp.iznos} onChange={(v) => setIsp({ ...isp, iznos: v })} unit="€" placeholder={saldo > 0 ? num(saldo, 2) : ""} />
+              <NumInput value={isp.iznos} onChange={(v) => setIsp({ ...isp, iznos: v })} unit={valuta()} placeholder={saldo > 0 ? num(saldo, 2) : ""} />
               <Input type="date" value={isp.datum} onChange={(e) => setIsp({ ...isp, datum: e.target.value })} aria-label="Datum isplate" />
             </div>
             <Input value={isp.napomena} onChange={(e) => setIsp({ ...isp, napomena: e.target.value })} placeholder="napomena, npr. predujam" aria-label="Napomena isplate" className="mb-2" />

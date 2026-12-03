@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { sb } from "@/lib/supabase";
 import { arhivaStanje, bocaZalihaFmt, useStore } from "@/lib/store";
-import { eur, fd, fmtIme, fmtL, kadaTekst, ls, lsSet, mn, num, OP_BOJA, OP_TIP, parseNum, prije, RAZLOG, RAZLOZI_IZLAZA, today, vinoIme } from "@/lib/format";
+import { eur, valuta, fd, fmtIme, fmtL, kadaTekst, ls, lsSet, mn, num, OP_BOJA, OP_TIP, parseNum, prije, RAZLOG, RAZLOZI_IZLAZA, today, vinoIme } from "@/lib/format";
 import type { Arhiva } from "@/lib/types";
 import { Btn, Dot, Field, Harmonika, Input, Notice, NumInput, Seg, Sheet, Summary, Textarea, useOtvoreno } from "./ui";
 import { FormatPicker, KupacPicker, resolveKupac } from "./pickers";
@@ -252,7 +252,7 @@ export function ArhivaNova({ vino: vinoPre, format: fmtPre, onClose }: { vino?: 
         <Input id="am" list="arh-mjesta" value={mjesto} onChange={(e) => setMjesto(e.target.value)} placeholder="npr. Regal A, polica 3" />
       </Field>
       <Prijedlozi id="arh-mjesta" values={mjesta} />
-      <Field label="Vrijednost po boci (nije obavezno)" htmlFor="ac"><NumInput id="ac" value={cijena} onChange={setCijena} unit="€" /></Field>
+      <Field label="Vrijednost po boci (nije obavezno)" htmlFor="ac"><NumInput id="ac" value={cijena} onChange={setCijena} unit={valuta()} /></Field>
       {nacin === "rucno" && <Field label="Napomena (nije obavezno)" htmlFor="anp"><Input id="anp" value={nap} onChange={(e) => setNap(e.target.value)} placeholder="npr. nagrađeno zlatom 2018." /></Field>}
       <DateField v={dat} set={setDat} />
       {kom > 0 && (nacin === "rucno" ? naziv.trim() : sel) && (
@@ -411,7 +411,7 @@ function Izvadi({ a, n, done }: { a: Arhiva; n: number; done: () => void }) {
       {razlog === "prodaja" && (
         <>
           <KupacPicker value={k} onChange={setK} />
-          <Field label="Cijena po boci" htmlFor="ic"><NumInput id="ic" value={cijena} onChange={setCijena} unit="€" /></Field>
+          <Field label="Cijena po boci" htmlFor="ic"><NumInput id="ic" value={cijena} onChange={setCijena} unit={valuta()} /></Field>
         </>
       )}
       <Field label={razlog === "prodaja" ? "Napomena (nije obavezno)" : "Kome ili zašto (nije obavezno)"} htmlFor="ib">
@@ -533,7 +533,7 @@ function UrediArhivu({ a, n, done }: { a: Arhiva; n: number; done: () => void })
       </div>
       <Field label="Mjesto" htmlFor="um"><Input id="um" list="arh-mjesta2" value={f.mjesto} onChange={(e) => setF({ ...f, mjesto: e.target.value })} placeholder="npr. Regal A, polica 3" /></Field>
       <Prijedlozi id="arh-mjesta2" values={data.arhiva.map((x) => x.mjesto || "")} />
-      <Field label="Vrijednost po boci" htmlFor="uc"><NumInput id="uc" value={f.cijena} onChange={(x) => setF({ ...f, cijena: x })} unit="€" /></Field>
+      <Field label="Vrijednost po boci" htmlFor="uc"><NumInput id="uc" value={f.cijena} onChange={(x) => setF({ ...f, cijena: x })} unit={valuta()} /></Field>
       <Field label="Napomena" htmlFor="unp"><Input id="unp" value={f.nap} onChange={(e) => setF({ ...f, nap: e.target.value })} /></Field>
       <Field label="Stvarni broj boca (samo ako se ne slaže)" help={`Prema evidenciji ih je ${num(n, 0)}. Ispravak se zapisuje u dnevnik.`} htmlFor="us">
         <NumInput id="us" value={stvarno} onChange={setStvarno} unit="boca" placeholder={String(n)} />

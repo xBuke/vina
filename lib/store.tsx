@@ -2,6 +2,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { sb } from "./supabase";
 import type { Data, OpInput, Posuda, Vino } from "./types";
+import { postaviValutu } from "./format";
+import { znakValute } from "./trzista";
+import { trzisteVinarije } from "./vinarija-trziste";
 
 type Toast = { text: string; opId?: string; error?: boolean } | null;
 
@@ -108,6 +111,7 @@ export async function loadData(vid: string): Promise<Data> {
 
 export function Store({ vid, userId, initial, children }: { vid: string; userId: string; initial: Data; children: React.ReactNode }) {
   const [data, setData] = useState<Data>(initial);
+  postaviValutu(znakValute(trzisteVinarije(data.vinarija).valuta));
   const [toast, setToast] = useState<Toast>(null);
   const [panel, setPanel] = useState<Panel>(null);
 

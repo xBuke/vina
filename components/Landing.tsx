@@ -1,166 +1,246 @@
 "use client";
+import { useMemo, useState } from "react";
 import { JEZICI, T, type Jezik } from "@/lib/jezici";
+import { TRZISTA, trziste as profil, znakValute, type Trziste } from "@/lib/trzista";
+import { PREDLOSCI, uPodatke } from "@/lib/predlosci";
+import { num, vinoIme } from "@/lib/format";
+import type { Posuda } from "@/lib/types";
+import { PosudaCrtez, oblikPosude, razinaPosude } from "./Vessel";
+import { PlanBacve, PlanTankovi, bacveSazetak } from "./PlanPodruma";
+import { Kontakt } from "./Vodic";
 
-type Props = { jezik: Jezik; setJezik: (j: Jezik) => void; onDemo: () => void; onPrijava: () => void };
+type Props = {
+  jezik: Jezik; setJezik: (j: Jezik) => void;
+  trziste: Trziste; setTrziste: (t: Trziste) => void;
+  /** tržište koje predlažemo prema signalu države; null ako nema prijedloga */
+  prijedlog: Trziste | null; odbaciPrijedlog: () => void;
+  /** nemamo ni poveznicu, ni raniji izbor, ni signal: ponudi brz ručni izbor */
+  pitajDrzavu: boolean;
+  onDemo: () => void; onPrijava: () => void;
+};
 
-export default function Landing({ jezik, setJezik, onDemo, onPrijava }: Props) {
+const W = "max-w-[1120px] mx-auto px-5 md:px-8";
+const izbornik = "bg-white border border-line rounded-lg min-h-11 px-2 text-[15px] text-ink max-sm:flex-1 max-sm:min-w-0";
+
+export default function Landing({ jezik, setJezik, trziste, setTrziste, prijedlog, odbaciPrijedlog, pitajDrzavu, onDemo, onPrijava }: Props) {
   const t = T[jezik];
-  return (
-    <main className="min-h-dvh bg-white">
-      <header className="bg-wine text-white">
-        <div className="max-w-[1100px] mx-auto px-5 md:px-8 py-4 flex items-center gap-3">
-          <img src="/icon.svg" alt="" className="w-9 h-9 rounded-xl ring-2 ring-white/30" />
-          <span className="font-bold text-xl tracking-tight">Podrum</span>
-          <div className="ml-auto flex items-center gap-2">
-            <label className="sr-only" htmlFor="jezik">Jezik</label>
-            <select id="jezik" value={jezik} onChange={(e) => setJezik(e.target.value as Jezik)}
-              className="bg-white/10 border border-white/30 rounded-lg min-h-10 px-2 text-[15px] text-white [&>option]:text-ink">
-              {JEZICI.map((j) => <option key={j.kod} value={j.kod}>{j.naziv}</option>)}
-            </select>
-            <button onClick={onPrijava} className="hidden sm:inline-flex min-h-10 px-3 rounded-lg font-semibold hover:bg-white/10">{t.nav.prijava}</button>
-          </div>
-        </div>
+  const tr = profil(trziste)!;
+  const pr = PREDLOSCI[tr.predlozak];
+  const d = useMemo(() => uPodatke(pr), [pr]);
+  const vino = (id: string | null) => d.vina.find((v) => v.id === id);
+  const po = (o: string) => d.posude.find((p) => p.oznaka === o);
+  const [odabrana, setOdabrana] = useState<string | null>(null);
+  const sel = d.posude.find((p) => p.id === odabrana) || po(pr.istaknuto[0])!;
 
-        <div className="max-w-[1100px] mx-auto px-5 md:px-8 pt-6 pb-14 md:pb-20 grid md:grid-cols-[1.05fr_1fr] gap-10 items-center">
-          <div>
-            <h1 className="text-[38px] md:text-[54px] font-bold leading-[1.03] tracking-tight">{t.hero.naslov}</h1>
-            <p className="text-white/85 text-lg md:text-xl mt-4 max-w-[34rem]">{t.hero.podnaslov}</p>
-            <div className="flex flex-wrap gap-3 mt-7">
-              <button onClick={onDemo} className="inline-flex items-center justify-center rounded-xl px-5 min-h-13 bg-white text-wine font-bold text-[17px] hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{t.hero.demo}</button>
-              <button onClick={onPrijava} className="inline-flex items-center justify-center rounded-xl px-5 min-h-13 border border-white/40 font-semibold text-[17px] hover:bg-white/10">{t.hero.prijava}</button>
-            </div>
-            <p className="text-white/70 text-[15px] mt-4">{t.hero.sitno}</p>
-          </div>
-          <PlanPodruma t={t.slika} />
+  // dio stvarnog plana: prva prostorija, betonske posude, drvena posuda i prvi red bačava
+  const tankovi = d.posude.filter((p) => p.vrsta === "tank");
+  const max = Math.max(1000, ...tankovi.map((p) => p.litraza || 0));
+  const izbor = ["T2", "T3", "B1", "J1", "V1", "T7", "T8"].map(po).filter((p): p is NonNullable<typeof p> => !!p && p.vrsta === "tank");
+  const sveBacve = d.posude.filter((p) => p.vrsta === "bacva");
+  const bacve = [...sveBacve.slice(0, 8), ...sveBacve.slice(-4)];
+
+  const iz = po(pr.tijek.iz)!, u = po(pr.tijek.u)!;
+  const boca = Math.floor((iz.litara || 0) / 0.75);
+  const x = { iz: iz.oznaka, u: u.oznaka, l: num(iz.litara, 0), vino: vinoIme(vino(iz.vino_id)), boca: num(boca, 0) };
+  const bojaTijeka = vino(iz.vino_id)?.boja || "#999";
+  const koraci = [t.tijek.k1(x), t.tijek.k2(x), t.tijek.k3(x)];
+  const gumb = "inline-flex items-center justify-center rounded-xl px-5 min-h-13 bg-wine text-white font-bold text-[17px] hover:bg-wine-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine";
+
+  return (
+    <main className="min-h-dvh bg-paper text-ink">
+      <header className="border-b border-line bg-paper">
+        <div className={`${W} py-3 flex flex-wrap items-center gap-2`}>
+          <img src="/icon.svg" alt="" className="w-9 h-9 rounded-xl" />
+          <span className="font-bold text-xl tracking-tight mr-auto">Podrum</span>
+          <button onClick={onPrijava} className="order-last min-h-11 px-3 rounded-lg font-semibold border border-ink/80 hover:bg-white whitespace-nowrap max-sm:order-none">{t.nav.prijava}</button>
+          <span className="basis-full sm:hidden" />
+          <label className="sr-only" htmlFor="trziste">{t.nav.drzava}</label>
+          <select id="trziste" value={trziste} onChange={(e) => { setOdabrana(null); setTrziste(e.target.value as Trziste); }} className={izbornik}>
+            {TRZISTA.map((m) => <option key={m.kod} value={m.kod}>{m.naziv}</option>)}
+          </select>
+          <label className="sr-only" htmlFor="jezik">{t.nav.jezik}</label>
+          <select id="jezik" value={jezik} onChange={(e) => setJezik(e.target.value as Jezik)} className={izbornik}>
+            {JEZICI.map((j) => <option key={j.kod} value={j.kod}>{j.naziv}</option>)}
+          </select>
         </div>
       </header>
 
-      <section className="max-w-[1100px] mx-auto px-5 md:px-8 py-14 md:py-20">
-        <h2 className="text-[30px] md:text-[36px] font-bold tracking-tight mb-8">{t.kako.naslov}</h2>
-        <ol className="grid md:grid-cols-3 gap-5">
-          {t.kako.koraci.map(([n, o], i) => (
-            <li key={n} className="rounded-2xl border border-line p-6">
-              <span className="font-cond text-[44px] leading-none text-wine">{i + 1}</span>
-              <h3 className="text-xl font-bold mt-3 mb-2">{n}</h3>
-              <p className="text-mute">{o}</p>
-            </li>
-          ))}
-        </ol>
+      {prijedlog && prijedlog !== trziste && (
+        <div className="border-b border-line bg-white" role="status">
+          <div className={`${W} py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px]`}>
+            <span>{t.prijedlog.pitanje(profil(prijedlog)!.naziv)}</span>
+            <button onClick={() => { setOdabrana(null); setTrziste(prijedlog); }} className="font-semibold text-wine underline underline-offset-2 min-h-9">{t.prijedlog.da}</button>
+            <button onClick={odbaciPrijedlog} className="text-mute underline underline-offset-2 min-h-9">{t.prijedlog.ne}</button>
+          </div>
+        </div>
+      )}
+
+      <section className={`${W} pt-8 md:pt-14 pb-12 md:pb-20 grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-8 lg:gap-12 items-start`}>
+        <div className="lg:pt-6">
+          <h1 className="text-[36px] md:text-[52px] font-bold leading-[1.04] tracking-tight">{t.hero.naslov}</h1>
+          <p className="text-mute text-lg md:text-xl mt-4 max-w-[32rem]">{t.hero.podnaslov}</p>
+          {pitajDrzavu && (
+            <div className="mt-5">
+              <p className="font-semibold mb-2">{t.prijedlog.odakle}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {TRZISTA.map((m) => (
+                  <button key={m.kod} onClick={() => { setOdabrana(null); setTrziste(m.kod); }} aria-pressed={m.kod === trziste}
+                    className={`min-h-10 px-3 rounded-full border text-[15px] font-semibold ${m.kod === trziste ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink/50"}`}>{m.naziv}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="hidden lg:block mt-8">
+            <button onClick={onDemo} className={gumb}>{t.hero.demo}</button>
+            <p className="text-mute text-[15px] mt-3">{t.hero.sitno}</p>
+            {t.appJezik && <p className="text-mute text-[14px] mt-1">{t.appJezik}</p>}
+          </div>
+        </div>
+
+        <div data-plan className="rounded-2xl border border-line bg-white">
+          <div className="px-4 md:px-5 pt-4 pb-3 flex flex-wrap items-baseline gap-x-3">
+            <p className="font-semibold text-[15px] mr-auto">{t.hero.plan(pr.naziv, pr.mjesto)}</p>
+            <p className="text-mute text-[14px]">{t.hero.dodirni}</p>
+          </div>
+          <div className="bg-panel border-y border-line">
+            <div className="px-1.5 md:px-3 pt-3">
+              <div className="border-b-[5px] border-line">
+                <PlanTankovi tankovi={izbor} max={max} vino={vino} onOdaberi={(p) => setOdabrana(p.id)} odabrana={sel.id} t={t.plan} s={0.82} />
+              </div>
+            </div>
+            <div className="px-2 md:px-3 py-3">
+              <PlanBacve bacve={bacve} vino={vino} onOdaberi={(p) => setOdabrana(p.id)} odabrana={sel.id} t={t.plan} />
+              <p className="px-1.5 pt-1 text-[13px] text-mute">{t.plan.bacva}: {bacveSazetak(sveBacve, t.plan)}</p>
+            </div>
+          </div>
+          <Sazetak p={sel} jezik={jezik} vinoNaziv={vinoIme(vino(sel.vino_id))} boja={vino(sel.vino_id)?.boja || "#9a9a9a"} max={max} soba={d.prostorije.find((r) => r.id === sel.prostorija_id)?.naziv || ""} />
+          <div className="lg:hidden px-4 pb-5">
+            <button onClick={onDemo} className={`${gumb} w-full`}>{t.hero.demo}</button>
+            <p className="text-mute text-[15px] mt-2">{t.hero.sitno}</p>
+            {t.appJezik && <p className="text-mute text-[14px] mt-1">{t.appJezik}</p>}
+          </div>
+        </div>
       </section>
 
-      <section className="bg-panel">
-        <div className="max-w-[1100px] mx-auto px-5 md:px-8 py-14 md:py-20">
-          <h2 className="text-[30px] md:text-[36px] font-bold tracking-tight mb-8">{t.sto.naslov}</h2>
-          <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-7">
-            {t.sto.stavke.map(([n, o]) => (
-              <li key={n} className="border-t-2 border-wine pt-4">
-                <h3 className="text-lg font-bold mb-1">{n}</h3>
-                <p className="text-mute">{o}</p>
+      <section className="bg-white border-y border-line">
+        <div className={`${W} py-14 md:py-20`}>
+          <h2 className="text-[28px] md:text-[36px] font-bold tracking-tight">{t.tijek.naslov}</h2>
+          <p className="text-mute text-lg mt-2 max-w-[40rem]">{t.tijek.uvod}</p>
+          <ol className="mt-8 grid md:grid-cols-3 gap-8 md:gap-6">
+            {koraci.map(([n, o], i) => (
+              <li key={n} className="md:border-l md:border-line md:pl-6 first:md:border-l-0 first:md:pl-0">
+                <div className="h-[104px] flex items-end gap-3" aria-hidden>
+                  {i === 0 && <><PosudaCrtez p={{ ...iz, litara: 0 }} boja={bojaTijeka} max={max} s={0.62} detalj={1} /><Strelica /><PosudaCrtez p={{ ...u, litara: iz.litara }} boja={bojaTijeka} max={max} s={0.62} detalj={1} /></>}
+                  {i === 1 && <><PosudaCrtez p={{ ...u, litara: 0 }} boja={bojaTijeka} max={max} s={0.62} detalj={1} /><Strelica /><Boce boja={bojaTijeka} /></>}
+                  {i === 2 && <div><div className="font-cond font-bold text-[56px] leading-none tabular">{x.boca}</div><div className="mt-1"><Boce boja={bojaTijeka} n={9} /></div></div>}
+                </div>
+                <h3 className="text-xl font-bold mt-4"><span className="text-wine tabular">{i + 1}.</span> {n}</h3>
+                <p className="text-mute mt-1">{o}</p>
               </li>
             ))}
+          </ol>
+          <p className="mt-10 max-w-[44rem]">{t.tijek.jos}</p>
+        </div>
+      </section>
+
+      <section className={`${W} py-14 md:py-20 grid lg:grid-cols-2 gap-x-14 gap-y-12`}>
+        <div>
+          <h2 className="text-[26px] md:text-[30px] font-bold tracking-tight mb-5">{t.uvoz.naslov}</h2>
+          <h3 className="text-lg font-bold">{t.uvoz.usluga[0]}</h3>
+          <p className="text-mute mt-1 mb-5">{t.uvoz.usluga[1]}</p>
+          <h3 className="text-lg font-bold">{t.uvoz.sam[0]}</h3>
+          <p className="text-mute mt-1">{t.uvoz.sam[1]}</p>
+        </div>
+        <div data-trziste={trziste}>
+          <h2 className="text-[26px] md:text-[30px] font-bold tracking-tight mb-5">{t.drzava.naslov(tr.naziv)}</h2>
+          <ul className="space-y-3 text-[16.5px]">
+            <li>{tr.predlozak === "zajednicki" ? t.drzava.zajednicki(pr.naziv) : t.drzava.puni(pr.naziv, pr.mjesto)}</li>
+            <li>{tr.obrasci.izjaveHR ? t.drzava.izjave : t.drzava.pilot}</li>
+            <li>{t.drzava.valuta(znakValute(tr.valutaZapisa))}</li>
           </ul>
         </div>
       </section>
 
-      <section className="max-w-[1100px] mx-auto px-5 md:px-8 py-14 md:py-20 grid md:grid-cols-2 gap-10">
-        <div>
-          <h2 className="text-[26px] md:text-[30px] font-bold tracking-tight mb-3">{t.zaKoga.naslov}</h2>
-          <p className="text-lg text-mute">{t.zaKoga.tekst}</p>
-        </div>
-        <div>
-          <h2 className="text-[26px] md:text-[30px] font-bold tracking-tight mb-3">{t.obrasci.naslov}</h2>
-          <p className="text-lg text-mute">{t.obrasci.tekst}</p>
-        </div>
-      </section>
-
-      <section className="bg-panel">
-        <div className="max-w-[1100px] mx-auto px-5 md:px-8 py-14 md:py-20">
-          <h2 className="text-[30px] md:text-[36px] font-bold tracking-tight mb-8">{t.cijena.naslov}</h2>
-          <div className="grid sm:grid-cols-2 gap-5 max-w-[720px]">
-            <div className="bg-white rounded-2xl border border-line p-6">
-              <div className="font-cond text-[52px] leading-none">{t.cijena.mj}</div>
-              <div className="text-mute mt-1">{t.cijena.mjPo}</div>
+      <section className="bg-white border-y border-line">
+        <div className={`${W} py-14 md:py-20 grid lg:grid-cols-2 gap-x-14 gap-y-12`}>
+          <div>
+            <h2 className="text-[28px] md:text-[36px] font-bold tracking-tight mb-5">{t.cijena.naslov}</h2>
+            <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
+              <div><span className="font-cond font-bold text-[56px] leading-none">{t.cijena.mj}</span><span className="text-mute ml-2">{t.cijena.mjPo}</span></div>
+              <div><span className="font-cond font-bold text-[56px] leading-none text-wine">{t.cijena.god}</span><span className="text-mute ml-2">{t.cijena.godPo}</span></div>
             </div>
-            <div className="bg-white rounded-2xl border-2 border-wine p-6">
-              <div className="font-cond text-[52px] leading-none text-wine">{t.cijena.god}</div>
-              <div className="text-mute mt-1">{t.cijena.godPo}</div>
+            <p className="mt-4 max-w-[34rem]">{t.cijena.napomena}</p>
+            <p className="text-mute mt-2 max-w-[34rem]">{t.cijena.odvojeno}</p>
+            <button onClick={() => { onDemo(); }} className={`${gumb} mt-6`}>{t.hero.demo}</button>
+          </div>
+          <div>
+            <h2 className="text-[28px] md:text-[36px] font-bold tracking-tight mb-3">{t.pitanja.naslov}</h2>
+            <div className="divide-y divide-line border-y border-line">
+              {t.pitanja.lista.map(([q, a]) => (
+                <details key={q} className="group py-3.5">
+                  <summary className="cursor-pointer list-none flex justify-between gap-4 font-semibold text-[17px] min-h-8">
+                    {q}<span aria-hidden className="text-wine transition-transform group-open:rotate-45">+</span>
+                  </summary>
+                  <p className="text-mute mt-2">{a}</p>
+                </details>
+              ))}
             </div>
           </div>
-          <p className="text-mute mt-5 max-w-[720px]">{t.cijena.napomena}</p>
-          <button onClick={onDemo} className="mt-6 inline-flex items-center justify-center rounded-xl px-5 min-h-12 bg-wine text-white font-semibold text-[16px] hover:bg-wine-dark">{t.cijena.demo}</button>
         </div>
       </section>
 
-      <section className="max-w-[1100px] mx-auto px-5 md:px-8 py-14 md:py-20">
-        <h2 className="text-[30px] md:text-[36px] font-bold tracking-tight mb-6">{t.pitanja.naslov}</h2>
-        <div className="max-w-[760px] divide-y divide-line border-y border-line">
-          {t.pitanja.lista.map(([q, a]) => (
-            <details key={q} className="group py-4">
-              <summary className="cursor-pointer list-none flex justify-between gap-4 font-semibold text-lg min-h-8">
-                {q}<span aria-hidden className="text-wine transition-transform group-open:rotate-45">+</span>
-              </summary>
-              <p className="text-mute mt-2">{a}</p>
-            </details>
-          ))}
-        </div>
+      <section className={`${W} py-12 md:py-16`}>
+        <h2 className="text-[26px] md:text-[30px] font-bold tracking-tight">{t.kontakt.naslov}</h2>
+        <p className="text-mute text-lg mt-2 mb-4 max-w-[36rem]">{t.kontakt.tekst}</p>
+        <Kontakt />
       </section>
 
       <footer className="border-t border-line">
-        <div className="max-w-[1100px] mx-auto px-5 md:px-8 py-8 text-sm text-mute">{t.podnozje}</div>
+        <div className={`${W} py-8 text-sm text-mute`}>{t.podnozje}</div>
       </footer>
     </main>
   );
 }
 
-/* Mali crtež podruma: posude nacrtane prema litraži, s razinom i bojom vina, kao u aplikaciji. */
-const TANKOVI: { o: string; l: number; f: number; c: string; m: "inox" | "beton" }[] = [
-  { o: "T1", l: 5000, f: 0.96, c: "#e3c75a", m: "inox" },
-  { o: "T2", l: 5000, f: 0.64, c: "#e3c75a", m: "inox" },
-  { o: "T3", l: 3000, f: 0.97, c: "#d9b23a", m: "inox" },
-  { o: "T5", l: 2000, f: 0.92, c: "#e98aa0", m: "inox" },
-  { o: "T7", l: 1000, f: 0, c: "#ccc", m: "inox" },
-  { o: "B1", l: 2500, f: 0.96, c: "#7a1f3d", m: "beton" },
-];
-
-function PlanPodruma({ t }: { t: { tankovi: string; bacve: string; slobodno: string } }) {
+/** Kratak sažetak odabrane posude: isti podaci koje u aplikaciji otvara kartica posude. */
+function Sazetak({ p, jezik, vinoNaziv, boja, max, soba }: { p: Posuda; jezik: Jezik; vinoNaziv: string; boja: string; max: number; soba: string }) {
+  const t = T[jezik];
+  const r = razinaPosude(p);
+  const ime = p.vrsta === "bacva" ? `${t.plan.bacva} ${p.oznaka}` : p.oznaka;
+  const slobodno = p.litraza != null && p.litara != null ? Math.max(0, p.litraza - p.litara) : null;
   return (
-    <div className="bg-white text-ink rounded-3xl shadow-2xl p-5 md:p-6" aria-hidden>
-      <div className="grid grid-cols-3 gap-3 mb-5">
-        {[["15.150 L", t.tankovi], ["3.600 L", t.bacve], ["3.350 L", t.slobodno]].map(([b, s]) => (
-          <div key={s}><b className="block font-cond text-[22px] sm:text-[28px] leading-none whitespace-nowrap">{b}</b><span className="text-[13px] text-mute">{s}</span></div>
-        ))}
-      </div>
-      <div className="flex items-end gap-3 border-b-[6px] border-line pb-0 overflow-hidden">
-        {TANKOVI.map((v) => {
-          const k = Math.sqrt(v.l / 5000);
-          const w = Math.round(30 + 26 * k), h = Math.round(56 + 70 * k);
-          const mc = v.m === "beton" ? "#bdb5a8" : "#c6ccd2";
-          const shape = v.m === "beton"
-            ? `M2 2 H${w - 2} V${h - 2} H2 Z`
-            : `M2 8 Q2 2 ${w / 2} 2 Q${w - 2} 2 ${w - 2} 8 L${w - 2} ${h - 14} L${w / 2} ${h - 6} L2 ${h - 14} Z`;
-          const id = "lp" + v.o;
-          return (
-            <div key={v.o} className="flex flex-col items-center">
-              <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
-                <defs><clipPath id={id}><path d={shape} /></clipPath></defs>
-                <path d={shape} fill="#f3f1ee" stroke={mc} strokeWidth="2" />
-                <rect clipPath={`url(#${id})`} x="0" y={h - h * v.f} width={w} height={h * v.f} fill={v.c} opacity=".9" />
-                <path d={shape} fill="none" stroke={mc} strokeWidth="2" />
-              </svg>
-              <span className="font-cond font-bold text-[16px] mt-1">{v.o}</span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="mt-4 grid grid-cols-9 gap-1.5">
-        {Array.from({ length: 18 }).map((_, i) => (
-          <svg key={i} viewBox="0 0 36 30" className="w-full">
-            <rect x="2" y="4" width="32" height="22" rx="9" fill={i < 10 ? "#7a1f3d" : i < 16 ? "#4b1a3a" : "transparent"} stroke="#9b6a3c" strokeWidth="2" />
-            <line x1="11" x2="11" y1="5" y2="25" stroke="#9b6a3c" strokeWidth="1.5" />
-            <line x1="25" x2="25" y1="5" y2="25" stroke="#9b6a3c" strokeWidth="1.5" />
-          </svg>
-        ))}
+    <div data-sazetak className="px-4 md:px-5 py-4 flex gap-4 items-end" aria-live="polite">
+      <div className="shrink-0 w-[96px] flex justify-center"><PosudaCrtez p={p} boja={boja} max={max} s={p.vrsta === "bacva" ? 1.7 : 1.15} detalj={2} /></div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <span className="font-cond font-bold text-[30px] leading-none">{ime}</span>
+          <span className="text-mute text-[15px]">{t.plan.oblik[oblikPosude(p)]}{soba ? `, ${soba}` : ""}</span>
+        </div>
+        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[15.5px]">
+          <dt className="text-mute">{t.sazetak.vino}</dt><dd className="font-semibold">{r.stanje === "prazno" ? "–" : vinoNaziv}</dd>
+          <dt className="text-mute">{t.sazetak.kolicina}</dt>
+          <dd className="font-semibold tabular">{r.stanje === "nepoznato" ? t.plan.nepoznato : r.stanje === "prazno" ? t.plan.prazno : `${num(p.litara, 0)} L${r.posto != null ? ` (${r.posto} %)` : ""}`}</dd>
+          <dt className="text-mute">{t.sazetak.kapacitet}</dt><dd className="tabular">{p.litraza ? `${num(p.litraza, 0)} L` : "?"}{slobodno ? `, ${t.sazetak.slobodno.toLowerCase()} ${num(slobodno, 0)} L` : ""}</dd>
+        </dl>
+        {p.status !== "ok" && <p className="mt-1.5 inline-block rounded border border-ink/70 px-1.5 text-[14px] font-semibold">{t.plan.status[p.status]}</p>}
+        <p className="text-mute text-[14px] mt-2">{t.sazetak.uDemu}</p>
       </div>
     </div>
+  );
+}
+
+function Strelica() {
+  return <svg width="28" height="14" viewBox="0 0 28 14" className="mb-6 text-mute shrink-0"><path d="M1 7h24M20 2l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
+function Boce({ boja, n = 5 }: { boja: string; n?: number }) {
+  return (
+    <svg width={n * 13} height="40" viewBox={`0 0 ${n * 13} 40`}>
+      {Array.from({ length: n }, (_, i) => (
+        <g key={i} transform={`translate(${i * 13} 0)`}>
+          <path d="M4.2 1h2.6v9c0 2 2.7 3 2.7 6.5V37a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V16.5C1.5 13 4.2 12 4.2 10z" fill="#3d4a3a" stroke="#262f24" strokeWidth="1" />
+          <rect x="1.9" y="21" width="7.2" height="9" fill="#f3efe8" /><rect x="1.9" y="27.4" width="7.2" height="1.6" fill={boja} />
+        </g>
+      ))}
+    </svg>
   );
 }

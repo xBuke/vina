@@ -6,10 +6,9 @@ import { loadData, Store } from "@/lib/store";
 import type { Data } from "@/lib/types";
 import Login from "@/components/Login";
 import Landing from "@/components/Landing";
-import { pocetniJezik, spremiJezik, type Jezik } from "@/lib/jezici";
-
-// Link za demo s naslovne stranice. Novi link se radi u predlošku demoa (Postavke) ili u bazi.
-const DEMO_TOKEN = process.env.NEXT_PUBLIC_DEMO_TOKEN || "8c53d4f9346ad5754a0415db";
+import { pocetniJezik, spremiJezik, T, type Jezik } from "@/lib/jezici";
+import { PODRAZUMIJEVANO, spremiTrziste, spremljenoTrziste, trziste as profilTrzista, trzisteIzMreze, trzisteIzPoveznice, trzisteIzPreglednika, type Trziste } from "@/lib/trzista";
+import { PREDLOSCI, predlozakPoTokenu } from "@/lib/predlosci";
 import Onboarding from "@/components/Onboarding";
 import Main from "@/components/Main";
 import Pretplata from "@/components/Pretplata";
@@ -27,6 +26,16 @@ export default function Page() {
   const [jezik, setJezikS] = useState<Jezik>("hr");
   const [prikaz, setPrikaz] = useState<"naslovna" | "prijava">("naslovna");
   const setJezik = (j: Jezik) => { setJezikS(j); spremiJezik(j); };
+  // Tržište: 1) izričito iz poveznice (?market=rs), 2) raniji ručni izbor, 3) nenametljiv prijedlog prema signalu države.
+  const [trz, setTrz] = useState<Trziste>(PODRAZUMIJEVANO);
+  const [prijedlog, setPrijedlog] = useState<Trziste | null>(null);
+  const [pitajDrzavu, setPitajDrzavu] = useState(false);
+  const [demoNema, setDemoNema] = useState<string | null>(null);
+  const odaberiTrziste = (k: Trziste) => {
+    setTrz(k); spremiTrziste(k); setPrijedlog(null); setPitajDrzavu(false);
+    // poveznica prati izbor, da se može kopirati i poslati
+    try { const u = new URL(location.href); u.searchParams.set("market", k); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch {}
+  };
 
   useEffect(() => {
     try {
@@ -35,7 +44,17 @@ export default function Page() {
       if (d) { localStorage.setItem("podrum-demo-token", d); u.searchParams.delete("demo"); history.replaceState(null, "", u.pathname + u.search + u.hash); }
       if (d || u.searchParams.has("prijava") || localStorage.getItem("podrum-demo-token")) setPrikaz("prijava");
     } catch {}
-    const j = pocetniJezik(); setJezikS(j); try { document.documentElement.lang = j; } catch {}
+    const izLinka = trzisteIzPoveznice(location.search), spremljeno = spremljenoTrziste();
+    const pocetno = izLinka || spremljeno || PODRAZUMIJEVANO;
+    setTrz(pocetno);
+    if (!izLinka && !spremljeno) {
+      trzisteIzMreze().then((m) => {
+        const p = m || trzisteIzPreglednika();
+        if (p) setPrijedlog(p); else setPitajDrzavu(true);
+      });
+    }
+    // jezik: vlastiti izbor, pa jezik preglednika; jezik tržišta predlažemo samo kad je tržište izričito u poveznici
+    const j = pocetniJezik(izLinka ? profilTrzista(izLinka)!.jezik : undefined); setJezikS(j); try { document.documentElement.lang = j; } catch {}
     sb.auth.getSession().then(({ data }) => setSession(data.session));
     const { data: sub } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => sub.subscription.unsubscribe();
@@ -50,7 +69,12 @@ export default function Page() {
     if (demo) {
       const r = await sb.rpc("podrum_demo_kopija", { p_token: demo });
       try { localStorage.removeItem("podrum-demo-token"); } catch {}
-      if (r.error) { setErr(r.error.message.replace(/^.*?ERROR:\s*/, "")); return; }
+      if (r.error) {
+        // regionalni predložak još nije upisan u bazu: reci to jasno i ponudi zajednički demo
+        const pr = predlozakPoTokenu(demo);
+        if (pr && pr.kljuc !== "zajednicki" && /ne vrijedi/i.test(r.error.message)) { setDemoNema(pr.naziv); setClanstva(list); return; }
+        setErr(r.error.message.replace(/^.*?ERROR:\s*/, "")); return;
+      }
       try { localStorage.setItem("podrum-vinarija", r.data as string); } catch {}
       const again = await sb.from("podrum_clanovi").select("vinarija_id, ime, podrum_vinarije(naziv, je_demo, pretplata, pretplata_do)").eq("user_id", session!.user.id);
       list = (again.data || []) as unknown as Clanstvo[];
@@ -79,13 +103,24 @@ export default function Page() {
     loadData(vid).then(setData).catch(() => setErr("Ne mogu učitati podatke. Provjeri internet i osvježi stranicu."));
   }, [vid, zakljucano]);
 
+  if (demoNema && session) return (
+    <Center>
+      <h1 className="text-2xl font-bold mb-2">{T[jezik].demoNema.naslov}</h1>
+      <p className="text-lg max-w-md mx-auto mb-5">{T[jezik].demoNema.tekst(demoNema)}</p>
+      <div className="flex flex-wrap gap-3 justify-center">
+        <button className="rounded-xl bg-wine text-white font-semibold px-5 min-h-12" onClick={() => { try { localStorage.setItem("podrum-demo-token", PREDLOSCI.zajednicki.token); } catch {} setDemoNema(null); setClanstva(null); loadClanstva(); }}>{T[jezik].demoNema.zajednicki}</button>
+        <button className="rounded-xl border border-line font-semibold px-5 min-h-12" onClick={() => { setDemoNema(null); sb.auth.signOut(); }}>{T[jezik].demoNema.natrag}</button>
+      </div>
+    </Center>
+  );
   if (err) return <Center><p className="text-lg max-w-sm">{err}</p><button className="mt-4 underline" onClick={() => { setErr(null); location.reload(); }}>Nastavi</button></Center>;
   if (session === undefined) return <Center><Loading /></Center>;
   if (!session) {
     if (prikaz === "naslovna") return (
-      <Landing jezik={jezik} setJezik={setJezik}
-        onDemo={() => { try { localStorage.setItem("podrum-demo-token", DEMO_TOKEN); } catch {} setPrikaz("prijava"); window.scrollTo(0, 0); }}
-        onPrijava={() => { try { localStorage.removeItem("podrum-demo-token"); } catch {} setPrikaz("prijava"); window.scrollTo(0, 0); }} />
+      <Landing jezik={jezik} setJezik={setJezik} trziste={trz} setTrziste={odaberiTrziste}
+        prijedlog={prijedlog} odbaciPrijedlog={() => { setPrijedlog(null); spremiTrziste(trz); }} pitajDrzavu={pitajDrzavu}
+        onDemo={() => { spremiJezik(jezik); spremiTrziste(trz); try { localStorage.setItem("podrum-demo-token", PREDLOSCI[profilTrzista(trz)!.predlozak].token); } catch {} setPrikaz("prijava"); window.scrollTo(0, 0); }}
+        onPrijava={() => { spremiJezik(jezik); try { localStorage.removeItem("podrum-demo-token"); } catch {} setPrikaz("prijava"); window.scrollTo(0, 0); }} />
     );
     return <Login key={String(prikaz) + jezik} jezik={jezik} onBack={() => { try { localStorage.removeItem("podrum-demo-token"); } catch {} setPrikaz("naslovna"); }} />;
   }

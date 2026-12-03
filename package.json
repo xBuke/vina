@@ -5,7 +5,10 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "demo:sql": "node scripts/demo-sql.mjs",
+    "demo:provjera": "node scripts/demo-sql.mjs --provjera",
+    "provjera": "tsc --noEmit && node scripts/demo-sql.mjs --provjera"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",

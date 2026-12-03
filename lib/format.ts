@@ -2,7 +2,13 @@ import type { Vino, Posuda } from "./types";
 
 export const num = (n: number | null | undefined, d = 2) =>
   n == null || Number.isNaN(n) ? "?" : Number(n).toLocaleString("hr-HR", { maximumFractionDigits: d });
-export const eur = (n: number) => Number(n).toLocaleString("hr-HR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+// Valuta operativnih zapisa (prodaja vina, otkup grožđa) aktivne vinarije. Postavlja je Store pri otvaranju vinarije.
+// Nema preračunavanja: iznos se prikazuje u valuti u kojoj je upisan. Cijena pretplate na Podrum uvijek je u eurima i ne ide kroz ovo.
+let ZNAK_VALUTE = "€";
+export const postaviValutu = (znak: string) => { ZNAK_VALUTE = znak || "€"; };
+export const valuta = () => ZNAK_VALUTE;
+/** Iznos u valuti vinarije (ime je ostalo iz vremena kad je postojao samo euro). */
+export const eur = (n: number) => Number(n).toLocaleString("hr-HR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + ZNAK_VALUTE;
 export const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

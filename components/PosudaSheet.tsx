@@ -3,11 +3,12 @@ import { useAmbalaza } from "./Skladiste";
 import { useMemo, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
-import { eur, fd, MATERIJALI, num, parseNum, posudaIme, STATUS, today, vinoIme, mn, prije, kadaTekst, OP_TIP, OP_BOJA, ANALIZA_POLJA, fmtL } from "@/lib/format";
+import { eur, valuta, fd, MATERIJALI, num, parseNum, posudaIme, STATUS, today, vinoIme, mn, prije, kadaTekst, OP_TIP, OP_BOJA, ANALIZA_POLJA, fmtL } from "@/lib/format";
 import type { Analiza, Operacija, Posuda } from "@/lib/types";
 import { Btn, Dot, Field, Harmonika, Input, Notice, NumInput, Select, Seg, Sheet, Summary, Textarea, useOtvoreno } from "./ui";
 import { emptyVino, FormatPicker, KupacPicker, OdredistePicker, resolveKupac, resolveVino, VinoPicker } from "./pickers";
-import { VesselSvg, BarrelSvg } from "./Vessel";
+import { PosudaCrtez, BarrelSvg, oblikPosude, razinaPosude } from "./Vessel";
+import { T, odabraniJezik } from "@/lib/jezici";
 import UndoBtn from "./UndoBtn";
 
 const L = (n: number | null | undefined) => `${num(n)} L`;
@@ -71,21 +72,22 @@ export function PosudaSheet({ id, action: initial }: { id: string; action?: stri
       {!action && (
         <>
           <div className="flex gap-4 items-end mb-3">
-            <div className="shrink-0">{isB ? <div className="scale-150 origin-bottom-left mb-2 mr-6"><BarrelSvg p={p} color={v?.boja || "#999"} /></div> : <VesselSvg p={p} color={v?.boja || "#999"} />}</div>
+            <div className="shrink-0"><PosudaCrtez p={p} boja={v?.boja || "#9a9a9a"} s={isB ? 1.8 : 1.25} detalj={2} /></div>
             <div className="flex-1 min-w-0">
-              <div className="text-mute text-sm">{isB ? "bačva" : "tank"} · {p.materijal}{room ? ` · ${room.naziv}` : ""}</div>
+              <div className="text-mute text-sm">{T[odabraniJezik() || "hr"].plan.oblik[oblikPosude(p)]}{oblikPosude(p) === "neutral" && p.materijal ? ` (${p.materijal})` : ""}{room ? ` · ${room.naziv}` : ""}</div>
               <div className="font-cond font-bold text-[44px] leading-none tabular">{p.litara == null ? "?" : num(p.litara)} L</div>
               <div className="h-2.5 rounded-full bg-stone-200 overflow-hidden my-2"><div className="h-full" style={{ width: Math.min(100, pct) + "%", background: v?.boja || "#999" }} /></div>
-              <div className="text-mute text-sm">{p.litraza ? `${pct} % od ${L(p.litraza)}${slobodno ? ` · stane još ${L(slobodno)}` : " · puna"}` : "Litraža nije upisana"}</div>
+              <div className="text-mute text-sm">{razinaPosude(p).stanje === "nepoznato" ? "Količina nije upisana. " : ""}{p.litraza ? `${pct} % od ${L(p.litraza)}${slobodno ? ` · stane još ${L(slobodno)}` : " · puna"}` : "Litraža nije upisana"}</div>
             </div>
           </div>
           {v && (p.litara || 0) !== 0 ? (
             <button onClick={() => open({ kind: "vino", id: v.id })} className="w-full flex items-center gap-2 rounded-xl border border-line px-4 h-12 mb-3 font-semibold text-left hover:bg-stone-50">
               <Dot c={v.boja} /> <span className="truncate">{vinoIme(v)}</span> <span className="ml-auto text-mute font-normal text-sm whitespace-nowrap">sve o vinu ›</span>
             </button>
-          ) : <p className="text-mute mb-3">Posuda je prazna.</p>}
+          ) : <p className="text-mute mb-3">{p.litara == null ? "Količina nije upisana. Upiši stanje da se zna je li posuda prazna." : "Posuda je prazna."}</p>}
           {p.napomena && <Notice><span className="text-mute">Napomena:</span> {p.napomena}</Notice>}
-          {p.status === "brett" && has && <Notice tone="warn">Ova bačva je pod sumnjom na Brett.</Notice>}
+          {p.status === "brett" && <Notice tone="warn"><b>Sumnja na Brett.</b> {has ? "U bačvi je vino: provjeri ga i ne toči dalje dok nema nalaza." : "Ne toči vino u ovu bačvu dok se ne sanira."}</Notice>}
+          {p.status === "reparirana" && <Notice><b>Reparirana bačva.</b> Vraćena u upotrebu nakon popravka.</Notice>}
           {p.status === "otpis" && <Notice tone="warn">Ova bačva je označena za otpis.</Notice>}
 
           {has && v && <Pregled vinoId={v.id} posudaOps={ops} onAnaliza={() => setAction("analiza")} />}
@@ -555,7 +557,7 @@ function Rinfuza({ p, done }: { p: Posuda; done: () => void }) {
       <KupacPicker value={k} onChange={setK} />
       <div className="grid grid-cols-2 gap-3">
         <Field label="Litara" htmlFor="l"><NumInput id="l" value={l} onChange={setL} unit="L" /></Field>
-        <Field label="Cijena po litri" htmlFor="c"><NumInput id="c" value={c} onChange={setC} unit="€/L" /></Field>
+        <Field label="Cijena po litri" htmlFor="c"><NumInput id="c" value={c} onChange={setC} unit={valuta() + "/L"} /></Field>
       </div>
       <DateField v={dat} set={setDat} />
       <Notice>Ne zaboravi prateći dokument: zahtjev u AGRONET-u najkasnije 72 sata prije otpreme.</Notice>

@@ -4,7 +4,11 @@ import { useState } from "react";
 import { useStore } from "@/lib/store";
 import { num, vinoIme, posudaIme, mn, ls, lsSet, fd, kadaTekst, OP_TIP, OP_BOJA, parseNum } from "@/lib/format";
 import type { Posuda, Vino } from "@/lib/types";
-import { VesselSvg, BarrelSvg } from "./Vessel";
+import { PlanTankovi, BacvaPlocica, bacveSazetak } from "./PlanPodruma";
+import { T, odabraniJezik } from "@/lib/jezici";
+
+/** Tekstovi plana na jeziku koji je korisnik odabrao na naslovnici (ostatak aplikacije je zasad na hrvatskom). */
+const planT = () => T[odabraniJezik() || "hr"].plan;
 import { Btn, Dot, Strelica, Harmonika, Sheet } from "./ui";
 
 export function upozorenja(posude: Posuda[], vinoNaziv: (id: string | null) => string) {
@@ -154,19 +158,8 @@ export default function Podrum({ onDnevnik }: { onDnevnik?: () => void }) {
             {prikaz === "plan" ? (
               <div className="border-t border-line">
                 {ts.length > 0 && (
-                  <div className="flex flex-wrap items-end gap-x-2 gap-y-3 px-3 pt-3 pb-0 border-b-[6px] border-line mb-3">
-                    {ts.map((p) => {
-                      const v = vino(p.vino_id);
-                      return (
-                        <button key={p.id} onClick={() => open({ kind: "posuda", id: p.id })} className="flex flex-col items-center rounded-xl px-1 pb-2 hover:bg-white focus-visible:outline-2 focus-visible:outline-wine" aria-label={`${p.oznaka}, ${v ? vinoIme(v) : "prazno"}, ${num(p.litara)} litara`}>
-                          <VesselSvg p={p} color={v?.boja || "#999"} max={maxCap} />
-                          <span className="font-cond font-bold text-[18px] leading-none mt-1">{p.oznaka}</span>
-                          <span className="text-[13px] text-mute tabular whitespace-nowrap">{p.litara == null ? "?" : num(p.litara, 0)} / {p.litraza ? num(p.litraza, 0) : "?"} L</span>
-                          <TempZnak p={p} />
-                          <span className="text-[13px] w-[96px] text-center leading-tight line-clamp-2">{v ? vinoIme(v) : (p.litara || 0) > 0 ? "?" : <span className="text-mute">prazno</span>}</span>
-                        </button>
-                      );
-                    })}
+                  <div className="px-1.5 md:px-3 pt-3 pb-0 border-b-[6px] border-line mb-3">
+                    <PlanTankovi tankovi={ts} max={maxCap} vino={(id) => vino(id)} onOdaberi={(p) => open({ kind: "posuda", id: p.id })} t={planT()} dodatak={(p) => <TempZnak p={p} />} />
                   </div>
                 )}
                 {bs.length > 0 && <BarrelGroups bs={bs} />}
@@ -267,6 +260,7 @@ function PopisSobe({ ts, bs }: { ts: Posuda[]; bs: Posuda[] }) {
 
 function BarrelGroups({ bs }: { bs: Posuda[] }) {
   const { vino, open } = useStore();
+  const t = planT();
   const g = new Map<string, Posuda[]>();
   bs.forEach((b) => { const k = (b.litara || 0) > 0 && b.vino_id ? b.vino_id : ""; g.set(k, [...(g.get(k) || []), b]); });
   const keys = [...g.keys()].sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || g.get(b)!.length - g.get(a)!.length);
@@ -279,22 +273,17 @@ function BarrelGroups({ bs }: { bs: Posuda[] }) {
         return (
           <div key={k || "prazne"} className="px-4 py-3 border-t border-line first:border-t-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-2">
-              {v ? <><Dot c={v.boja} /><b>{vinoIme(v)}</b><span className="text-mute text-sm">{list.length} bačava · {num(l, 0)} L</span>
+              {v ? <><Dot c={v.boja} /><b>{vinoIme(v)}</b><span className="text-mute text-sm">{bacveSazetak(list, t)} · {num(l, 0)} L</span>
                 <button onClick={() => open({ kind: "grupa", vino: k })} className="ml-auto rounded-lg border border-line bg-white px-3 h-10 font-semibold text-[15px]">Pretoči sve</button></>
-                : <><b>Prazne bačve</b><span className="text-mute text-sm">{list.length}</span></>}
+                : <><b>Prazne bačve</b><span className="text-mute text-sm">{bacveSazetak(list, t)}</span></>}
             </div>
-            <div className="grid gap-1.5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(46px, 1fr))" }}>
-              {list.map((b) => (
-                <button key={b.id} onClick={() => open({ kind: "posuda", id: b.id })} className="flex flex-col items-center rounded-lg py-1 hover:bg-white focus-visible:outline-2 focus-visible:outline-wine" aria-label={`Bačva ${b.oznaka}`}>
-                  <BarrelSvg p={b} color={v?.boja || "#999"} />
-                  <span className="font-cond font-semibold text-[14px] leading-none mt-0.5">{b.oznaka}</span>
-                </button>
-              ))}
+            <div className="grid gap-1" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(60px, 1fr))" }}>
+              {list.map((b) => <BacvaPlocica key={b.id} p={b} vino={(id) => vino(id)} onOdaberi={(x) => open({ kind: "posuda", id: x.id })} t={t} />)}
             </div>
           </div>
         );
       })}
-      <p className="px-4 pt-1 text-sm text-mute">Crvena točka: sumnja na Brett · siva točka: reparirana · prekrižena: za otpis</p>
+      <p className="px-4 pt-1 text-sm text-mute">{t.mjerka} {t.znakovi}</p>
     </div>
   );
 }

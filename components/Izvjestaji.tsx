@@ -7,6 +7,7 @@ import { analizaVrijednosti } from "@/lib/analize";
 import { Btn, Input, Notice, Select } from "./ui";
 import Icon from "./Icon";
 import { Kartica } from "./Pregled";
+import { trzisteVinarije } from "@/lib/vinarija-trziste";
 
 type Cell = { value: any; fontWeight?: "bold"; type?: any; format?: string } | null;
 async function xlsx(name: string, header: string[], rows: any[][]) {
@@ -56,6 +57,8 @@ export default function Izvjestaji() {
   const proizvKat: Record<Kategorija, number> = { bijelo: 0, crno_ruzicasto: 0, nepoznato: 0 };
   proizv.forEach((x) => (proizvKat[kategorijaVina(x.v.tip)] += x.uk));
   const hl = (l: number) => num(l / 100, 2);
+  const { profil: trz } = trzisteVinarije(data.vinarija);
+  const izjaveHR = trz.obrasci.izjaveHR;
 
   const izvoz = {
     podrum: () => xlsx(`podrum-stanje-${new Date().toISOString().slice(0, 10)}.xlsx`, ["Prostorija", "Posuda", "Vrsta", "Materijal", "Litraža (L)", "Vino", "Tip", "Litara"],
@@ -94,6 +97,8 @@ export default function Izvjestaji() {
 
   return (
     <div className="space-y-4">
+      {!izjaveHR && <Notice>Nacionalne evidencije za državu {trz.naziv} tek slažemo s pilot-vinarijama, pa ih ovdje još nema. Hrvatske izjave (AGRONET) se za ovu državu ne prikazuju. Izvoz u Excel ispod radi za sve podatke.</Notice>}
+      {izjaveHR && <>
       <Notice>Ovo su izračuni iz tvojih upisa, složeni kako ih traže obrasci u AGRONET-u. Brojeve prepišeš u AGRONET. Vina bez upisanog tipa (bijelo, crno, ružičasto) treba dopuniti u kartici vina.</Notice>
 
       <Kartica naslov="Izjava o zalihama" desno={<Btn kind="ghost" className="!min-h-10 !px-3 !text-[14px]" onClick={ispisZalihe}><Icon n="ispis" size={16} />Ispis</Btn>}>
@@ -139,6 +144,8 @@ export default function Izvjestaji() {
           {proizv.length > 0 && <details className="mt-2 text-[14px]"><summary className="cursor-pointer text-wine font-semibold min-h-9">Po vinu</summary><ul className="mt-1">{proizv.map((x) => <li key={x.v.id} className="flex py-1 border-b border-line"><span className="flex-1">{vinoIme(x.v)}</span><span className="tabular">{num(x.uk, 0)} L</span></li>)}</ul></details>}
         </Kartica>
       </div>
+
+      </>}
 
       <Kartica naslov="Izvoz u Excel">
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { materijalStanje, serijeStanje, useStore } from "@/lib/store";
-import { eur, fd, fmtIme, fmtL, ls, lsSet, mn, num, parseNum, today, vinoIme } from "@/lib/format";
+import { eur, valuta, fd, fmtIme, fmtL, ls, lsSet, mn, num, parseNum, today, vinoIme } from "@/lib/format";
 import type { Materijal, Serija } from "@/lib/types";
 import { Btn, Dot, Field, Input, Notice, NumInput, Select, Seg, Sheet, Summary, Textarea } from "./ui";
 import { FormatPicker, VinoPicker, emptyVino, resolveVino } from "./pickers";
@@ -428,7 +428,7 @@ export function NabavaSheet({ materijal, onClose }: { materijal?: string; onClos
             <Select aria-label="Što" value={s.id} onChange={(e) => setStavke(stavke.map((x, j) => (j === i ? { ...x, id: e.target.value } : x)))}>{akt.map((m) => <option key={m.id} value={m.id}>{m.naziv}</option>)}</Select>
             <div className="grid grid-cols-2 gap-2 mt-2">
               <NumInput id={`nn${i}`} value={s.n} onChange={(x) => setStavke(stavke.map((y, j) => (j === i ? { ...y, n: x } : y)))} unit="kom" placeholder="količina" />
-              <NumInput id={`nc${i}`} value={s.c} onChange={(x) => setStavke(stavke.map((y, j) => (j === i ? { ...y, c: x } : y)))} unit="€/kom" placeholder="cijena" />
+              <NumInput id={`nc${i}`} value={s.c} onChange={(x) => setStavke(stavke.map((y, j) => (j === i ? { ...y, c: x } : y)))} unit={valuta() + "/kom"} placeholder="cijena" />
             </div>
           </div>
         ))}
