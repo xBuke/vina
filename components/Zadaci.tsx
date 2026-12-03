@@ -2,7 +2,10 @@
 import { tr } from "@/lib/i18n";
 import { useState } from "react";
 import { mojeIme, useStore } from "@/lib/store";
-import { dana, fd, kadaTekst, mn, today } from "@/lib/format";
+import { sb } from "@/lib/supabase";
+import { datumiNiza, PONAVLJANJA, UGRADJENI, type Ponavljanje, type PredlozakZadatka } from "@/lib/zadaci-predlosci";
+import Kalendar from "./Kalendar";
+import { dana, fd, kadaTekst, ls, lsSet, mn, today } from "@/lib/format";
 import type { Zadatak } from "@/lib/types";
 import { Btn, Field, Input, Notice, Select, Seg, Sheet, Textarea } from "./ui";
 import Icon from "./Icon";
@@ -56,6 +59,9 @@ export default function Zadaci() {
   const [tko, setTko] = useState<"moji" | "svi">("svi");
   const [st, setSt] = useState<"otvoreni" | "gotovi">("otvoreni");
   const [pod, setPod] = useState<string>("");
+  const [prikaz, setPrikazS] = useState<"popis" | "kalendar">(() => (ls("zadaci-prikaz", "popis") === "kalendar" ? "kalendar" : "popis"));
+  const setPrikaz = (p: "popis" | "kalendar") => { setPrikazS(p); lsSet("zadaci-prikaz", p); };
+  const zaKalendar = data.zadaci.filter((z) => (tko === "svi" || !z.dodijeljeno || z.dodijeljeno === userId) && (!pod || z.podrucje === pod));
   const list = data.zadaci
     .filter((z) => (st === "otvoreni" ? z.status === "otvoren" || z.status === "u_tijeku" : z.status === "gotov"))
     .filter((z) => tko === "svi" || !z.dodijeljeno || z.dodijeljeno === userId)
@@ -76,46 +82,65 @@ export default function Zadaci() {
         <Btn onClick={() => open({ kind: "zadatak" })}><Icon n="plus" size={18} />{tr("Novi zadatak")}</Btn>
       </div>
       <div className="flex flex-wrap gap-2 mb-4">
+        <div role="radiogroup" aria-label={tr("Prikaz")} className="flex rounded-xl bg-stone-200/70 p-1">
+          {([["popis", "Popis"], ["kalendar", "Kalendar"]] as const).map(([k, l]) => (
+            <button key={k} role="radio" aria-checked={prikaz === k} onClick={() => setPrikaz(k)} data-prikaz={k} className={`px-4 h-9 rounded-lg text-[15px] font-semibold ${prikaz === k ? "bg-white shadow-sm" : "text-mute"}`}>{tr(l)}</button>
+          ))}
+        </div>
         <div role="radiogroup" aria-label={tr("Čiji zadaci")} className="flex rounded-xl bg-stone-200/70 p-1">
           {([["svi", "Svi"], ["moji", "Moji"]] as const).map(([k, l]) => (
-            <button key={k} role="radio" aria-checked={tko === k} onClick={() => setTko(k)} className={`px-4 h-9 rounded-lg text-[15px] font-semibold ${tko === k ? "bg-white shadow-sm" : "text-mute"}`}>{l}</button>
+            <button key={k} role="radio" aria-checked={tko === k} onClick={() => setTko(k)} className={`px-4 h-9 rounded-lg text-[15px] font-semibold ${tko === k ? "bg-white shadow-sm" : "text-mute"}`}>{tr(l)}</button>
           ))}
         </div>
-        <div role="radiogroup" aria-label={tr("Status")} className="flex rounded-xl bg-stone-200/70 p-1">
+        {prikaz === "popis" && <div role="radiogroup" aria-label={tr("Status")} className="flex rounded-xl bg-stone-200/70 p-1">
           {([["otvoreni", "Otvoreni"], ["gotovi", "Gotovi"]] as const).map(([k, l]) => (
-            <button key={k} role="radio" aria-checked={st === k} onClick={() => setSt(k)} className={`px-4 h-9 rounded-lg text-[15px] font-semibold ${st === k ? "bg-white shadow-sm" : "text-mute"}`}>{l}</button>
+            <button key={k} role="radio" aria-checked={st === k} onClick={() => setSt(k)} className={`px-4 h-9 rounded-lg text-[15px] font-semibold ${st === k ? "bg-white shadow-sm" : "text-mute"}`}>{tr(l)}</button>
           ))}
-        </div>
+        </div>}
         <Select value={pod} onChange={(e) => setPod(e.target.value)} aria-label={tr("Područje")} className="!w-auto !min-h-11">
           <option value="">{tr("Sva područja")}</option>
           {PODRUCJA.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </Select>
       </div>
-      {grupe.filter(([, l]) => l.length).map(([g, l]) => (
+      {prikaz === "kalendar" && <Kalendar zadaci={zaKalendar} />}
+      {prikaz === "popis" && grupe.filter(([, l]) => l.length).map(([g, l]) => (
         <section key={g} className="rounded-2xl border border-line bg-white px-4 mb-3">
           <h2 className={`pt-3 font-bold text-[15px] ${g === "Kasni" ? "text-red-700" : ""}`}>{g} <span className="text-mute font-normal">{l.length}</span></h2>
           <ul className="divide-y divide-line">{l.map((z) => <ZadatakRed key={z.id} z={z} />)}</ul>
         </section>
       ))}
-      {!list.length && <p className="text-mute text-center py-10">{st === "gotovi" ? tr("Još nema napravljenih zadataka.") : tr("Nema otvorenih zadataka.")}</p>}
+      {prikaz === "popis" && !list.length && <p className="text-mute text-center py-10">{st === "gotovi" ? tr("Još nema napravljenih zadataka.") : tr("Nema otvorenih zadataka.")}</p>}
     </div>
   );
 }
 
-export function ZadatakSheet({ id, posuda, parcela, vino }: { id?: string; posuda?: string; parcela?: string; vino?: string }) {
-  const { data, save, close, userId } = useStore();
+export function ZadatakSheet({ id, posuda, parcela, vino, rok }: { id?: string; posuda?: string; parcela?: string; vino?: string; rok?: string }) {
+  const { data, save, close, userId, reload, setToast } = useStore();
   const z = id ? data.zadaci.find((x) => x.id === id) : undefined;
   const pred = new Date(); const sutra = new Date(pred.getTime() + 864e5).toISOString().slice(0, 10);
   const tjedan = new Date(pred.getTime() + 7 * 864e5).toISOString().slice(0, 10);
   const [f, setF] = useState({
-    naslov: z?.naslov || "", opis: z?.opis || "", rok: z?.rok || "", prioritet: String(z?.prioritet || 2) as "1" | "2" | "3",
+    naslov: z?.naslov || "", opis: z?.opis || "", rok: z?.rok || rok || "", prioritet: String(z?.prioritet || 2) as "1" | "2" | "3",
     podrucje: z?.podrucje || (parcela ? "vinograd" : "podrum"), dodijeljeno: z?.dodijeljeno || "",
     posuda_id: z?.posuda_id || posuda || "", parcela_id: z?.parcela_id || parcela || "",
   });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // predlošci i ponavljanje (samo kod novog zadatka)
+  const vlastiti: PredlozakZadatka[] = Array.isArray(data.vinarija.podaci?.predlosci_zadataka) ? data.vinarija.podaci.predlosci_zadataka : [];
+  const [pon, setPon] = useState<Ponavljanje>("");
+  const [puta, setPuta] = useState("4");
+  const [zapamti, setZapamti] = useState(false);
+  const izPredloska = (k: string) => {
+    const p = k.startsWith("v") ? vlastiti[Number(k.slice(1))] : UGRADJENI[Number(k.slice(1))];
+    if (!p) return;
+    setF({ ...f, naslov: k.startsWith("v") ? p.naslov : tr(p.naslov), opis: p.opis || f.opis, podrucje: p.podrucje });
+    setPon(p.ponavljanje || ""); setPuta(String(p.puta || 4));
+  };
+  const datumi = z ? [] : datumiNiza(f.rok, pon, Number(puta));
   const spremi = async () => {
     if (!f.naslov.trim()) return setErr("Upiši što treba napraviti.");
+    if (!z && pon && !f.rok) return setErr(tr("Za ponavljanje odaberi prvi datum."));
     setBusy(true);
     const clan = data.clanovi.find((c) => c.user_id === f.dodijeljeno);
     const row: any = {
@@ -124,6 +149,17 @@ export function ZadatakSheet({ id, posuda, parcela, vino }: { id?: string; posud
       posuda_id: f.posuda_id || null, parcela_id: f.parcela_id || null, vino_id: z?.vino_id || vino || null,
     };
     if (!z) row.ime = mojeIme(data, userId);
+    if (!z && zapamti && !vlastiti.some((p) => p.naslov.toLowerCase() === row.naslov.toLowerCase())) {
+      const novi: PredlozakZadatka = { naslov: row.naslov, podrucje: row.podrucje, ...(row.opis ? { opis: row.opis } : {}), ...(pon ? { ponavljanje: pon, puta: Number(puta) || 4 } : {}) };
+      await sb.from("podrum_vinarije").update({ podaci: { ...(data.vinarija.podaci || {}), predlosci_zadataka: [...vlastiti, novi] } }).eq("id", data.vinarija.id);
+    }
+    if (!z && datumi.length > 1) {
+      // niz: isti zadatak na više datuma, da se svaki može zasebno odraditi i vidi se u kalendaru
+      const { error } = await sb.from("podrum_zadaci").insert(datumi.map((d) => ({ ...row, rok: d, vinarija_id: data.vinarija.id })));
+      setBusy(false);
+      if (error) return setErr(tr("Ne mogu spremiti zadatke. Provjeri vezu i pokušaj ponovo."));
+      await reload(); setToast({ text: tr("Zadano zadataka: {0} ({1}).", datumi.length, row.naslov) }); return close();
+    }
     const r = await save("podrum_zadaci", row, z?.id, z ? tr("Zadatak spremljen.") : `Novi zadatak: ${row.naslov}`);
     setBusy(false);
     if (r) close();
@@ -138,6 +174,17 @@ export function ZadatakSheet({ id, posuda, parcela, vino }: { id?: string; posud
   return (
     <Sheet open onClose={close} title={z ? tr("Zadatak") : tr("Novi zadatak")}>
       {z && <p className="text-[13px] text-mute mb-3">{tr("Zadao")}{" "}{z.ime || "?"} · {kadaTekst(z.created_at)}{z.zavrsio_ime ? ` · napravio ${z.zavrsio_ime} ${kadaTekst(z.zavrseno_kada!)}` : ""}</p>}
+      {!z && (
+        <Field label={tr("Iz predloška (nije obavezno)")} htmlFor="zpr">
+          <Select id="zpr" value="" onChange={(e) => izPredloska(e.target.value)} data-predlozak>
+            <option value="">{tr("odaberi posao koji se ponavlja")}</option>
+            {vlastiti.length > 0 && <optgroup label={tr("Tvoji predlošci")}>{vlastiti.map((p, i) => <option key={"v" + i} value={"v" + i}>{p.naslov}</option>)}</optgroup>}
+            {PODRUCJA.filter(([k]) => UGRADJENI.some((p) => p.podrucje === k)).map(([k, l]) => (
+              <optgroup key={k} label={tr(l)}>{UGRADJENI.map((p, i) => (p.podrucje === k ? <option key={i} value={"u" + i}>{tr(p.naslov)}</option> : null))}</optgroup>
+            ))}
+          </Select>
+        </Field>
+      )}
       <Field label={tr("Što treba napraviti?")} htmlFor="zn"><Input id="zn" value={f.naslov} onChange={(e) => setF({ ...f, naslov: e.target.value })} placeholder={tr("npr. Dodati SO₂ u B4, 4 g/hL")} autoFocus={!z} /></Field>
       <Field label={tr("Detalji (nije obavezno)")} htmlFor="zo"><Textarea id="zo" value={f.opis} onChange={(e) => setF({ ...f, opis: e.target.value })} placeholder={tr("Upute, količine, napomene…")} /></Field>
       <div className="font-semibold mb-1.5">{tr("Do kada?")}</div>
@@ -147,6 +194,13 @@ export function ZadatakSheet({ id, posuda, parcela, vino }: { id?: string; posud
         ))}
       </div>
       <Field label={tr("ili datum")} htmlFor="zr"><Input id="zr" type="date" value={f.rok} onChange={(e) => setF({ ...f, rok: e.target.value })} /></Field>
+      {!z && (
+        <div className="grid grid-cols-[1fr_auto] gap-2 items-end">
+          <Field label={tr("Ponavljanje")} htmlFor="zpon"><Select id="zpon" value={pon} onChange={(e) => setPon(e.target.value as Ponavljanje)}>{PONAVLJANJA.map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}</Select></Field>
+          {pon && <Field label={tr("Koliko puta")} htmlFor="zput"><Input id="zput" inputMode="numeric" className="!w-24" value={puta} onChange={(e) => setPuta(e.target.value.replace(/\D/g, "").slice(0, 2))} /></Field>}
+        </div>
+      )}
+      {!z && pon && f.rok && datumi.length > 1 && <Notice>{tr("Nastaje zadataka: {0}, od {1} do {2}", datumi.length, fd(datumi[0]), fd(datumi[datumi.length - 1]))}</Notice>}
       <div className="font-semibold mb-1.5">{tr("Važnost")}</div>
       <Seg value={f.prioritet} onChange={(v) => setF({ ...f, prioritet: v })} options={[["1", "Hitno"], ["2", "Normalno"], ["3", "Može čekati"]]} />
       <div className="font-semibold mb-1.5">{tr("Gdje?")}</div>
@@ -172,6 +226,7 @@ export function ZadatakSheet({ id, posuda, parcela, vino }: { id?: string; posud
           </Select>
         </Field>
       )}
+      {!z && <label className="flex items-center gap-2 mb-4"><input type="checkbox" className="w-5 h-5" checked={zapamti} onChange={(e) => setZapamti(e.target.checked)} />{tr("Spremi i kao predložak za ubuduće")}</label>}
       {err && <Notice tone="error">{err}</Notice>}
       <Btn className="w-full mb-2" disabled={busy} onClick={spremi}>{busy ? tr("Spremam…") : z ? tr("Spremi") : tr("Zadaj zadatak")}</Btn>
       {z && z.status !== "gotov" && <Btn kind="soft" className="w-full mb-2" onClick={() => status("gotov")}><Icon n="kvacica" size={18} />{tr("Označi gotovim")}</Btn>}

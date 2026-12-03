@@ -12,6 +12,7 @@ const AKCIJE: { k: string; t: string; d: string; need: Need; pitanje?: string }[
   { k: "boce", t: tr("Punjenje boca"), d: tr("Iz tanka u boce, ide na zalihu"), need: "pun-tank", pitanje: tr("Iz kojeg tanka puniš boce?") },
   { k: "bacve", t: tr("Punjenje bačava"), d: tr("Iz tanka u više bačava odjednom"), need: "pun-tank", pitanje: tr("Iz kojeg tanka puniš bačve?") },
   { k: "analiza", t: tr("Analiza"), d: tr("Babo, pH, kiseline, YAN…"), need: "pun", pitanje: tr("Koju posudu si mjerio?") },
+  { k: "uvoz-analiza", t: tr("Analize iz datoteke"), d: tr("Izvještaj laboratorija ili uređaja, CSV ili Excel"), need: "none" },
   { k: "sredstvo", t: tr("Dodavanje sredstva"), d: tr("Kvasac, SO₂, bentonit, hranjiva…"), need: "pun", pitanje: tr("U koju posudu dodaješ?") },
   { k: "dovoz", t: tr("Dovoz grožđa"), d: tr("Berba: kilogrami, tabla, Babo"), need: "none" },
   { k: "prodaja-boca", t: tr("Prodaja boca"), d: tr("Boce kupcu, s cijenom"), need: "boce" },
@@ -41,6 +42,7 @@ export function UnosSheet() {
     if (x.k === "zastita") return open({ kind: "zastita" });
     if (x.k === "uzorak") return open({ kind: "analiza-grozdja" });
     if (x.k === "zadatak") return open({ kind: "zadatak" });
+    if (x.k === "uvoz-analiza") return open({ kind: "uvoz-analiza" });
     setA(x);
   };
 

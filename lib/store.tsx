@@ -40,7 +40,7 @@ export type Panel =
   | { kind: "arhiva-nova"; vino?: string; format?: number }
   | { kind: "parcela"; id: string }
   | { kind: "zastita"; id?: string; parcela?: string }
-  | { kind: "zadatak"; id?: string; posuda?: string; parcela?: string; vino?: string }
+  | { kind: "zadatak"; id?: string; posuda?: string; parcela?: string; vino?: string; rok?: string }
   | { kind: "dobavljac"; id?: string }
   | { kind: "mjerenje"; posuda: string }
   | { kind: "etiketa"; id?: string; vino?: string }
@@ -53,7 +53,8 @@ export type Panel =
   | { kind: "nabava"; materijal?: string }
   | { kind: "trosak"; id?: string; vino?: string; godiste?: number; grozdje?: { kg: number; cijena: number | null; opis: string; vlastito?: boolean } }
   | { kind: "trosak-vino"; id: string }
-  | { kind: "uvoz" };
+  | { kind: "uvoz" }
+  | { kind: "uvoz-analiza" };
 
 const C = createContext<Ctx | null>(null);
 export const useStore = () => {

@@ -3,7 +3,7 @@
 // Rječnik je u lib/tekst/app.ts. Jezik postavlja app/page.tsx pri svakom crtanju.
 import type { Jezik } from "./jezici";
 import { RJECNIK, MNOZINE } from "./tekst/app";
-import { NOVO } from "./tekst/novo";
+import { NOVO, NOVE_MNOZINE } from "./tekst/novo";
 
 let JEZIK: Jezik = "hr";
 export const postaviJezikApp = (j: Jezik) => { JEZIK = j; };
@@ -21,7 +21,7 @@ export function tr(hr: string, ...a: (string | number)[]): string {
 /** Oblik imenice uz broj na odabranom jeziku; null ako prijevoda nema (tada vrijedi hrvatski). */
 export function oblikT(n: number, hr: [string, string, string]): string | null {
   if (JEZIK === "hr") return null;
-  const f = MNOZINE[hr.join("|")]?.[JEZIK];
+  const f = (MNOZINE[hr.join("|")] || NOVE_MNOZINE[hr.join("|")])?.[JEZIK];
   if (!f) return null;
   const h = Math.abs(n) % 100, d = h % 10;
   const i = JEZIK === "sr" ? (d === 1 && h !== 11 ? 0 : d >= 2 && d <= 4 && (h < 12 || h > 14) ? 1 : 2)

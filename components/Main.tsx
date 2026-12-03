@@ -33,6 +33,7 @@ import { JEZICI, type Jezik } from "@/lib/jezici";
 import Troskovi, { TrosakSheet, TrosakVinoSheet } from "./Troskovi";
 import TrakaVeze from "./Veza";
 import { UvozSheet } from "./Uvoz";
+import { UvozAnalizaSheet } from "./UvozAnaliza";
 import SkladisteView, { MaterijalSheet, NabavaSheet, SerijaSheet, UnosBocaSheet } from "./Skladiste";
 
 type Item = { k: string; l: string; d: string };
@@ -290,7 +291,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload, jezik
       {panel?.kind === "arhiva" && <ArhivaSheet id={panel.id} />}
       {panel?.kind === "arhiva-nova" && <ArhivaNova vino={panel.vino} format={panel.format} onClose={close} />}
       {panel?.kind === "prodaja-boca" && <ProdajBoce vinoId={panel.vino} format={panel.format} onClose={close} />}
-      {panel?.kind === "zadatak" && <ZadatakSheet id={panel.id} posuda={panel.posuda} parcela={panel.parcela} vino={panel.vino} />}
+      {panel?.kind === "zadatak" && <ZadatakSheet key={panel.id || "novi" + (panel.rok || "")} id={panel.id} posuda={panel.posuda} parcela={panel.parcela} vino={panel.vino} rok={panel.rok} />}
       {panel?.kind === "parcela" && <ParcelaSheet id={panel.id} />}
       {panel?.kind === "zastita" && <ZastitaSheet id={panel.id} parcela={panel.parcela} />}
       {panel?.kind === "analiza-grozdja" && <AnalizaGrozdjaSheet parcela={panel.parcela} />}
@@ -305,6 +306,7 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload, jezik
       {panel?.kind === "materijal" && <MaterijalSheet key={panel.id || "novi"} id={panel.id} onClose={close} />}
       {panel?.kind === "trosak" && <TrosakSheet key={panel.id || "novi"} id={panel.id} vino={panel.vino} godiste={panel.godiste} grozdje={panel.grozdje} />}
       {panel?.kind === "uvoz" && <UvozSheet />}
+      {panel?.kind === "uvoz-analiza" && <UvozAnalizaSheet />}
       {panel?.kind === "trosak-vino" && <TrosakVinoSheet id={panel.id} />}
       {panel?.kind === "nabava" && <NabavaSheet materijal={panel.materijal} onClose={close} />}
     </div>
