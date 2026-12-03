@@ -97,11 +97,16 @@ async function statistika(t: string, g: Geo, from: string, to: string) {
   const j = await r.json();
   const greske = (j.data || []).filter((d: any) => d.error);
   if (greske.length) console.error("ndvi stat interval", greske.length, JSON.stringify(greske[0].error).slice(0, 300));
-  const tocke = (j.data || []).flatMap((d: any) => {
+  // sampleCount broji cijeli pravokutnik oko table, a noDataCount i piksele izvan nje.
+  // Zato se čistoća snimke mjeri prema najboljoj snimci iste table, ne prema pravokutniku.
+  const red = (j.data || []).map((d: any) => {
     const s = d.outputs?.ndvi?.bands?.B0?.stats;
-    if (!s || !s.sampleCount) return [];
-    const valjano = (s.sampleCount - (s.noDataCount || 0)) / s.sampleCount;
-    if (valjano < 0.6 || s.mean == null || !isFinite(s.mean)) return [];
+    const valjano = s ? (s.sampleCount || 0) - (s.noDataCount || 0) : 0;
+    return { d, s, valjano };
+  });
+  const najvise = Math.max(0, ...red.map((x: any) => x.valjano));
+  const tocke = red.flatMap(({ d, s, valjano }: any) => {
+    if (!s || !najvise || valjano < najvise * 0.6 || s.mean == null || !isFinite(s.mean)) return [];
     return [{ d: String(d.interval.from).slice(0, 10), v: Math.round(s.mean * 1000) / 1000, sd: Math.round((s.stDev || 0) * 1000) / 1000 }];
   });
   return { id: g.id, tocke };
