@@ -2,7 +2,7 @@
 import { tr } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
-import { LINK_GODISNJE, LINK_MJESECNO, linkZaPlacanje, placeno, portal } from "@/lib/pretplata";
+import { adresaPlacanja, LINK_GODISNJE, LINK_MJESECNO, linkZaPlacanje, placeno, portal } from "@/lib/pretplata";
 import { Kontakt } from "./Vodic";
 import KoraciKupnje from "./KoraciKupnje";
 
@@ -24,6 +24,14 @@ export default function Pretplata({ v, email, druge, onSwitch, onOtvoreno }: { v
   // plan odabran na naslovnici („Kreni mjesečno/godišnje”)
   const [plan] = useState<"mjesecno" | "godisnje" | null>(() => { try { const p = localStorage.getItem("podrum-plan"); return p === "mjesecno" || p === "godisnje" ? p : null; } catch { return null; } });
   const [vodim, setVodim] = useState(false);
+  // povratak sa Stripea tipkom „natrag”: preglednik vrati stranicu kakva je bila, pa makni „vodim te”
+  useEffect(() => { const f = (e: PageTransitionEvent) => { if (e.persisted) setVodim(false); }; window.addEventListener("pageshow", f); return () => window.removeEventListener("pageshow", f); }, []);
+  /** Na Stripe: stranica s izgledom Podruma ako je dostupna, inače dosadašnji link. */
+  const idi = async (p: "mjesecno" | "godisnje", otkazano: () => boolean = () => false) => {
+    const { data } = await sb.auth.getSession();
+    const adresa = await adresaPlacanja(p, v.id, email, data.session?.access_token);
+    if (!otkazano()) location.href = adresa;
+  };
   useEffect(() => {
     if (!plan) return;
     let vracen = false;
@@ -31,8 +39,9 @@ export default function Pretplata({ v, email, druge, onSwitch, onOtvoreno }: { v
     if (vracen || placeno(v)) return;
     // jednom, automatski: korisnik je plan već odabrao, pa ga ne pitamo ponovo. Ako se vrati sa Stripea bez plaćanja, vidi oba plana.
     setVodim(true);
-    const t = setTimeout(() => { location.href = linkZaPlacanje(plan === "godisnje" ? LINK_GODISNJE : LINK_MJESECNO, v.id, email); }, 900);
-    return () => clearTimeout(t);
+    let otkazano = false;
+    const t = setTimeout(() => { idi(plan, () => otkazano); }, 600);
+    return () => { otkazano = true; clearTimeout(t); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -66,7 +75,7 @@ export default function Pretplata({ v, email, druge, onSwitch, onOtvoreno }: { v
             <div className="text-left max-w-sm mx-auto">{plan && <KoraciKupnje plan={plan} korak={3} />}</div>
             <h1 className="text-2xl font-bold mb-1">{tr("3. Plaćanje karticom")}</h1>
             <p className="text-mute">{tr("Vodim te na Stripe. Nakon plaćanja vinarija se otvara sama.")}</p>
-            <a className="inline-block mt-3 underline font-semibold" href={linkZaPlacanje(plan === "godisnje" ? LINK_GODISNJE : LINK_MJESECNO, v.id, email)}>{tr("Otvori plaćanje ako se ne otvori samo")}</a>
+            {plan && <a className="inline-block mt-3 underline font-semibold" href={linkZaPlacanje(plan === "godisnje" ? LINK_GODISNJE : LINK_MJESECNO, v.id, email)}>{tr("Otvori plaćanje ako se ne otvori samo")}</a>}
           </div>
         ) : cekam ? (
           <div className="rounded-3xl bg-white shadow-xl p-8 text-center">
@@ -81,8 +90,8 @@ export default function Pretplata({ v, email, druge, onSwitch, onOtvoreno }: { v
             {isteklo && <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 mb-5 text-amber-950">{tr("Plaćanje još nije stiglo do nas. Ako je kartica terećena, osvježi stranicu za minutu ili nam se javi.")}{" "}<button className="underline font-semibold" onClick={() => location.reload()}>{tr("Osvježi")}</button></div>}
 
             <div className="grid md:grid-cols-2 gap-4 mb-6">
-              <Plan naslov={tr("Mjesečno")} cijena="49 €" po={tr("mjesečno")} opis={tr("Plaćaš iz mjeseca u mjesec, bez obveze.")} href={linkZaPlacanje(LINK_MJESECNO, v.id, email)} />
-              <Plan naslov={tr("Godišnje")} cijena="499 €" po={tr("godišnje")} opis={tr("Uštediš 89 € u odnosu na mjesečno plaćanje.")} oznaka={tr("Isplati se")} istaknuto href={linkZaPlacanje(LINK_GODISNJE, v.id, email)} />
+              <Plan naslov={tr("Mjesečno")} cijena="49 €" po={tr("mjesečno")} opis={tr("Plaćaš iz mjeseca u mjesec, bez obveze.")} href={linkZaPlacanje(LINK_MJESECNO, v.id, email)} onPlati={() => { setVodim(true); idi("mjesecno"); }} />
+              <Plan naslov={tr("Godišnje")} cijena="499 €" po={tr("godišnje")} opis={tr("Uštediš 89 € u odnosu na mjesečno plaćanje.")} oznaka={tr("Isplati se")} istaknuto href={linkZaPlacanje(LINK_GODISNJE, v.id, email)} onPlati={() => { setVodim(true); idi("godisnje"); }} />
             </div>
 
             {istekla && (
@@ -116,14 +125,14 @@ export default function Pretplata({ v, email, druge, onSwitch, onOtvoreno }: { v
   );
 }
 
-function Plan({ naslov, cijena, po, opis, href, oznaka, istaknuto }: { naslov: string; cijena: string; po: string; opis: string; href: string; oznaka?: string; istaknuto?: boolean }) {
+function Plan({ naslov, cijena, po, opis, href, oznaka, istaknuto, onPlati }: { naslov: string; cijena: string; po: string; opis: string; href: string; oznaka?: string; istaknuto?: boolean; onPlati: () => void }) {
   return (
     <div className={`rounded-3xl bg-white p-6 relative ${istaknuto ? "border-2 border-wine shadow-xl" : "border border-line shadow-sm"}`}>
       {oznaka && <span className="absolute -top-3 left-6 rounded-full bg-wine text-white text-[12.5px] font-bold px-3 py-1">{oznaka}</span>}
       <div className="font-semibold text-mute mb-1">{naslov}</div>
       <div className="flex items-baseline gap-1.5 mb-1"><span className="font-cond font-bold text-[44px] leading-none">{cijena}</span><span className="text-mute">{po}</span></div>
       <p className="text-[15px] text-stone-700 mb-5 min-h-[44px]">{opis}</p>
-      <a href={href} className={`flex items-center justify-center rounded-xl h-12 font-bold text-[17px] ${istaknuto ? "bg-wine text-white hover:bg-wine-dark" : "bg-stone-900 text-white hover:bg-stone-800"}`}>{tr("Plati karticom")}</a>
+      <a href={href} onClick={(e) => { e.preventDefault(); onPlati(); }} className={`flex items-center justify-center rounded-xl h-12 font-bold text-[17px] ${istaknuto ? "bg-wine text-white hover:bg-wine-dark" : "bg-stone-900 text-white hover:bg-stone-800"}`}>{tr("Plati karticom")}</a>
     </div>
   );
 }

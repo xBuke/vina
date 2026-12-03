@@ -27,3 +27,21 @@ export function linkZaPlacanje(osnova: string, vinarija: string, email: string) 
 export function portal(email: string) {
   return email ? `${PORTAL}?prefilled_email=${encodeURIComponent(email)}` : PORTAL;
 }
+
+/**
+ * Adresa stranice za plaćanje. Prvo traži stranicu s izgledom Podruma (/api/kupi); ako ona nije dostupna,
+ * vraća dosadašnji link za plaćanje, pa kupnja radi u oba slučaja.
+ */
+export async function adresaPlacanja(plan: "mjesecno" | "godisnje", vinarija: string, email: string, zeton: string | null | undefined): Promise<string> {
+  const rezerva = linkZaPlacanje(plan === "godisnje" ? LINK_GODISNJE : LINK_MJESECNO, vinarija, email);
+  if (!zeton) return rezerva;
+  let jezik = "hr";
+  try { jezik = localStorage.getItem("podrum-jezik") || "hr"; } catch { /* */ }
+  try {
+    const nadzor = new AbortController(); const t = setTimeout(() => nadzor.abort(), 8000);
+    const r = await fetch("/api/kupi", { method: "POST", signal: nadzor.signal, headers: { "content-type": "application/json", Authorization: `Bearer ${zeton}` }, body: JSON.stringify({ plan, vinarija, jezik }) });
+    clearTimeout(t);
+    const j = r.ok ? await r.json() : null;
+    return j?.url && /^https:\/\/checkout\.stripe\.com\//.test(j.url) ? j.url : rezerva;
+  } catch { return rezerva; }
+}
