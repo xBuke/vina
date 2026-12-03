@@ -12,11 +12,15 @@ export function placeno(v: StanjePretplate | null | undefined) {
   return !v.pretplata_do || new Date(v.pretplata_do).getTime() > Date.now() - 3 * 864e5;
 }
 
+/** Jezici koje Stripeova stranica za plaćanje ima; za ostale Stripe sam bira prema pregledniku. */
+const STRIPE_JEZIK: Record<string, string> = { hr: "hr", sl: "sl", en: "en" };
 export function linkZaPlacanje(osnova: string, vinarija: string, email: string) {
   const u = new URL(osnova);
   u.searchParams.set("client_reference_id", vinarija);
   if (email) u.searchParams.set("prefilled_email", email);
-  u.searchParams.set("locale", "hr");
+  let j = "hr";
+  try { j = localStorage.getItem("podrum-jezik") || "hr"; } catch { /* */ }
+  u.searchParams.set("locale", STRIPE_JEZIK[j] || "auto");
   return u.toString();
 }
 
