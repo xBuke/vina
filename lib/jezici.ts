@@ -55,10 +55,12 @@ export type PlanTekst = {
 type Tijek = { iz: string; u: string; l: string; vino: string; boca: string };
 export type Tekst = {
   nav: { prijava: string; drzava: string; jezik: string };
-  hero: { naslov: string; podnaslov: string; demo: string; sitno: string; plan: (vinarija: string, mjesto: string) => string; dodirni: string };
+  hero: { naslov: string; podnaslov: string; demo: string; sitno: string; plan: (vinarija: string, mjesto: string) => string; dodirni: string; cinjenice: string[] };
   prijedlog: { pitanje: (drzava: string) => string; da: string; ne: string; odakle: string };
   sazetak: { vino: string; kolicina: string; kapacitet: string; slobodno: string; uDemu: string };
   tijek: { naslov: string; uvod: string; k1: (x: Tijek) => [string, string]; k2: (x: Tijek) => [string, string]; k3: (x: Tijek) => [string, string]; jos: string; nadogradnje: string };
+  /** krug jedne berbe: osam koraka, [naziv, kada, što se tada upisuje] */
+  ciklus: { naslov: string; uvod: string; krug: [string, string, string][]; opet: string };
   uvoz: { naslov: string; usluga: [string, string]; sam: [string, string] };
   drzava: { naslov: (d: string) => string; puni: (v: string, m: string) => string; zajednicki: (v: string) => string; izjave: string; pilot: string; valuta: (z: string) => string };
   cijena: { naslov: string; mj: string; god: string; mjPo: string; godPo: string; napomena: string; odvojeno: string; kreniMj: string; kreniGod: string; kako: string; demo: string };
@@ -83,6 +85,7 @@ const hr: Tekst = {
     sitno: "Otvara se odmah, bez prijave i bez kartice. Dobivaš svoju kopiju.",
     plan: (v, m) => `${v}, ${m}. Izmišljena vinarija za demo.`,
     dodirni: "Dodirni posudu",
+    cinjenice: ["49 € mjesečno za cijelu vinariju, bez ograničenja broja korisnika", "Tankove, vina i stanje unesemo mi iz tvog Excela ili bilježnice", "Radi na mobitelu i računalu, bez instalacije"],
   },
   prijedlog: { pitanje: (d) => `Vinarija ti je u državi ${d}?`, da: "Pokaži taj primjer", ne: "Ne", odakle: "Odakle je tvoja vinarija?" },
   sazetak: { vino: "Vino", kolicina: "U posudi", kapacitet: "Stane", slobodno: "Slobodno", uDemu: "U demu ovu posudu možeš pretočiti, napuniti u boce ili joj upisati analizu." },
@@ -95,6 +98,7 @@ const hr: Tekst = {
     jos: "U istoj aplikaciji su i analize uz svako vino, berba po dovozima, otkup grožđa, prodaja i dnevnik koji se ne briše.",
     nadogradnje: "Aplikaciju stalno nadograđujemo. Nove mogućnosti dobivaš čim izađu, bez instalacije i bez doplate.",
   },
+  ciklus: { naslov: "Godina vina, od rezidbe do boce", uvod: "Svaka berba prođe isti krug, a dok jedna odležava, druga već raste. Podrum prati cijeli krug na jednom mjestu. Dodirni korak i vidi što tada upisuješ.", krug: [["Rezidba", "zima", "Posao u vinogradu zadaš kao zadatak po tabli, s rokom i osobom. Table su ucrtane na satelitskoj karti, s površinom i brojem trsova."], ["Zaštita", "proljeće i ljeto", "Svako prskanje s tablom, sredstvom i dozom. Aplikacija broji karencu i upozorava da se ne bere prije isteka, a evidenciju ispišeš za inspekciju."], ["Dozrijevanje", "srpanj i kolovoz", "Satelitska snimka pokazuje koliko je koja tabla zelena i javlja kad neka zaostaje. Uzorci grožđa crtaju krivulju šećera i kiselina, uz prognozu za vinograd."], ["Berba i otkup", "kolovoz do listopada", "Svaki dovoz na vagu je jedan upis: tabla, sorta, kilogrami i šećer. Za kupljeno grožđe vodiš dobavljača, cijenu, dug, isplate i otkupni list."], ["Vrenje", "jesen", "Temperatura po tanku s granicama i upozorenjem, sredstva s dozom koju aplikacija preračuna u grame, analize mošta i mladog vina."], ["Pretakanje i odležavanje", "zima i dalje", "Pretakanja i kupaže u nekoliko dodira. Svaka bačva ima karticu s hrastom, paljenjem i upozorenjem na Brett. Inventura podruma s mobitelom."], ["Punjenje", "kad je vino spremno", "Punjenje skida litre iz tanka, a boce, čepove, kapice, etikete i kartone sa zalihe. Vidiš inventuru ambalaže i što treba naručiti. Boce odležavaju do datuma koji zadaš."], ["Prodaja", "cijele godine", "Boce i rinfuza s cijenama, kupci i promet po mjesecima. Arhivska vina s kušanjima i e-etikete s QR kodom."]], opet: "A u vinogradu je opet vrijeme za rezidbu." },
   uvoz: {
     naslov: "Kako počinješ sa svojim podacima",
     usluga: ["Mi unesemo umjesto tebe", "Pošalji Excel, bilježnicu ili fotografije papira s popisom tankova, vina i stanja. Unesemo ih, a ti provjeriš. To je usluga pri uvođenju i uključena je u pretplatu."],
@@ -149,6 +153,7 @@ const en: Tekst = {
     sitno: "Opens straight away, no sign-up and no card. You get your own copy.",
     plan: (v, m) => `${v}, ${m}. A made-up winery for the demo.`,
     dodirni: "Tap a vessel",
+    cinjenice: ["€49 a month for the whole winery, with no limit on users", "We enter your tanks, wines and volumes from your Excel file or notebook", "Works on phone and computer, nothing to install"],
   },
   prijedlog: { pitanje: (d) => `Is your winery in ${d}?`, da: "Show that example", ne: "No", odakle: "Where is your winery?" },
   sazetak: { vino: "Wine", kolicina: "In the vessel", kapacitet: "Holds", slobodno: "Free", uDemu: "In the demo you can rack this vessel, bottle from it or add an analysis." },
@@ -161,6 +166,7 @@ const en: Tekst = {
     jos: "The same app keeps analyses with every wine, harvest by delivery, grape purchases, sales and a log that cannot be erased.",
     nadogradnje: "We keep improving the app. New features reach you as soon as they are released, with nothing to install and no extra charge.",
   },
+  ciklus: { naslov: "A year of wine, from pruning to bottle", uvod: "Every vintage goes round the same circle, and while one is ageing the next is already growing. Podrum keeps the whole circle in one place. Tap a step to see what you record then.", krug: [["Pruning", "winter", "Vineyard work is set as a task per plot, with a deadline and a person. Plots are drawn on a satellite map, with area and vine count."], ["Plant protection", "spring and summer", "Every spraying with plot, product and dose. The app counts the withholding period and warns against picking early, and the record prints for inspections."], ["Ripening", "July and August", "Satellite imagery shows how green each plot is and flags one that falls behind. Grape samples draw the sugar and acid curve, with a forecast for the vineyard."], ["Harvest and grape purchases", "August to October", "Each delivery to the scale is one entry: plot, variety, kilograms and sugar. For bought grapes you keep the supplier, price, what is owed, payments and a purchase slip."], ["Fermentation", "autumn", "Temperature per tank with limits and a warning, additions with a dose the app converts to grams, analyses of must and young wine."], ["Racking and ageing", "winter onwards", "Racking and blending in a few taps. Every barrel has a card with oak, toast and a Brett warning. Cellar stocktake from your phone."], ["Bottling", "when the wine is ready", "Bottling takes litres out of the tank and bottles, corks, capsules, labels and cartons out of stock. You see packaging stock and what to order. Bottles age until the date you set."], ["Sales", "all year", "Bottles and bulk wine with prices, customers and monthly turnover. Library wines with tasting notes and QR e-labels."]], opet: "And in the vineyard it is time to prune again." },
   uvoz: {
     naslov: "Starting with your own data",
     usluga: ["We enter it for you", "Send your Excel file, notebook or photos of paper lists of tanks, wines and volumes. We enter them and you check. This is an onboarding service included in the subscription."],
@@ -215,6 +221,7 @@ const sl: Tekst = {
     sitno: "Odpre se takoj, brez prijave in brez kartice. Dobiš svojo kopijo.",
     plan: (v, m) => `${v}, ${m}. Izmišljena klet za demo.`,
     dodirni: "Dotakni se posode",
+    cinjenice: ["49 € na mesec za vso klet, brez omejitve števila uporabnikov", "Tanke, vina in stanje vnesemo mi iz tvojega Excela ali zvezka", "Deluje na telefonu in računalniku, brez namestitve"],
   },
   prijedlog: { pitanje: (d) => `Je tvoja klet v državi ${d}?`, da: "Pokaži ta primer", ne: "Ne", odakle: "Od kod je tvoja klet?" },
   sazetak: { vino: "Vino", kolicina: "V posodi", kapacitet: "Prostornina", slobodno: "Prosto", uDemu: "V demu lahko to posodo pretočiš, napolniš v steklenice ali ji vpišeš analizo." },
@@ -227,6 +234,7 @@ const sl: Tekst = {
     jos: "V isti aplikaciji so tudi analize ob vsakem vinu, trgatev po dovozih, odkup grozdja, prodaja in dnevnik, ki se ne briše.",
     nadogradnje: "Aplikacijo nenehno nadgrajujemo. Nove možnosti dobiš takoj, ko izidejo, brez namestitve in brez doplačila.",
   },
+  ciklus: { naslov: "Leto vina, od rezi do steklenice", uvod: "Vsak letnik gre skozi isti krog, in medtem ko eden zori, drugi že raste. Podrum spremlja ves krog na enem mestu. Dotakni se koraka in poglej, kaj takrat vpisuješ.", krug: [["Rez", "zima", "Delo v vinogradu zadaš kot nalogo po parceli, z rokom in osebo. Parcele so vrisane na satelitski karti, s površino in številom trt."], ["Varstvo", "pomlad in poletje", "Vsako škropljenje s parcelo, sredstvom in odmerkom. Aplikacija šteje karenco in opozori, da se ne trga pred iztekom, evidenco pa izpišeš za inšpekcijo."], ["Dozorevanje", "julij in avgust", "Satelitski posnetek pokaže, kako zelena je katera parcela, in sporoči, ko katera zaostaja. Vzorci grozdja rišejo krivuljo sladkorja in kislin, z napovedjo za vinograd."], ["Trgatev in odkup", "avgust do oktober", "Vsak dovoz na tehtnico je en vpis: parcela, sorta, kilogrami in sladkor. Za kupljeno grozdje vodiš dobavitelja, ceno, dolg, izplačila in odkupni list."], ["Vrenje", "jesen", "Temperatura po tanku z mejami in opozorilom, sredstva z odmerkom, ki ga aplikacija preračuna v grame, analize mošta in mladega vina."], ["Pretoki in zorenje", "zima in naprej", "Pretoki in zvrsti v nekaj dotikih. Vsak sod ima kartico s hrastom, žganjem in opozorilom na Brett. Inventura kleti s telefonom."], ["Polnjenje", "ko je vino pripravljeno", "Polnjenje odpiše litre iz tanka ter steklenice, zamaške, kapice, etikete in kartone z zaloge. Vidiš inventuro embalaže in kaj je treba naročiti. Steklenice zorijo do datuma, ki ga določiš."], ["Prodaja", "vse leto", "Steklenice in odprto vino s cenami, kupci in promet po mesecih. Arhivska vina s pokušinami in e-etikete s kodo QR."]], opet: "V vinogradu pa je spet čas za rez." },
   uvoz: {
     naslov: "Kako začneš s svojimi podatki",
     usluga: ["Vnesemo namesto tebe", "Pošlji Excel, zvezek ali fotografije seznamov tankov, vin in stanja. Vnesemo jih, ti pa preveriš. To je storitev ob uvedbi in je vključena v naročnino."],
@@ -281,6 +289,7 @@ const sr: Tekst = {
     sitno: "Otvara se odmah, bez prijave i bez kartice. Dobijaš svoju kopiju.",
     plan: (v, m) => `${v}, ${m}. Izmišljena vinarija za demo.`,
     dodirni: "Dodirni sud",
+    cinjenice: ["49 € mesečno za celu vinariju, bez ograničenja broja korisnika", "Tankove, vina i stanje unesemo mi iz tvog Excela ili sveske", "Radi na mobilnom i računaru, bez instalacije"],
   },
   prijedlog: { pitanje: (d) => `Vinarija ti je u državi ${d}?`, da: "Prikaži taj primer", ne: "Ne", odakle: "Odakle je tvoja vinarija?" },
   sazetak: { vino: "Vino", kolicina: "U sudu", kapacitet: "Zapremina", slobodno: "Slobodno", uDemu: "U demu ovaj sud možeš da pretočiš, napuniš u flaše ili mu upišeš analizu." },
@@ -293,6 +302,7 @@ const sr: Tekst = {
     jos: "U istoj aplikaciji su i analize uz svako vino, berba po dovozima, otkup grožđa, prodaja i dnevnik koji se ne briše.",
     nadogradnje: "Aplikaciju stalno nadograđujemo. Nove mogućnosti dobijaš čim izađu, bez instalacije i bez doplate.",
   },
+  ciklus: { naslov: "Godina vina, od rezidbe do flaše", uvod: "Svaka berba prođe isti krug, a dok jedna odležava, druga već raste. Podrum prati ceo krug na jednom mestu. Dodirni korak i vidi šta tada upisuješ.", krug: [["Rezidba", "zima", "Posao u vinogradu zadaš kao zadatak po parceli, sa rokom i osobom. Parcele su ucrtane na satelitskoj mapi, sa površinom i brojem čokota."], ["Zaštita", "proleće i leto", "Svako prskanje sa parcelom, sredstvom i dozom. Aplikacija broji karencu i upozorava da se ne bere pre isteka, a evidenciju odštampaš za inspekciju."], ["Sazrevanje", "jul i avgust", "Satelitski snimak pokazuje koliko je koja parcela zelena i javlja kad neka zaostaje. Uzorci grožđa crtaju krivu šećera i kiselina, uz prognozu za vinograd."], ["Berba i otkup", "avgust do oktobra", "Svaki dovoz na vagu je jedan upis: parcela, sorta, kilogrami i šećer. Za kupljeno grožđe vodiš dobavljača, cenu, dug, isplate i otkupni list."], ["Vrenje", "jesen", "Temperatura po tanku sa granicama i upozorenjem, sredstva sa dozom koju aplikacija preračuna u grame, analize šire i mladog vina."], ["Pretakanje i odležavanje", "zima i dalje", "Pretakanja i kupaže u nekoliko dodira. Svako bure ima karticu sa hrastom, paljenjem i upozorenjem na Brett. Inventar podruma sa mobilnog."], ["Punjenje", "kad je vino spremno", "Punjenje skida litre iz tanka, a flaše, čepove, kapice, etikete i kutije sa zalihe. Vidiš inventar ambalaže i šta treba da se naruči. Flaše odležavaju do datuma koji zadaš."], ["Prodaja", "cele godine", "Flaše i rinfuz sa cenama, kupci i promet po mesecima. Arhivska vina sa degustacijama i e-etikete sa QR kodom."]], opet: "A u vinogradu je opet vreme za rezidbu." },
   uvoz: {
     naslov: "Kako počinješ sa svojim podacima",
     usluga: ["Mi unesemo umesto tebe", "Pošalji Excel, svesku ili fotografije spiskova tankova, vina i stanja. Unesemo ih, a ti proveriš. To je usluga pri uvođenju i uključena je u pretplatu."],
@@ -347,6 +357,7 @@ const mk: Tekst = {
     sitno: "Се отвора веднаш, без најава и без картичка. Добиваш своја копија.",
     plan: (v, m) => `${v}, ${m}. Измислена винарија за демото.`,
     dodirni: "Допри сад",
+    cinjenice: ["49 € месечно за целата винарија, без ограничување на бројот корисници", "Танковите, вината и состојбата ги внесуваме ние од твојот Excel или тетратка", "Работи на мобилен и компјутер, без инсталација"],
   },
   prijedlog: { pitanje: (d) => `Винаријата ти е во ${d}?`, da: "Покажи го тој пример", ne: "Не", odakle: "Од каде е твојата винарија?" },
   sazetak: { vino: "Вино", kolicina: "Во садот", kapacitet: "Зафатнина", slobodno: "Слободно", uDemu: "Во демото овој сад можеш да го преточиш, да наполниш шишиња или да му внесеш анализа." },
@@ -359,6 +370,7 @@ const mk: Tekst = {
     jos: "Во истата апликација се и анализите кај секое вино, бербата по испораки, откупот на грозје, продажбата и дневник што не се брише.",
     nadogradnje: "Апликацијата постојано ја надградуваме. Новите можности ги добиваш штом излезат, без инсталација и без доплата.",
   },
+  ciklus: { naslov: "Година на виното, од резидба до шише", uvod: "Секоја берба го поминува истиот круг, а додека една одлежува, другата веќе расте. Podrum го следи целиот круг на едно место. Допри чекор и види што внесуваш тогаш.", krug: [["Резидба", "зима", "Работата во лозјето ја задаваш како задача по парцела, со рок и лице. Парцелите се вцртани на сателитска карта, со површина и број на пенушки."], ["Заштита", "пролет и лето", "Секое прскање со парцела, средство и доза. Апликацијата ја брои каренцата и предупредува да не се бере пред истекот, а евиденцијата ја печатиш за инспекција."], ["Зреење", "јули и август", "Сателитската снимка покажува колку е зелена секоја парцела и јавува кога некоја заостанува. Примероците грозје ја цртаат кривата на шеќер и киселини, со прогноза за лозјето."], ["Берба и откуп", "август до октомври", "Секој довоз на вага е еден внес: парцела, сорта, килограми и шеќер. За купено грозје водиш добавувач, цена, долг, исплати и откупен лист."], ["Вриење", "есен", "Температура по танк со граници и предупредување, средства со доза што апликацијата ја претвора во грами, анализи на шира и младо вино."], ["Претакање и одлежување", "зима и понатаму", "Претакања и купажи со неколку допири. Секое буре има картичка со даб, печење и предупредување за Brett. Попис на визбата од мобилен."], ["Полнење", "кога виното е подготвено", "Полнењето ги симнува литрите од танкот, а шишињата, тапите, капиците, етикетите и кутиите од залихата. Го гледаш пописот на амбалажа и што треба да се нарача. Шишињата одлежуваат до датумот што ќе го зададеш."], ["Продажба", "цела година", "Шишиња и рефус со цени, купувачи и промет по месеци. Архивски вина со дегустации и е-етикети со QR код."]], opet: "А во лозјето повторно е време за резидба." },
   uvoz: {
     naslov: "Како почнуваш со своите податоци",
     usluga: ["Ние внесуваме наместо тебе", "Испрати Excel, тетратка или фотографии од списоците со танкови, вина и состојба. Ги внесуваме, а ти проверуваш. Тоа е услуга при воведување и е вклучена во претплатата."],
@@ -413,6 +425,7 @@ const sq: Tekst = {
     sitno: "Hapet menjëherë, pa regjistrim dhe pa kartë. Merr kopjen tënde.",
     plan: (v, m) => `${v}, ${m}. Kantinë e trilluar për demon.`,
     dodirni: "Prek një enë",
+    cinjenice: ["49 € në muaj për gjithë kantinën, pa kufi në numrin e përdoruesve", "Rezervuarët, verërat dhe gjendjen i fusim ne nga Excel-i ose fletorja jote", "Punon në telefon dhe kompjuter, pa instalim"],
   },
   prijedlog: { pitanje: (d) => `Kantina jote është në ${d}?`, da: "Shfaq atë shembull", ne: "Jo", odakle: "Ku ndodhet kantina jote?" },
   sazetak: { vino: "Vera", kolicina: "Në enë", kapacitet: "Vëllimi", slobodno: "E lirë", uDemu: "Në demo mund ta transferosh këtë enë, të mbushësh shishe prej saj ose t'i shtosh një analizë." },
@@ -425,6 +438,7 @@ const sq: Tekst = {
     jos: "Në të njëjtin aplikacion janë edhe analizat pranë çdo vere, vjelja sipas dorëzimeve, blerja e rrushit, shitja dhe një ditar që nuk fshihet.",
     nadogradnje: "Aplikacionin e përmirësojmë vazhdimisht. Veçoritë e reja i merr sapo dalin, pa instalim dhe pa pagesë shtesë.",
   },
+  ciklus: { naslov: "Viti i verës, nga krasitja te shishja", uvod: "Çdo vjelje kalon të njëjtin rreth, dhe ndërsa njëra vjetërohet, tjetra tashmë po rritet. Podrum e ndjek gjithë rrethin në një vend. Prek një hap dhe shiko çfarë regjistron atëherë.", krug: [["Krasitja", "dimër", "Punën në vresht e cakton si detyrë për çdo parcelë, me afat dhe person. Parcelat janë vizatuar në hartë satelitore, me sipërfaqen dhe numrin e hardhive."], ["Mbrojtja", "pranverë dhe verë", "Çdo spërkatje me parcelën, preparatin dhe dozën. Aplikacioni numëron karencën dhe paralajmëron të mos vilet para kohe, ndërsa regjistrin e printon për inspektimin."], ["Pjekja", "korrik dhe gusht", "Pamja satelitore tregon sa e gjelbër është çdo parcelë dhe lajmëron kur njëra mbetet pas. Mostrat e rrushit vizatojnë lakoren e sheqerit dhe aciditetit, me parashikimin për vreshtin."], ["Vjelja dhe blerja e rrushit", "gusht deri tetor", "Çdo dorëzim në peshore është një regjistrim: parcela, varieteti, kilogramët dhe sheqeri. Për rrushin e blerë mban furnitorin, çmimin, borxhin, pagesat dhe fletën e blerjes."], ["Fermentimi", "vjeshtë", "Temperatura për çdo rezervuar me kufij dhe paralajmërim, shtesat me dozë që aplikacioni e kthen në gramë, analizat e mushtit dhe të verës së re."], ["Transferimi dhe vjetërimi", "dimër e më tej", "Transferime dhe përzierje me disa prekje. Çdo fuçi ka kartelë me lisin, pjekjen dhe paralajmërimin për Brett. Inventari i kantinës nga telefoni."], ["Mbushja", "kur vera është gati", "Mbushja heq litrat nga rezervuari, dhe shishet, tapat, kapsulat, etiketat e kartonët nga stoku. Sheh inventarin e ambalazhit dhe çfarë duhet porositur. Shishet vjetërohen deri në datën që cakton."], ["Shitja", "gjatë gjithë vitit", "Shishe dhe verë me shumicë me çmime, blerësit dhe qarkullimi sipas muajve. Verëra arkivi me degustime dhe e-etiketa me kod QR."]], opet: "Dhe në vresht është sërish koha për krasitje." },
   uvoz: {
     naslov: "Si fillon me të dhënat e tua",
     usluga: ["I fusim ne për ty", "Dërgo Excel-in, fletoren ose foto të listave të rezervuarëve, verërave dhe gjendjes. Ne i fusim dhe ti i kontrollon. Ky është shërbim gjatë fillimit dhe përfshihet në abonim."],

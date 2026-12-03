@@ -38,7 +38,7 @@ export default function Landing({ jezik, setJezik, trziste, setTrziste, prijedlo
   // dio stvarnog plana: prva prostorija, betonske posude, drvena posuda i prvi red bačava
   const tankovi = d.posude.filter((p) => p.vrsta === "tank");
   const max = Math.max(1000, ...tankovi.map((p) => p.litraza || 0));
-  const izbor = ["T2", "T3", "B1", "J1", "V1", "T7", "T8"].map(po).filter((p): p is NonNullable<typeof p> => !!p && p.vrsta === "tank");
+  const izbor = ["T2", "T3", "B1", "J1", "V1", "T7"].map(po).filter((p): p is NonNullable<typeof p> => !!p && p.vrsta === "tank");
   const sveBacve = d.posude.filter((p) => p.vrsta === "bacva");
   const bacve = [...sveBacve.slice(0, 8), ...sveBacve.slice(-4)];
 
@@ -97,6 +97,9 @@ export default function Landing({ jezik, setJezik, trziste, setTrziste, prijedlo
             <button onClick={onDemo} className={gumb}>{t.hero.demo}</button>
             <p className="text-mute text-[15px] mt-3">{t.hero.sitno}</p>
             {t.appJezik && <p className="text-mute text-[14px] mt-1">{t.appJezik}</p>}
+            <ul className="mt-8 border-t border-line max-w-[30rem]">
+              {t.hero.cinjenice.map((c) => <li key={c} className="py-2.5 border-b border-line text-[15.5px]">{c}</li>)}
+            </ul>
           </div>
         </div>
 
@@ -124,7 +127,9 @@ export default function Landing({ jezik, setJezik, trziste, setTrziste, prijedlo
         </div>
       </section>
 
-      <section className="bg-white border-y border-line">
+      <Ciklus t={t.ciklus} />
+
+      <section>
         <div className={`${W} py-14 md:py-20`}>
           <h2 className="text-[28px] md:text-[36px] font-bold tracking-tight">{t.tijek.naslov}</h2>
           <p className="text-mute text-lg mt-2 max-w-[40rem]">{t.tijek.uvod}</p>
@@ -141,12 +146,12 @@ export default function Landing({ jezik, setJezik, trziste, setTrziste, prijedlo
               </li>
             ))}
           </ol>
-          <p className="mt-10 max-w-[44rem]">{t.tijek.jos}</p>
-          <p className="mt-2 max-w-[44rem] font-semibold">{t.tijek.nadogradnje}</p>
+          <p className="mt-10 max-w-[44rem]">{t.tijek.nadogradnje}</p>
         </div>
       </section>
 
-      <section className={`${W} py-14 md:py-20 grid lg:grid-cols-2 gap-x-14 gap-y-12`}>
+      <section className="bg-white border-y border-line">
+        <div className={`${W} py-14 md:py-20 grid lg:grid-cols-2 gap-x-14 gap-y-12`}>
         <div>
           <h2 className="text-[26px] md:text-[30px] font-bold tracking-tight mb-5">{t.uvoz.naslov}</h2>
           <h3 className="text-lg font-bold">{t.uvoz.usluga[0]}</h3>
@@ -162,9 +167,10 @@ export default function Landing({ jezik, setJezik, trziste, setTrziste, prijedlo
             <li>{t.drzava.valuta(znakValute(tr.valutaZapisa))}</li>
           </ul>
         </div>
+        </div>
       </section>
 
-      <section className="bg-white border-y border-line">
+      <section>
         <div className={`${W} py-14 md:py-20 grid lg:grid-cols-2 gap-x-14 gap-y-12`}>
           <div>
             <h2 className="text-[28px] md:text-[36px] font-bold tracking-tight mb-5">{t.cijena.naslov}</h2>
@@ -198,11 +204,11 @@ export default function Landing({ jezik, setJezik, trziste, setTrziste, prijedlo
         </div>
       </section>
 
-      <section className={`${W} py-12 md:py-16`}>
+      <section className="bg-white border-t border-line"><div className={`${W} py-12 md:py-16`}>
         <h2 className="text-[26px] md:text-[30px] font-bold tracking-tight">{t.kontakt.naslov}</h2>
         <p className="text-mute text-lg mt-2 mb-4 max-w-[36rem]">{t.kontakt.tekst}</p>
         <Kontakt />
-      </section>
+      </div></section>
 
       <div className="lg:hidden sticky bottom-0 z-20 border-t border-line bg-paper/95 backdrop-blur px-4 pt-2 pb-[max(8px,env(safe-area-inset-bottom))]">
         <button onClick={onDemo} className={`${gumb} w-full !min-h-12 !text-[16px]`}>{t.hero.demo}</button>
@@ -212,6 +218,57 @@ export default function Landing({ jezik, setJezik, trziste, setTrziste, prijedlo
         <div className={`${W} py-8 text-sm text-mute`}>{t.podnozje}</div>
       </footer>
     </main>
+  );
+}
+
+/** Krug jedne berbe, od rezidbe do boce i natrag. Osam koraka na prstenu; odabrani korak kaže što se tada upisuje. */
+function Ciklus({ t }: { t: { naslov: string; uvod: string; krug: [string, string, string][]; opet: string } }) {
+  const [i, setI] = useState(0);
+  const n = t.krug.length, R = 150, C = 190;
+  const tocka = (k: number, r = R) => { const a = (k / n) * 2 * Math.PI - Math.PI / 2; return [C + r * Math.cos(a), C + r * Math.sin(a)] as const; };
+  const luk = (k: number) => { const [x0, y0] = tocka(k), [x1, y1] = tocka(k + 1); return `M${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1}`; };
+  return (
+    <section className="bg-white border-y border-line" data-ciklus>
+      <div className={`${W} py-14 md:py-20`}>
+        <h2 className="text-[28px] md:text-[40px] font-bold tracking-tight leading-[1.08] max-w-[22ch]">{t.naslov}</h2>
+        <p className="text-mute text-lg mt-3 max-w-[40rem]">{t.uvod}</p>
+        <div className="mt-8 md:mt-10 grid lg:grid-cols-[380px_minmax(0,1fr)] gap-8 lg:gap-14 items-start">
+          <div className="mx-auto w-full max-w-[300px] lg:max-w-none lg:sticky lg:top-6">
+            <svg viewBox="0 0 380 380" className="w-full h-auto" role="img" aria-label={t.naslov}>
+              <circle cx={C} cy={C} r={R} fill="none" stroke="#e7e1d9" strokeWidth="14" />
+              {Array.from({ length: i + 1 }, (_, k) => <path key={k} d={luk(k)} fill="none" stroke="#7d1631" strokeWidth="14" strokeOpacity={k === i ? 1 : 0.28} />)}
+              {t.krug.map(([naziv], k) => {
+                const [x, y] = tocka(k), on = k === i;
+                return (
+                  <g key={naziv} onClick={() => setI(k)} className="cursor-pointer">
+                    <circle cx={x} cy={y} r="26" fill="transparent" />
+                    <circle cx={x} cy={y} r={on ? 19 : 15} fill={on ? "#7d1631" : "#fff"} stroke={on ? "#7d1631" : "#26231f"} strokeWidth="2" />
+                    <text x={x} y={y + 5.5} textAnchor="middle" fontSize="15" fontWeight="700" fontFamily="Archivo, sans-serif" fill={on ? "#fff" : "#26231f"}>{k + 1}</text>
+                  </g>
+                );
+              })}
+              <text x={C} y={C - 8} textAnchor="middle" fontSize="13" fontFamily="Archivo, sans-serif" fill="#6b625a">{t.krug[i][1]}</text>
+              <foreignObject x={C - 100} y={C - 2} width="200" height="70"><div className="text-center font-bold text-[21px] leading-tight">{t.krug[i][0]}</div></foreignObject>
+            </svg>
+          </div>
+          <ol>
+            {t.krug.map(([naziv, kada, tekst], k) => {
+              const on = k === i;
+              return (
+                <li key={naziv} className="border-b border-line first:border-t">
+                  <button onClick={() => setI(k)} aria-expanded={on} className="w-full text-left py-3 grid grid-cols-[2rem_1fr] gap-x-2 items-baseline focus-visible:outline-2 focus-visible:outline-wine">
+                    <span className={`font-cond font-bold text-[22px] leading-none tabular ${on ? "text-wine" : "text-mute"}`}>{k + 1}</span>
+                    <span className="flex flex-wrap items-baseline gap-x-3"><span className={`font-bold text-[18px] ${on ? "text-wine" : ""}`}>{naziv}</span><span className="text-mute text-[14.5px]">{kada}</span></span>
+                    {on && <span className="col-start-2 mt-1.5 text-[16px] leading-relaxed max-w-[40rem]">{tekst}</span>}
+                  </button>
+                </li>
+              );
+            })}
+            <li className="py-3 grid grid-cols-[2rem_1fr] gap-x-2 text-mute"><span aria-hidden className="text-[18px] leading-none">↻</span><button onClick={() => setI(0)} className="text-left underline underline-offset-2">{t.opet}</button></li>
+          </ol>
+        </div>
+      </div>
+    </section>
   );
 }
 
