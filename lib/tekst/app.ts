@@ -1,6 +1,10 @@
 // Rječnik aplikacije iza prijave: hrvatski izvor → [en, sl, sr, mk, sq]. Tekst kojeg ovdje nema prikazuje se na hrvatskom.
 // Dodavanje: omotaj tekst u tr("…") u komponenti i dodaj redak ovdje.
 export const RJECNIK: Record<string, [string, string, string, string, string]> = {
+  "Otvaram demo…": ["Opening the demo…", "Odpiram demo…", "Otvaram demo…", "Го отворам демото…", "Po hap demon…"],
+  "Izađi iz dema": ["Leave the demo", "Izhod iz dema", "Izađi iz demoa", "Излези од демото", "Dil nga demoja"],
+  "Želiš ovako voditi svoj podrum?": ["Want to run your own cellar like this?", "Želiš tako voditi svojo klet?", "Želiš ovako da vodiš svoj podrum?", "Сакаш вака да ја водиш својата визба?", "Dëshiron ta mbash kështu kantinën tënde?"],
+  "Otvori svoju vinariju: e-mail, naziv i plaćanje karticom.": ["Open your own winery: email, name and card payment.", "Odpri svojo klet: e-pošta, ime in plačilo s kartico.", "Otvori svoju vinariju: e-mail, naziv i plaćanje karticom.", "Отвори своја винарија: е-пошта, име и плаќање со картичка.", "Hap kantinën tënde: email, emër dhe pagesë me kartë."],
   "zajednički primjer, lokalne evidencije su u pripremi": ["shared example, local records are in preparation", "skupni primer, lokalne evidence so v pripravi", "zajednički primer, lokalne evidencije su u pripremi", "заеднички пример, локалните евиденции се во подготовка", "shembull i përbashkët, regjistrat vendas janë në përgatitje"],
   "lokalne evidencije su u pripremi": ["local records are in preparation", "lokalne evidence so v pripravi", "lokalne evidencije su u pripremi", "локалните евиденции се во подготовка", "regjistrat vendas janë në përgatitje"],
   "Preskoči na sadržaj": ["Skip to content", "Preskoči na vsebino", "Preskoči na sadržaj", "Прескокни на содржината", "Kalo te përmbajtja"],

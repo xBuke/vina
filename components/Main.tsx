@@ -60,7 +60,7 @@ const DNO: Item[] = [
 const SVE = [...GRUPE.flatMap((g) => g.items), ...DNO, { k: "slozi", l: "Složi podrum", d: "" }, { k: "vise", l: "Više", d: "" }];
 const MOB = ["pregled", "podrum", "vinograd", "zadaci", "vise"];
 
-export default function Main({ email, vinarije, onSwitch, onNew, onReload, jezik, setJezik }: { jezik: Jezik; setJezik: (j: Jezik) => void; email: string; vinarije: { id: string; naziv: string }[]; onSwitch: (id: string) => void; onNew: () => void; onReload: (id: string) => void }) {
+export default function Main({ email, vinarije, onSwitch, onNew, onReload, jezik, setJezik, gost, onKupi, onIzlaz }: { jezik: Jezik; setJezik: (j: Jezik) => void; gost?: boolean; onKupi?: (plan: "mjesecno" | "godisnje") => void; onIzlaz?: () => void; email: string; vinarije: { id: string; naziv: string }[]; onSwitch: (id: string) => void; onNew: () => void; onReload: (id: string) => void }) {
   const { data, toast, setToast, undo, panel, close, open, userId } = useStore();
   const [view, setView] = useState<string>("pregled");
 
@@ -190,8 +190,18 @@ export default function Main({ email, vinarije, onSwitch, onNew, onReload, jezik
               <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 md:mt-0">
                 <button onClick={pokreniVodic} className="underline font-semibold min-h-9">{tr("Vodič")}</button>
                 <button onClick={ispocetka} className="underline font-semibold min-h-9">{tr("Vrati demo na početak")}</button>
-                <button onClick={onNew} className="underline font-semibold min-h-9">{tr("Napravi svoju vinariju")}</button>
+                {!gost && <button onClick={onNew} className="underline font-semibold min-h-9">{tr("Napravi svoju vinariju")}</button>}
+                {gost && <button onClick={onIzlaz} className="underline font-semibold min-h-9">{tr("Izađi iz dema")}</button>}
               </div>
+            </div>
+          </div>
+        )}
+        {gost && v.je_demo && v.kopija_od && (
+          <div className="bg-white border-b border-line" data-kupi>
+            <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px]">
+              <p className="mr-auto"><b>{tr("Želiš ovako voditi svoj podrum?")}</b>{" "}{tr("Otvori svoju vinariju: e-mail, naziv i plaćanje karticom.")}</p>
+              <button onClick={() => onKupi?.("mjesecno")} className="rounded-lg border border-ink px-3 h-10 font-bold whitespace-nowrap">{tr("Mjesečno")} · 49 €</button>
+              <button onClick={() => onKupi?.("godisnje")} className="rounded-lg bg-wine text-white px-3 h-10 font-bold whitespace-nowrap">{tr("Godišnje")} · 499 €</button>
             </div>
           </div>
         )}

@@ -7,7 +7,7 @@ import type { Data } from "@/lib/types";
 import Login from "@/components/Login";
 import Landing from "@/components/Landing";
 import { odabraniJezik, pocetniJezik, spremiJezik, T, type Jezik } from "@/lib/jezici";
-import { postaviJezikApp } from "@/lib/i18n";
+import { postaviJezikApp, tr } from "@/lib/i18n";
 import { PODRAZUMIJEVANO, spremiTrziste, spremljenoTrziste, trziste as profilTrzista, trzisteIzMreze, trzisteIzPoveznice, trzisteIzPreglednika, type Trziste } from "@/lib/trzista";
 import { PREDLOSCI, predlozakPoTokenu } from "@/lib/predlosci";
 import Onboarding from "@/components/Onboarding";
@@ -32,6 +32,7 @@ export default function Page() {
   const [prijedlog, setPrijedlog] = useState<Trziste | null>(null);
   const [pitajDrzavu, setPitajDrzavu] = useState(false);
   const [demoNema, setDemoNema] = useState<string | null>(null);
+  const [otvaramDemo, setOtvaramDemo] = useState(false);
   const odaberiTrziste = (k: Trziste) => {
     setTrz(k); spremiTrziste(k); setPrijedlog(null); setPitajDrzavu(false);
     // poveznica prati izbor, da se može kopirati i poslati
@@ -104,6 +105,18 @@ export default function Page() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.user.id]);
 
+  const gost = !!session?.user.is_anonymous;
+  /** Iz dema na kupnju: gost nema e-mail, pa se odjavljuje i ide na tri koraka (e-mail, naziv vinarije, plaćanje). */
+  const kupi = (plan: "mjesecno" | "godisnje") => {
+    try { localStorage.setItem("podrum-plan", plan); localStorage.removeItem("podrum-demo-token"); localStorage.removeItem("podrum-vinarija"); } catch {}
+    setPrikaz("prijava"); sb.auth.signOut(); window.scrollTo(0, 0);
+  };
+  const izadjiIzDema = () => { try { localStorage.removeItem("podrum-vinarija"); } catch {} setPrikaz("naslovna"); sb.auth.signOut(); };
+  // gost koji je ostao bez demo vinarije ne ide na otvaranje prave vinarije (nema e-mail), nego natrag na naslovnicu
+  useEffect(() => {
+    if (gost && clanstva !== null && !vid && !demoNema) izadjiIzDema();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gost, clanstva, vid, demoNema]);
   const odabrana = clanstva?.find((c) => c.vinarija_id === vid);
   const zakljucano = !!odabrana && !jeAdmin && !placeno(odabrana.podrum_vinarije);
 
@@ -130,16 +143,27 @@ export default function Page() {
   if (err) return <Center><p className="text-lg max-w-sm">{err}</p><button className="mt-4 underline" onClick={() => { setErr(null); location.reload(); }}>Nastavi</button></Center>;
   if (session === undefined) return <Center><Loading /></Center>;
   if (!session) {
+    if (otvaramDemo) return <Center><Loading text={tr("Otvaram demo…")} /></Center>;
     if (prikaz === "naslovna") return (
       <Landing jezik={jezik} setJezik={setJezik} trziste={trz} setTrziste={odaberiTrziste}
         prijedlog={prijedlog} odbaciPrijedlog={() => { setPrijedlog(null); spremiTrziste(trz); }} pitajDrzavu={pitajDrzavu}
-        onDemo={() => { spremiJezik(jezik); spremiTrziste(trz); try { localStorage.removeItem("podrum-plan"); localStorage.setItem("podrum-demo-token", PREDLOSCI[profilTrzista(trz)!.predlozak].token); } catch {} setPrikaz("prijava"); window.scrollTo(0, 0); }}
+        onDemo={async () => {
+          spremiJezik(jezik); spremiTrziste(trz);
+          try { localStorage.removeItem("podrum-plan"); localStorage.setItem("podrum-demo-token", PREDLOSCI[profilTrzista(trz)!.predlozak].token); } catch {}
+          window.scrollTo(0, 0);
+          // demo se otvara odmah, kao gost, bez e-maila. Ako gostujuća prijava nije uključena u Supabaseu, ostaje prijava kodom na e-mail.
+          setOtvaramDemo(true);
+          const r = await sb.auth.signInAnonymously({ options: { data: { app: "podrum", gost: true } } });
+          setOtvaramDemo(false);
+          if (r.error) setPrikaz("prijava");
+        }}
         onPlan={(plan) => { spremiJezik(jezik); try { localStorage.removeItem("podrum-demo-token"); localStorage.setItem("podrum-plan", plan); } catch {} setPrikaz("prijava"); window.scrollTo(0, 0); }}
         onPrijava={() => { spremiJezik(jezik); try { localStorage.removeItem("podrum-plan"); localStorage.removeItem("podrum-demo-token"); } catch {} setPrikaz("prijava"); window.scrollTo(0, 0); }} />
     );
     return <Login key={String(prikaz) + jezik} jezik={jezik} onBack={() => { try { localStorage.removeItem("podrum-demo-token"); } catch {} setPrikaz("naslovna"); }} />;
   }
   if (clanstva === null) return <Center><Loading /></Center>;
+  if (!vid && gost) return <Center><Loading /></Center>; // gost bez dema: efekt ispod ga vraća na naslovnicu
   if (!vid) return <Onboarding onDone={(id) => { loadClanstva().then(() => setVid(id)); }} />;
   if (zakljucano && odabrana) return (
     <Pretplata
@@ -154,11 +178,11 @@ export default function Page() {
   return (
     <Store key={vid} vid={vid} userId={session.user.id} initial={data}>
       <Main
-        jezik={jezikA} setJezik={setJezik}
+        jezik={jezikA} setJezik={setJezik} gost={gost} onKupi={kupi} onIzlaz={izadjiIzDema}
         email={session.user.email || ""}
         vinarije={clanstva.map((c) => ({ id: c.vinarija_id, naziv: c.podrum_vinarije?.naziv || "Vinarija" }))}
         onSwitch={(id) => setVid(id)}
-        onNew={() => setVid(null)}
+        onNew={() => (gost ? izadjiIzDema() : setVid(null))}
         onReload={(id) => loadClanstva().then(() => setVid(id))}
       />
     </Store>
